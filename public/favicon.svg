@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Logo StudyOS: quyển sách mở trên nền graphite, hai trang lệch sắc độ của màu nhấn xanh thép -->
-  <rect width="512" height="512" rx="112" fill="#16191e"/>
-  <path d="M120 164c0-20 16-36 36-36h80c11 0 20 9 20 20v236c-14-11-31-16-48-16h-88V164z" fill="#5b8fd4"/>
-  <path d="M392 164c0-20-16-36-36-36h-80c-11 0-20 9-20 20v236c14-11 31-16 48-16h88V164z" fill="#9dbbe6"/>
-  <rect x="236" y="400" width="40" height="10" rx="5" fill="#9dbbe6"/>
+  <!-- Logo StudyOS: quyển sách mở trên nền GitHub Dark Dimmed, hai trang là hai sắc độ của màu nhấn #539bf5 -->
+  <rect width="512" height="512" rx="112" fill="#22272e"/>
+  <path d="M120 164c0-20 16-36 36-36h80c11 0 20 9 20 20v236c-14-11-31-16-48-16h-88V164z" fill="#539bf5"/>
+  <path d="M392 164c0-20-16-36-36-36h-80c-11 0-20 9-20 20v236c14-11 31-16 48-16h88V164z" fill="#96d0ff"/>
+  <rect x="236" y="400" width="40" height="10" rx="5" fill="#96d0ff"/>
 </svg>

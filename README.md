@@ -85,7 +85,7 @@ flowchart LR
 - **Migration IndexedDB có test.** Dexie v1 → v7, cộng cơ chế *seed bổ sung*: máy đã dùng bản cũ chỉ được **thêm** dữ liệu mẫu mới, không mất dữ liệu đã nhập.
 - **Sao lưu an toàn.** File JSON được validate bằng chính schema của app, khôi phục trong **một transaction** (lỗi giữa chừng thì tự hoàn tác).
 - **Giao diện.**
-  - Semantic tokens bằng **OKLCH** cho Sáng/Tối, script chống nháy trắng trong `<head>`.
+  - Semantic tokens theo vai trò, bảng màu **GitHub Dark Dimmed** (tối) / **GitHub Light** (sáng); đổi cả bảng màu chỉ cần sửa một file CSS. Script chống nháy trắng trong `<head>`.
   - Phản hồi nhấn/thả kiểu spring, tôn trọng `prefers-reduced-motion`.
 - **Bảo mật.**
   - RLS bật trên mọi bảng; client chỉ dùng anon key.

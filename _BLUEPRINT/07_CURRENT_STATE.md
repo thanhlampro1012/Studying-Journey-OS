@@ -31,7 +31,7 @@
   - Algo Tracker + Snippet Vault + đồng bộ Codeforces + Edge Function `codeforces-sync` + `database/003_algo_wrong_attempts.sql` (`f353545`).
   - Chi tiết từng phần xem lịch sử git và `PROGRESS.md`.
 - **Giao diện mới** (`dc19d16`):
-  - Hệ màu **Graphite** (OKLCH, biến theo vai trò `primary/success/warning/info/destructive/scrim/shadow-color` trong `src/index.css`), có **Sáng + Tối + Theo hệ thống**.
+  - Hệ màu biến theo vai trò — từ `ff55916` dùng **GitHub Dark Dimmed** (tối) + **GitHub Light** (sáng), trước đó là Graphite OKLCH (biến `primary/success/warning/info/destructive/scrim/shadow-color` trong `src/index.css`), có **Sáng + Tối + Theo hệ thống**.
     - `lib/theme.ts`: Zod parse, `resolveTheme`, `applyTheme` đổi class `.dark` + `color-scheme` + meta `theme-color`.
     - `app/theme/themeStore.ts`: Zustand, nghe `matchMedia`.
     - `ThemeToggle` ở chân sidebar.

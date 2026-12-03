@@ -32,7 +32,7 @@
 - **Cloud Mode (đăng nhập Google qua Supabase):** đã có sẵn luồng đăng nhập và lưu dữ liệu lên PostgreSQL — *chỉ hoạt động khi đã cấu hình Supabase trong `.env.local`*, nếu chưa thì nút được làm mờ kèm hướng dẫn.
 - App **nhớ chế độ đã chọn**: lần sau mở là vào thẳng, không hỏi lại.
 - **Sao lưu / khôi phục** (nút "Sao lưu" trên thanh Demo Mode): tải toàn bộ dữ liệu về một file `.json`, khôi phục lại trên máy khác hoặc sau khi xóa dữ liệu trình duyệt. File được kiểm tra kỹ, luôn cho xem trước rồi mới thay thế.
-- **Giao diện Sáng / Tối / Theo hệ thống** (góc dưới sidebar): màu xám trung tính + xanh thép, đổi mượt, không nháy trắng khi mở app. Nút nào cũng có phản hồi khi nhấn/thả; chuyển trang, danh sách, hộp thoại có hoạt ảnh nhẹ (tự tắt nếu Windows bật "giảm chuyển động").
+- **Giao diện Sáng / Tối / Theo hệ thống** (góc dưới sidebar): bảng màu **GitHub Dark Dimmed** (tối) / **GitHub Light** (sáng), đổi mượt, không nháy trắng khi mở app. Nút nào cũng có phản hồi khi nhấn/thả; chuyển trang, danh sách, hộp thoại có hoạt ảnh nhẹ (tự tắt nếu Windows bật "giảm chuyển động").
 
 ### 📚 Trang Môn học
 
@@ -188,6 +188,7 @@
 | `75a010a` | Chặng 5 — Đồ thị tri thức (force layout trong Web Worker) |
 | `0be3f33` | Chặng 5 — Thống kê: Readiness Score, heatmap 12 tháng, tổng kết tuần |
 | `97e4d7e` | CI GitHub Actions (typecheck → test → build) |
+| `ff55916` | Đổi bảng màu sang GitHub Dark Dimmed + GitHub Light |
 | `dc19d16` | Giao diện Graphite Sáng/Tối, hiệu ứng nhấn/thả, hoạt ảnh |
 | `f353545` | Chặng 3 — Algo Tracker, Snippet Vault, đồng bộ Codeforces (+ Edge Function, migration 003) |
 | `3e48d21` | Chặng 3 — Phòng thi Boss Fight, kết quả + phân tích, nhập/xuất bộ đề |

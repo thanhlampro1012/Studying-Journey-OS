@@ -54,7 +54,9 @@ Giao diện cũ tên "Warm Dark". Màu nền có **sắc độ (hue) khoảng 60
 - App chỉ có chế độ tối.
 - Màu được viết thẳng trong component: `text-emerald-400`, `bg-amber-500/10`, `bg-red-500`... Muốn đổi màu thì phải sửa hàng chục file.
 
-### Giải pháp: hệ màu "Graphite" dùng biến theo **vai trò**
+> **Cập nhật 04/12/2026 — đổi sang GitHub Dark Dimmed.** Theo yêu cầu, chế độ Tối giờ dùng đúng bảng màu *GitHub Dark Dimmed* (nền `#22272e`, thẻ `#2d333b`, viền `#444c56`, chữ `#adbac7`, nhấn `#539bf5`), chế độ Sáng dùng *GitHub Light* (nền `#ffffff`, thẻ `#f6f8fa`, nhấn `#0969da`). Nhờ **Bước 3** bên dưới (biến theo vai trò), việc đổi cả bảng màu chỉ là **sửa ~40 dòng trong `src/index.css`** + màu `theme-color` — không đụng một component nào. Đây chính là lợi ích thật của semantic tokens: đổi "da" mà không đổi "xương". Phần dưới giữ nguyên để giải thích cách hệ màu được thiết kế lúc đầu (Graphite, OKLCH).
+
+### Giải pháp ban đầu: hệ màu "Graphite" dùng biến theo **vai trò**
 
 File chính là [`src/index.css`](../src/index.css).
 
@@ -159,7 +161,7 @@ Bạn muốn app "giống một lập trình viên có chiều sâu xây dựng"
 | Tiêu đề tab "🔥 25:00 Focus" | Emoji trên tab trình duyệt | `25:00 Tập trung · StudyOS` |
 | Dòng phụ đề kiểu quảng cáo | "Khám phá sức mạnh..." | Câu nói rõ dữ liệu lấy từ đâu ("Tính từ phiên tập trung, thẻ ôn, lượt thi...") |
 
-**Favicon:** vẽ lại `public/favicon.svg`: cuốn sách xanh trên nền graphite, khớp màu mới. Bộ icon PWA được sinh lại từ file này.
+**Favicon:** vẽ lại `public/favicon.svg`: cuốn sách xanh trên nền tối (nay là `#22272e` của GitHub Dark Dimmed), khớp màu mới. Bộ icon PWA được sinh lại từ file này.
 
 **Nguyên tắc chung:** mỗi chữ, mỗi icon trên màn hình phải **mang thông tin**. Thứ gì chỉ để "trang trí cho có" thì bỏ.
 

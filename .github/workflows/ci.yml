@@ -1,0 +1,40 @@
+# CI: mỗi lần push / mở Pull Request, GitHub tự kiểm tra code không lỗi.
+# typecheck -> unit test -> build production. Bước nào hỏng thì dừng và báo đỏ trên GitHub.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Push liên tục thì hủy lượt chạy cũ, chỉ giữ lượt mới nhất
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Cài thư viện (đúng phiên bản trong package-lock.json)
+        run: npm ci
+
+      - name: Kiểm tra kiểu TypeScript
+        run: npm run typecheck
+
+      - name: Unit test (Vitest)
+        run: npm test
+
+      - name: Build production
+        run: npx vite build

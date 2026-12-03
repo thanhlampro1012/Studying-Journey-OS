@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import rawSeed from '@contracts/demo_seed_data.json'
+import { extractWikiLinks } from '@/lib/wikiLinks'
 import { parseDemoSeed } from '@/types/seed'
 
 describe('contracts/demo_seed_data.json', () => {
@@ -21,6 +22,11 @@ describe('contracts/demo_seed_data.json', () => {
     for (const ref of [...seed.notes, ...seed.mistakes]) {
       expect(ref.subjectId === null || ids.has(ref.subjectId)).toBe(true)
     }
+  })
+
+  it('wikiLinks của ghi chú mẫu khớp đúng nội dung (như Repository tự trích khi lưu)', () => {
+    const seed = parseDemoSeed(rawSeed)
+    for (const n of seed.notes) expect(n.wikiLinks, n.id).toEqual(extractWikiLinks(n.contentMd))
   })
 
   it('từ chối seed sai hợp đồng (màu không hợp lệ)', () => {

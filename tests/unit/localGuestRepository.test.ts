@@ -76,9 +76,22 @@ describe('LocalGuestRepository', () => {
 
   it('lọc ghi chú và lỗi sai theo môn', async () => {
     const { repo } = makeRepo()
-    expect((await repo.notes.list({ subjectId: 'sub_net' })).map((n) => n.id)).toEqual(['note_ospf'])
+    expect((await repo.notes.list({ subjectId: 'sub_net' })).map((n) => n.id).sort()).toEqual(['note_ipv4', 'note_ospf', 'note_tcp', 'note_vlsm'])
     expect(await repo.mistakes.list({ subjectId: 'sub_calc' })).toEqual([])
     expect(await repo.algoProblems.list()).toHaveLength(7)
+  })
+
+  it('seed bổ sung notes-v1: máy cũ chỉ được THÊM ghi chú còn thiếu, ghi chú đã sửa giữ nguyên', async () => {
+    const { repo } = makeRepo()
+    await repo.notes.update('note_dijkstra', { contentMd: 'ghi chú của tôi' })
+    // Giả lập máy seed trước khi có notes-v1: thiếu ghi chú mới + chưa có khóa đánh dấu
+    await db.notes.bulkDelete(['note_bayes', 'note_heap'])
+    await db.meta.delete('seedAddition:notes-v1')
+
+    const { repo: reopened } = makeRepo()
+    const notes = await reopened.notes.list()
+    expect(notes.map((n) => n.id)).toEqual(expect.arrayContaining(['note_bayes', 'note_heap']))
+    expect(notes.find((n) => n.id === 'note_dijkstra')?.contentMd).toBe('ghi chú của tôi')
   })
 
   it('reset() xóa thay đổi của khách và khôi phục dữ liệu gốc', async () => {

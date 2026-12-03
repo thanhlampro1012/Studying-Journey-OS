@@ -201,6 +201,27 @@
 .stagger > :nth-child(7) { animation-delay: 180ms; }
 .stagger > :nth-child(n + 8) { animation-delay: 210ms; }
 
+/* Knowledge Graph: chấm nút phóng nhẹ khi rê, co lại khi nhấn; chữ có viền cùng màu nền để đọc được khi đè lên cạnh. */
+.graph-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.graph-node:hover .graph-dot,
+.graph-node:focus-visible .graph-dot {
+  transform: scale(1.18);
+}
+.graph-node:active .graph-dot {
+  transform: scale(0.9);
+  transition-duration: 70ms;
+}
+.graph-label {
+  paint-order: stroke;
+  stroke: var(--background);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
 /* Đổi Sáng/Tối: chuyển màu mượt trong 240ms (class chỉ gắn tạm thời khi người dùng bấm đổi). */
 .theme-switching,
 .theme-switching * {

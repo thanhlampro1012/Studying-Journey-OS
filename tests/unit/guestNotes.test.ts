@@ -48,7 +48,7 @@ describe('Guest notes CRUD', () => {
     })
     expect(note).toMatchObject({ id: 'note_new_1', wikiLinks: ['Định tuyến OSPF trong Mạng máy tính'], tags: [] })
     expect(note.updatedAt).toBe('2027-01-01T08:01:00.000Z')
-    expect((await repo.notes.list({ subjectId: 'sub_net' })).map((x) => x.id)).toEqual(['note_new_1', 'note_ospf'])
+    expect((await repo.notes.list({ subjectId: 'sub_net' }))[0]?.id).toBe('note_new_1')
   })
 
   it('sửa nội dung: wiki-links và updatedAt được tính lại', async () => {

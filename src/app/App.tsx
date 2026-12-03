@@ -16,6 +16,7 @@ const ReviewPage = lazy(() => import('@/features/review/ReviewPage'))
 const MistakesPage = lazy(() => import('@/features/mistakes/MistakesPage'))
 const AlgoPage = lazy(() => import('@/features/algo/AlgoPage'))
 const AnalyticsPage = lazy(() => import('@/features/analytics/AnalyticsPage'))
+const GraphPage = lazy(() => import('@/features/graph/GraphPage'))
 const ExamListPage = lazy(() => import('@/features/exam/ExamListPage'))
 const ExamRunPage = lazy(() => import('@/features/exam/ExamRunPage'))
 const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
@@ -83,6 +84,7 @@ function ModeGate() {
           />
           <Route path="algo" element={<Lazy><AlgoPage /></Lazy>} />
           <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
+          <Route path="graph" element={<Lazy><GraphPage /></Lazy>} />
           <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
           <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
           <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />

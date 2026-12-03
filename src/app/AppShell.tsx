@@ -11,6 +11,7 @@ import {
   Headphones,
   Layers,
   LayoutDashboard,
+  Network,
   Swords,
   TriangleAlert,
   type LucideIcon,
@@ -42,6 +43,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/exam', label: 'Thi thử', icon: Swords },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
   { to: '/algo', label: 'Thuật toán', icon: Code2 },
+  { to: '/graph', label: 'Đồ thị tri thức', icon: Network },
   { to: '/analytics', label: 'Thống kê', icon: BarChart3 },
 ]
 

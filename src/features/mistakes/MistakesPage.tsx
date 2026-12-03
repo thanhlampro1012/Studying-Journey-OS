@@ -4,6 +4,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { Plus, Search, TriangleAlert } from 'lucide-react'
+import { useSearchParams } from 'react-router'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { cn } from '@/lib/cn'
 import type { Mistake, RootCause } from '@/types/domain'
@@ -19,8 +20,10 @@ export default function MistakesPage() {
   const subjects = useSubjects()
   const [subjectId, setSubjectId] = useState<string | null>(null)
   const [cause, setCause] = useState<RootCause | null>(null)
-  const [showMastered, setShowMastered] = useState(false)
-  const [query, setQuery] = useState('')
+  // ?q=<tiêu đề> (mở từ Knowledge Graph): tìm sẵn lỗi đó, kể cả khi đã thành thạo
+  const [params] = useSearchParams()
+  const [showMastered, setShowMastered] = useState(() => params.has('q'))
+  const [query, setQuery] = useState(() => params.get('q') ?? '')
   const [editing, setEditing] = useState<Mistake | 'new' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 

@@ -6,22 +6,11 @@
  * nên test lặp lại được và hai lần "Đặt lại demo" trong cùng ngày cho kết quả giống nhau.
  */
 import { gradeAttempt } from '@/features/exam/lib/examGrader'
+import { mulberry32 } from '@/lib/random'
 import type { FocusSession, Subject } from '@/types/domain'
 import type { AnswerValue, ExamAttempt, ExamBank, ExamQuestion } from '@/types/exam'
 
 export const DEMO_HISTORY_DAYS = 120
-
-/** PRNG 32-bit nhỏ gọn, đủ tốt cho dữ liệu mẫu (không dùng cho bảo mật). */
-export function mulberry32(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296
-  }
-}
 
 const startOfLocalDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 

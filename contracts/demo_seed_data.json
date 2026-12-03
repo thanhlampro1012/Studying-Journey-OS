@@ -120,6 +120,121 @@
         "OSPF",
         "Network-Layer"
       ]
+    },
+    {
+      "id": "note_ipv4",
+      "subjectId": "sub_net",
+      "title": "Địa chỉ IPv4 và CIDR",
+      "contentMd": "## CIDR\nPrefix $/n$ có $2^{32-n}$ địa chỉ, trừ 2 (network + broadcast) còn $2^{32-n} - 2$ host.\n\n| Prefix | Mask | Host |\n| --- | --- | --- |\n| /24 | 255.255.255.0 | 254 |\n| /26 | 255.255.255.192 | 62 |\n\nTiếp theo: [[Chia mạng con VLSM]]",
+      "wikiLinks": [
+        "Chia mạng con VLSM"
+      ],
+      "tags": [
+        "ipv4",
+        "cidr"
+      ]
+    },
+    {
+      "id": "note_vlsm",
+      "subjectId": "sub_net",
+      "title": "Chia mạng con VLSM",
+      "contentMd": "## Quy trình\n1. Sắp xếp các mạng con theo số host **giảm dần**.\n2. Cấp block lớn trước, căn lề theo bội số kích thước block.\n3. Ghi lại dải địa chỉ để tránh chồng lấn.\n\nNền tảng: [[Địa chỉ IPv4 và CIDR]] · Dùng trong: [[Định tuyến OSPF trong Mạng máy tính]]",
+      "wikiLinks": [
+        "Địa chỉ IPv4 và CIDR",
+        "Định tuyến OSPF trong Mạng máy tính"
+      ],
+      "tags": [
+        "vlsm",
+        "subnet"
+      ]
+    },
+    {
+      "id": "note_tcp",
+      "subjectId": "sub_net",
+      "title": "TCP 3-Way Handshake và trạng thái kết nối",
+      "contentMd": "`SYN` → `SYN-ACK` → `ACK`. Đóng kết nối dùng 4 bước `FIN`/`ACK`, bên chủ động đóng vào `TIME_WAIT` $2 \\times MSL$.\n\nLiên quan: [[Cửa sổ trượt (Sliding Window)]] · [[Địa chỉ IPv4 và CIDR]]",
+      "wikiLinks": [
+        "Cửa sổ trượt (Sliding Window)",
+        "Địa chỉ IPv4 và CIDR"
+      ],
+      "tags": [
+        "tcp",
+        "transport"
+      ]
+    },
+    {
+      "id": "note_graph_repr",
+      "subjectId": "sub_dsa",
+      "title": "Biểu diễn đồ thị: danh sách kề vs ma trận kề",
+      "contentMd": "- **Danh sách kề:** bộ nhớ $O(V + E)$, duyệt kề nhanh — mặc định cho đồ thị thưa.\n- **Ma trận kề:** bộ nhớ $O(V^2)$, kiểm tra cạnh $O(1)$ — hợp với đồ thị dày, $V \\le 2000$.\n\nDùng cho: [[BFS và DFS]] · [[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]]",
+      "wikiLinks": [
+        "BFS và DFS",
+        "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?"
+      ],
+      "tags": [
+        "graph"
+      ]
+    },
+    {
+      "id": "note_bfs_dfs",
+      "subjectId": "sub_dsa",
+      "title": "BFS và DFS",
+      "contentMd": "- **BFS** (hàng đợi): đường đi ngắn nhất trên đồ thị **không trọng số**.\n- **DFS** (đệ quy / stack): thành phần liên thông, sắp xếp topo, tìm chu trình.\n\nXem thêm: [[Biểu diễn đồ thị: danh sách kề vs ma trận kề]] · [[Quy hoạch động trên DAG]]",
+      "wikiLinks": [
+        "Biểu diễn đồ thị: danh sách kề vs ma trận kề",
+        "Quy hoạch động trên DAG"
+      ],
+      "tags": [
+        "graph",
+        "traversal"
+      ]
+    },
+    {
+      "id": "note_heap",
+      "subjectId": "sub_dsa",
+      "title": "Heap nhị phân và Priority Queue",
+      "contentMd": "`push`/`pop` $O(\\log n)$, `top` $O(1)$. Trong C++ `priority_queue` là max-heap; dùng `greater<>` để thành min-heap.\n\nỨng dụng chính: [[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]]",
+      "wikiLinks": [
+        "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?"
+      ],
+      "tags": [
+        "heap"
+      ]
+    },
+    {
+      "id": "note_cond_prob",
+      "subjectId": "sub_calc",
+      "title": "Xác suất có điều kiện",
+      "contentMd": "$$P(A \\mid B) = \\frac{P(A \\cap B)}{P(B)}, \\quad P(B) > 0$$\n\nHệ quả quan trọng: [[Định lý Bayes]]",
+      "wikiLinks": [
+        "Định lý Bayes"
+      ],
+      "tags": [
+        "xac-suat"
+      ]
+    },
+    {
+      "id": "note_bayes",
+      "subjectId": "sub_calc",
+      "title": "Định lý Bayes",
+      "contentMd": "$$P(A \\mid B) = \\frac{P(B \\mid A)\\,P(A)}{P(B)}$$\n\nMẫu số tính bằng công thức xác suất đầy đủ. Xuất phát từ: [[Xác suất có điều kiện]]",
+      "wikiLinks": [
+        "Xác suất có điều kiện"
+      ],
+      "tags": [
+        "xac-suat",
+        "bayes"
+      ]
+    },
+    {
+      "id": "note_ielts_task2",
+      "subjectId": "sub_eng",
+      "title": "IELTS Writing Task 2 — Bố cục 4 đoạn",
+      "contentMd": "1. Mở bài: paraphrase đề + nêu quan điểm.\n2. Thân bài 1 và 2: mỗi đoạn một ý chính + ví dụ cụ thể.\n3. Kết bài: tóm tắt, không thêm ý mới.",
+      "wikiLinks": [],
+      "tags": [
+        "writing"
+      ]
     }
   ],
   "mistakes": [

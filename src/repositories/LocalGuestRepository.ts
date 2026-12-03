@@ -52,6 +52,14 @@ const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, s
       return db.algoProblems.bulkAdd(seed.algoProblems.filter((p) => !existing.has(p.id)))
     },
   },
+  // Ghi chú mẫu có [[liên kết]] chéo cho Knowledge Graph — chỉ thêm id còn thiếu
+  {
+    key: 'seedAddition:notes-v1',
+    apply: async (db, seed) => {
+      const existing = new Set(await db.notes.toCollection().primaryKeys())
+      return db.notes.bulkAdd(seed.notes.filter((n) => !existing.has(n.id)))
+    },
+  },
 ]
 
 export interface LocalGuestRepositoryOptions {

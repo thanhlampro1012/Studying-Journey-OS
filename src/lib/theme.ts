@@ -21,7 +21,7 @@ export const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[]
 ]
 
 /** Màu thanh tiêu đề PWA / thanh địa chỉ mobile, khớp --background trong index.css. */
-export const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#f8f9fb', dark: '#121417' }
+export const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#ffffff', dark: '#22272e' }
 
 export function parseThemePreference(raw: string | null): ThemePreference {
   const parsed = ThemePreferenceSchema.safeParse(raw)

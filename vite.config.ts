@@ -27,8 +27,8 @@ export default defineConfig({
         scope: '/',
         // standalone = cửa sổ riêng, không thanh địa chỉ -> ghim được lên Taskbar Windows
         display: 'standalone',
-        theme_color: '#121417',
-        background_color: '#121417',
+        theme_color: '#22272e',
+        background_color: '#22272e',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

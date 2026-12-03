@@ -56,7 +56,7 @@ export default function ExamResultPage() {
       </section>
 
       <section className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="Phân tích sau thi">
-        <Insight title="⏳ Sa lầy (tốn thời gian mà vẫn sai)" empty="Không có câu nào — phân bổ thời gian tốt.">
+        <Insight title="Sa lầy (tốn thời gian mà vẫn sai)" empty="Không có câu nào — phân bổ thời gian tốt.">
           {pm.slowWrong.map((r) => (
             <li key={r.questionId}>Câu {indexOf(a.snapshot.questions, r.questionId)}: {fmt(r.seconds)} (trung vị {fmt(pm.medianSeconds)})</li>
           ))}

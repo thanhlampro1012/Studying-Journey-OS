@@ -236,7 +236,7 @@ function Intro({ bank, boss, onStart }: { bank: ExamBank; boss: boolean; onStart
         <ul className="mx-auto mt-4 max-w-sm space-y-1 text-left text-sm text-muted-foreground">
           <li>Chế độ <strong className="text-foreground">Boss Fight</strong>: toàn màn hình, đồng hồ đếm ngược.</li>
           <li>Mỗi lần rời tab đều bị ghi lại và cảnh báo.</li>
-          <li>⏱️ Hết giờ tự động nộp bài.</li>
+          <li>Hết giờ tự động nộp bài.</li>
         </ul>
       ) : (
         <p className="mt-3 text-sm text-muted-foreground">Hết giờ sẽ tự nộp bài. Câu sai tự động vào Kho lỗi sai.</p>

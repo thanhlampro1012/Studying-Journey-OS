@@ -13,7 +13,10 @@ interface Props {
 }
 
 export function SelfGradeStep({ questions, answers, saving, onDone }: Props) {
-  const [marks, setMarks] = useState<Record<string, boolean>>({})
+  // Câu bỏ trống chỉ có thể "Chưa đúng" (nút Đúng bị khóa) -> chấm sẵn, khỏi bắt người dùng bấm thừa
+  const [marks, setMarks] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(questions.filter((q) => typeof answers[q.id] !== 'string').map((q) => [q.id, false])),
+  )
   const done = questions.every((q) => marks[q.id] !== undefined)
 
   return (

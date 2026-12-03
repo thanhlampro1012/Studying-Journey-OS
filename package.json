@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/favicon.svg",
-    "app": "npm run build && vite preview --port 4173 --strictPort --open"
+    "app": "npm run build && vite preview --port 4173 --strictPort --open",
+    "e2e": "vite build && playwright test"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -34,6 +35,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

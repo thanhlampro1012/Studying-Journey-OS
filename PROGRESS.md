@@ -1,6 +1,8 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **03/12/2026** · Phiên bản: `0.3.0` · Commit mới nhất: `f353545`
+> Cập nhật: **03/12/2026** · Phiên bản: `0.4.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+>
+> Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
 > File này dành cho người muốn biết nhanh **app đang dùng được gì**. Chi tiết kỹ thuật bàn giao giữa các phiên làm việc nằm ở [`_BLUEPRINT/07_CURRENT_STATE.md`](_BLUEPRINT/07_CURRENT_STATE.md); lộ trình đầy đủ ở [`_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md`](_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md).
 
@@ -15,9 +17,9 @@
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟡 **~70%** — phần chạy trên máy đã xong; còn Google Drive (cần Supabase) |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
 | **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | ⚪ Chưa bắt đầu |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | ⚪ Chưa bắt đầu |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟡 **~60%** — Thống kê + Readiness, Đồ thị tri thức, CI xong; còn Tour, ảnh tổng kết tuần, Playwright, README |
 
-**Ước lượng tổng thể:** ~3,6/6 chặng (≈ 60% khối lượng tới v2.0). Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
+**Ước lượng tổng thể:** ~4,2/6 chặng (≈ 70% khối lượng tới v2.0). Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
 
 ---
 
@@ -29,12 +31,15 @@
 - **Dữ liệu Demo lưu ngay trên trình duyệt** (IndexedDB): tắt mạng vẫn dùng được; nút **"Đặt lại demo"** khôi phục dữ liệu gốc. Bản cập nhật mới chỉ **thêm** dữ liệu mẫu mới, không xóa dữ liệu bạn đã nhập.
 - **Cloud Mode (đăng nhập Google qua Supabase):** đã có sẵn luồng đăng nhập và lưu dữ liệu lên PostgreSQL — *chỉ hoạt động khi đã cấu hình Supabase trong `.env.local`*, nếu chưa thì nút được làm mờ kèm hướng dẫn.
 - App **nhớ chế độ đã chọn**: lần sau mở là vào thẳng, không hỏi lại.
+- **Sao lưu / khôi phục** (nút "Sao lưu" trên thanh Demo Mode): tải toàn bộ dữ liệu về một file `.json`, khôi phục lại trên máy khác hoặc sau khi xóa dữ liệu trình duyệt. File được kiểm tra kỹ, luôn cho xem trước rồi mới thay thế.
+- **Giao diện Sáng / Tối / Theo hệ thống** (góc dưới sidebar): màu xám trung tính + xanh thép, đổi mượt, không nháy trắng khi mở app. Nút nào cũng có phản hồi khi nhấn/thả; chuyển trang, danh sách, hộp thoại có hoạt ảnh nhẹ (tự tắt nếu Windows bật "giảm chuyển động").
 
 ### 📚 Trang Môn học
 
 - **Thêm / sửa / lưu trữ môn**: mã môn, tên, màu, ngày thi, số chương. Bấm là thấy ngay, lỗi thì tự hoàn tác.
 - **Đếm ngược ngày thi** đổi màu theo độ gấp. **Daily Pacer** chia số chương còn lại theo số ngày tới thi (chừa 2 ngày ôn) → "Hôm nay cần 1 chương", nút **"+1 chương"**.
 - Thanh tiến độ chương, XP, **chuỗi ngày học** và **lượt đóng băng streak**.
+- Mỗi môn hiện **điểm "Sẵn sàng đi thi" X/100** — bấm để xem chi tiết ở trang Thống kê.
 
 ### 📖 Split Reader — đọc PDF + ghi chú chia đôi màn hình
 
@@ -63,6 +68,17 @@
 - Câu sai **tự vào Kho lỗi sai** (nguyên nhân đoán từ thời gian làm); nút **"Đề diệt lỗi sai"** tạo đề 15 phút từ các lỗi chưa khắc phục.
 - **Nhập / xuất bộ đề** dạng file JSON (Portable Deck) để chia sẻ với bạn bè — đọc file trên **Web Worker** nên không giật.
 
+### 📊 Thống kê (`/analytics`)
+
+- **Lịch học 12 tháng** kiểu GitHub: mỗi ô một ngày, đậm hơn là học lâu hơn; rê chuột xem số phút. **Chuỗi ngày học** hiện tại và dài nhất.
+- **Độ sẵn sàng đi thi (Readiness Score)** từng môn: 0,35 × độ phủ chương + 0,40 × điểm thi thử (bài gần đây nặng hơn) + 0,25 × độ vững thẻ ôn. Thiếu dữ liệu thì nói rõ, kèm **lời khuyên cụ thể** cho phần đang kéo điểm xuống.
+- **Tuần này so với tuần trước:** phút học, thẻ đã ôn, lượt thi, lỗi sai mới, bài AC. **Thẻ đến hạn 7 ngày tới.** **Điểm yếu** theo chương.
+
+### 🕸️ Đồ thị tri thức (`/graph`)
+
+- Môn học, ghi chú (nối bằng `[[Tên ghi chú]]`) và lỗi sai hiện thành **một mạng lưới**: thấy liên kết chéo môn (Dijkstra ↔ OSPF), ghi chú **chưa liên kết**, chủ đề **được nhắc tới nhưng chưa viết** (bấm là tạo ngay).
+- Kéo để di chuyển, lăn chuột để phóng to, rê chuột để làm nổi các nút liên quan, lọc theo môn; bấm nút để mở ghi chú / lỗi sai. Dùng được bằng bàn phím (`Tab`, `Enter`).
+
 ### 💻 Thuật toán (`/algo`)
 
 - **Đồng bộ Codeforces:** nhập handle → kéo về các bài đã nộp (tên, link, rating, tag, ngày AC). Bài **AC sau ≥ 2 lần sai** được đánh **"Cần ôn lại"**. Giới hạn 1 lần / 30 phút để không bị Codeforces chặn.
@@ -72,8 +88,8 @@
 
 ### 🎧 Focus Dock + bộ trộn âm thanh
 
-- **Pomodoro** 25/5 · 50/10 · 90/20 hoặc **Flowtime**; **3 preset** 🌙 Học khuya · ⚡ Cày thuật toán · 🔥 Nước rút trước thi.
-- **Không bao giờ bị ngắt** khi chuyển trang hay đổi chế độ; đóng app giữa chừng mở lại vẫn chạy đúng giờ. Tiêu đề cửa sổ hiện `🎯 24:13`.
+- **Pomodoro** 25/5 · 50/10 · 90/20 hoặc **Flowtime**; **3 preset** Học khuya · Cày thuật toán · Nước rút trước thi.
+- **Không bao giờ bị ngắt** khi chuyển trang hay đổi chế độ; đóng app giữa chừng mở lại vẫn chạy đúng giờ. Tiêu đề cửa sổ hiện `24:13 Tập trung · StudyOS`.
 - Âm thanh **tự tổng hợp bằng Web Audio**: Binaural Alpha/Beta/Gamma, Brown/Pink noise, mưa — chuyển mượt không tiếng "tách".
 - **Micro-Log 15 giây** cuối phiên: "Vừa hoàn thành gì?" / "Phiên sau làm tiếp từ đâu?" → lần sau app nhắc lại.
 
@@ -84,7 +100,7 @@
 
 ### 💻 Cài như app desktop
 
-- **PWA**: cài từ Edge/Chrome, **ghim Taskbar Windows**, giao diện **Warm Dark**, **chạy offline** sau lần mở đầu.
+- **PWA**: cài từ Edge/Chrome, **ghim Taskbar Windows**, giao diện **Sáng / Tối**, **chạy offline** sau lần mở đầu.
 
 ---
 
@@ -96,7 +112,7 @@
 | Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
 | Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
 | Ghi dữ liệu khi mất mạng ở Cloud Mode rồi tự đồng bộ; tìm kiếm FTS trên PostgreSQL | Chặng 4 |
-| Biểu đồ nhiệt, Readiness Score, Knowledge Graph, tour cho nhà tuyển dụng | Chặng 5 |
+| Tour 30 giây cho nhà tuyển dụng, tải ảnh "Tổng kết tuần", test E2E (Playwright) | Chặng 5 — đang làm |
 | Bản online (Vercel/Netlify) — hiện chỉ chạy trên máy (`localhost`) | Sau khi có Supabase |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 
@@ -112,6 +128,11 @@
 - **Migration IndexedDB có test:** Dexie v1 → v7, kèm "seed bổ sung" cho máy đã dùng bản cũ — test giả lập đúng máy người dùng cũ.
 - **Hiệu năng:** pdf.js và parse bộ đề chạy trên **Web Worker**; Reader, Ôn thẻ, Thi thử, Kho lỗi sai, Thuật toán đều **lazy-load**; tô màu code tải từng ngôn ngữ khi cần.
 - **Bug thật được test bắt:** Zod 4 `.partial()` vẫn điền giá trị mặc định → sửa tiêu đề ghi chú từng xóa sạch nội dung (đã sửa + test hồi quy); class lỗi tên `NotFoundError` bị Dexie đổi thành lỗi nội bộ.
+- **Knowledge Graph tự viết:** bố cục lực Fruchterman–Reingold (không thư viện), seed cố định nên cùng dữ liệu cùng hình, chạy trong **Web Worker**; SVG pan/zoom quanh con trỏ, điều khiển bằng bàn phím.
+- **Readiness Score có cơ sở:** điểm thi thử trọng số bán rã 10 ngày, độ vững thẻ từ khoảng ôn SM-2, thiếu dữ liệu tính 0 và báo rõ — hàm thuần có test.
+- **Hệ màu semantic tokens (OKLCH)** cho Sáng/Tối, script chống nháy trong `<head>`, tôn trọng `prefers-reduced-motion`.
+- **Sao lưu an toàn:** file JSON validate bằng chính schema Zod của app, khôi phục trong **một transaction** IndexedDB (lỗi giữa chừng tự hoàn tác).
+- **CI GitHub Actions:** typecheck → test → build cho mọi push, `npm ci`, quyền chỉ đọc.
 - **Bảo mật:** RLS bật trên mọi bảng; client chỉ dùng anon key; trigger tạo hồ sơ dùng `SECURITY DEFINER` + `search_path = ''`; Refresh Token Google sẽ chỉ nằm phía server (AES-256-GCM).
 
 ---
@@ -121,10 +142,10 @@
 | Chỉ số | Hiện tại |
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
-| Unit test (Vitest) | **265/265 pass** trong 31 file |
-| Build production | ✅ gói chính ~247 KB gzip, các trang nặng lazy-load · `npm audit`: 0 lỗ hổng |
-| Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật) — 0 lỗi console |
-| Quy mô | ~9.600 dòng TypeScript/TSX trong 108 file (`src/`) |
+| Unit test (Vitest) | **314/314 pass** trong 38 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| Build production | ✅ gói chính ~256 KB gzip, các trang nặng lazy-load (Thống kê ~5 KB, Đồ thị ~6 KB) · `npm audit`: 0 lỗ hổng |
+| Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục — 0 lỗi console |
+| Quy mô | ~12.000 dòng TypeScript/TSX trong 130 file (`src/`) |
 
 **Phân bổ test:**
 
@@ -143,14 +164,19 @@
 | `algoStats.test.ts` | Thống kê rating/tag, lọc, gợi ý giải lại, bài → thẻ | 9 |
 | `examCountdown.test.ts` | Đếm ngày thi, mức độ gấp | 9 |
 | `examGrader.test.ts` | Chấm 4 loại câu, post-mortem | 9 |
+| `backup.test.ts` | File sao lưu hỏng/lạ/mới hơn, xuất → sửa → khôi phục, không bị seed đè | 8 |
+| `localGuestRepository.test.ts` | Nạp demo 1 lần, tạo/sửa môn, seed bổ sung ghi chú, đặt lại demo | 8 |
+| `graphModel.test.ts` · `readiness.test.ts` | Đồ thị tri thức (liên kết bỏ dấu, ghi chú chưa viết, lọc) · Readiness Score | 7 · 7 |
+| `studyStats.test.ts` | Ngày theo giờ địa phương, heatmap, chuỗi ngày, dự báo thẻ | 6 |
+| `forceLayout.test.ts` | Bố cục lực: cùng seed cùng hình, nằm trong khung, nút nối gần hơn | 4 |
+| `theme.test.ts` · `demoHistory.test.ts` | Giao diện Sáng/Tối · lịch sử học mẫu | 3 · 3 |
 | `noise.test.ts` | Bộ sinh nhiễu, vòng lặp liền mạch, Binaural | 8 |
 | `findSnippet.test.ts` | Trích đoạn kết quả tìm kiếm (cả emoji, tiếng Việt) | 7 |
 | `guestAlgo.test.ts` | CRUD bài, upsert không trùng/không mất snippet, seed bổ sung | 7 |
 | `highlighter.test.ts` | Tô màu code, alias ngôn ngữ | 7 |
-| `localGuestRepository.test.ts` | Nạp demo 1 lần, tạo/sửa môn, đặt lại demo | 7 |
 | `focusStore.test.ts` · `guestExams.test.ts` · `guestNotes.test.ts` · `localDocuments.test.ts` · `supabaseMappers.test.ts` | Focus Dock, đề thi + seed bổ sung, ghi chú + migration, thư viện PDF, mapper PostgreSQL | 6 mỗi file |
 | `examLinks.test.ts` · `examSession.test.ts` · `reviewSession.test.ts` · `subjectForm.test.ts` · `wikiLinks.test.ts` | Câu sai → lỗi sai, phiên thi, phiên ôn, form môn, wiki-link | 5 mỗi file |
-| `demoSeed.test.ts` · `wikiMarkdown.test.ts` · `patchSchemas.test.ts` | Hợp đồng dữ liệu mẫu, wiki-link trong Markdown, patch Zod không điền mặc định | 4 · 4 · 2 |
+| `demoSeed.test.ts` · `wikiMarkdown.test.ts` · `patchSchemas.test.ts` | Hợp đồng dữ liệu mẫu (cả wiki-link khớp nội dung), wiki-link trong Markdown, patch Zod không điền mặc định | 5 · 4 · 2 |
 
 ---
 
@@ -158,6 +184,11 @@
 
 | Commit | Nội dung |
 | :--- | :--- |
+| `b18ac70` | Sao lưu / khôi phục dữ liệu Demo (JSON + Zod, một transaction) |
+| `75a010a` | Chặng 5 — Đồ thị tri thức (force layout trong Web Worker) |
+| `0be3f33` | Chặng 5 — Thống kê: Readiness Score, heatmap 12 tháng, tổng kết tuần |
+| `97e4d7e` | CI GitHub Actions (typecheck → test → build) |
+| `dc19d16` | Giao diện Graphite Sáng/Tối, hiệu ứng nhấn/thả, hoạt ảnh |
 | `f353545` | Chặng 3 — Algo Tracker, Snippet Vault, đồng bộ Codeforces (+ Edge Function, migration 003) |
 | `3e48d21` | Chặng 3 — Phòng thi Boss Fight, kết quả + phân tích, nhập/xuất bộ đề |
 | `4f4e6cd` | Chặng 3 — Lõi chấm thi, Portable Deck, repository đề thi |
@@ -170,7 +201,7 @@
 | `318e913` | Chặng 0 — Khung PWA, Repository Pattern Dual-Mode, Guest Demo |
 | `cf048cb` | Nhập bộ thiết kế (blueprint), schema PostgreSQL, contracts |
 
-> Mã nguồn công khai tại **https://github.com/thanhlampro1012/StudyOS** — mỗi commit mới đều được push ngay.
+> Mã nguồn công khai tại **<https://github.com/thanhlampro1012/Studying-Journey-OS>** — mỗi commit đều được push ngay và kiểm tra tự động bằng CI.
 
 ---
 
@@ -233,6 +264,7 @@ Mở app StudyOS từ Taskbar **trong lúc server đang chạy**, đóng app r�
 - **Luôn dùng `npm run app`.** Lệnh này cố định cổng 4173 và báo lỗi thay vì tự nhảy sang cổng khác nếu 4173 đang bận.
 - `npm run dev` (cổng **5173**) chỉ dùng để code. Nó có dữ liệu riêng và **không** phải app đã cài.
 - Đừng bấm **Xóa dữ liệu duyệt web → Cookie và dữ liệu trang web** cho `localhost` trong Edge/Chrome: thao tác này xóa sạch phiên học Guest. Khi dùng Cloud Mode (đăng nhập Google), dữ liệu nằm trên Supabase nên không lo mất.
+- **Sao lưu định kỳ:** bấm **"Sao lưu" → "Tải file .json"** trên thanh Demo Mode (ví dụ mỗi tuần). Mất dữ liệu hay đổi cổng/đổi máy thì mở **"Sao lưu" → "Chọn file sao lưu…"** để khôi phục. File PDF không nằm trong bản sao lưu.
 - **File PDF trong Split Reader chỉ nằm trên máy này** (kể cả ở Cloud Mode), không tự đồng bộ sang máy khác. Ghi chú và thẻ ôn tập ở Cloud Mode thì có trên Supabase. Giữ bản gốc PDF trong thư mục của bạn; xóa tài liệu trong app không xóa ghi chú.
 - Nếu báo `Port 4173 is in use`: có một server cũ đang chạy. Đóng terminal cũ, hoặc chạy `netstat -ano | findstr :4173` rồi `taskkill /PID <số cuối dòng> /F`.
 

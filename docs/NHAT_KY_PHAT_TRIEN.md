@@ -1,0 +1,546 @@
+# Nhật ký phát triển — Đợt "Giao diện mới + Chặng 5"
+
+> Ngày: **03/12/2026** · Phiên bản sau đợt này: `0.4.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+>
+> Tài liệu này giải thích **từng bước** đã làm trong đợt này: làm **gì**, làm **thế nào**, và quan trọng nhất là **TẠI SAO** chọn cách đó.
+> Mỗi phần có mục **"Nếu phỏng vấn hỏi"** để bạn tập trả lời bằng lời của mình.
+> Đọc theo thứ tự từ trên xuống, hoặc nhảy thẳng tới phần cần xem qua mục lục.
+
+## Mục lục
+
+1. [Tạo repo GitHub mới và quy ước tự push](#1-tạo-repo-github-mới-và-quy-ước-tự-push)
+2. [Đổi hệ màu: bỏ ngả vàng, có Sáng + Tối](#2-đổi-hệ-màu-bỏ-ngả-vàng-có-sáng--tối)
+3. [Gỡ những chi tiết "trông như AI làm"](#3-gỡ-những-chi-tiết-trông-như-ai-làm)
+4. [Hiệu ứng nhấn / thả và hoạt ảnh](#4-hiệu-ứng-nhấn--thả-và-hoạt-ảnh)
+5. [CI: GitHub tự kiểm tra mỗi lần push](#5-ci-github-tự-kiểm-tra-mỗi-lần-push)
+6. [Trang Thống kê và Readiness Score](#6-trang-thống-kê-và-readiness-score)
+7. [Đồ thị tri thức (Knowledge Graph)](#7-đồ-thị-tri-thức-knowledge-graph)
+8. [Sao lưu / khôi phục dữ liệu Demo](#8-sao-lưu--khôi-phục-dữ-liệu-demo)
+9. [Mình đã kiểm tra mọi thứ như thế nào](#9-mình-đã-kiểm-tra-mọi-thứ-như-thế-nào)
+10. [Danh sách commit của đợt này](#10-danh-sách-commit-của-đợt-này)
+11. [Bạn cần làm gì tiếp](#11-bạn-cần-làm-gì-tiếp)
+
+---
+
+## 1. Tạo repo GitHub mới và quy ước tự push
+
+### Đã làm
+
+1. Tạo repo **public** bằng GitHub CLI: `gh repo create "Studying-Journey-OS" --public`.
+   GitHub **không cho dấu cách trong tên repo**, nên "Studying Journey OS" tự thành `Studying-Journey-OS`. Đây là quy định của GitHub, không phải lỗi.
+2. Sắp lại remote trong Git:
+   - `origin` → repo mới `Studying-Journey-OS`. Từ giờ mọi lần push đều đi vào đây.
+   - `studyos-old` → repo cũ `StudyOS`. Chỉ giữ lại để tham khảo, **không bao giờ push vào nữa**.
+3. Push toàn bộ lịch sử commit lên repo mới. Lịch sử được giữ nguyên, nên người xem vẫn thấy quá trình làm từ Chặng 0.
+4. Quy ước từ giờ:
+
+   > **Chỉ commit khi `typecheck` + test + build đều qua → commit → push ngay.**
+
+   Mình đã ghi quy ước này vào bộ nhớ làm việc, để các phiên sau vẫn nhớ.
+
+### Tại sao không push thẳng lên repo cũ?
+
+- Bạn yêu cầu một repo mới có tên rõ nghĩa hơn để đưa vào CV.
+- Đổi remote thay vì tạo lại từ đầu giúp **giữ nguyên lịch sử commit**. Với nhà tuyển dụng, lịch sử commit đều đặn, có thông điệp rõ ràng là bằng chứng bạn làm thật và làm có quy trình.
+
+---
+
+## 2. Đổi hệ màu: bỏ ngả vàng, có Sáng + Tối
+
+### Vấn đề
+
+Giao diện cũ tên "Warm Dark". Màu nền có **sắc độ (hue) khoảng 60–80**, tức vùng vàng–cam, nên mọi thứ trông hơi ố vàng. Ngoài ra:
+
+- App chỉ có chế độ tối.
+- Màu được viết thẳng trong component: `text-emerald-400`, `bg-amber-500/10`, `bg-red-500`... Muốn đổi màu thì phải sửa hàng chục file.
+
+### Giải pháp: hệ màu "Graphite" dùng biến theo **vai trò**
+
+File chính là [`src/index.css`](../src/index.css).
+
+**Bước 1 — Chọn bảng màu.**
+
+- Nền xám **trung tính hơi lạnh**, hue khoảng 250–255 (vùng xanh lam), với **độ bão hòa cực thấp**, khoảng 0,002–0,008. Mắt chỉ thấy "xám sạch", không thấy xanh.
+- Chỉ **một màu nhấn**: xanh thép, hue khoảng 245–248.
+- Các ứng dụng chuyên nghiệp như Linear hay GitHub đều làm vậy. Ít màu thì trông có chủ đích hơn.
+
+**Bước 2 — Viết màu bằng `oklch(L C H)` thay vì mã hex.**
+
+| Thành phần | Ý nghĩa | Khoảng giá trị |
+| :--- | :--- | :--- |
+| `L` | Độ sáng **theo cảm nhận của mắt người** | 0–1 |
+| `C` | Độ đậm của màu | 0 = xám |
+| `H` | Góc màu | 0–360 |
+
+Lợi ích: cùng một giá trị `L` thì mắt thấy sáng ngang nhau, bất kể màu gì. Nhờ vậy dễ đảm bảo **độ tương phản chữ ≥ 4.5:1 (chuẩn WCAG AA)** ở cả hai chế độ. Với hex, hai màu cùng "độ sáng" trên giấy có thể trông chênh nhau rất nhiều.
+
+**Bước 3 — Đặt tên biến theo VAI TRÒ chứ không theo tên màu.**
+
+```css
+:root {            /* chế độ Sáng */
+  --background: oklch(0.985 0.002 250);
+  --primary:    oklch(0.52 0.12 248);
+  --success:    oklch(0.52 0.12 155);
+  --warning:    oklch(0.58 0.13 65);
+  --destructive:oklch(0.55 0.19 27);
+}
+.dark {            /* chế độ Tối: cùng tên biến, khác giá trị */
+  --background: oklch(0.175 0.006 255);
+  --primary:    oklch(0.73 0.11 245);
+  --success:    oklch(0.74 0.13 155);
+}
+```
+
+- Component chỉ viết `text-success`, `bg-warning/10`, `text-destructive`.
+- Đổi Sáng/Tối chỉ là **thêm/bớt class `.dark` trên thẻ `<html>`**. Không component nào phải biết đang ở chế độ nào.
+- Muốn đổi màu nhấn của cả app? Sửa **đúng 2 dòng** `--primary`.
+- Có thêm vài biến phụ:
+  - `--scrim`: lớp phủ tối sau hộp thoại.
+  - `--shadow-color`: màu bóng đổ. Bóng đổ ở chế độ tối phải đậm hơn mới thấy được.
+
+**Bước 4 — Thay màu cứng ở khoảng 18 file** bằng biến tương ứng:
+
+| Cũ | Mới |
+| :--- | :--- |
+| emerald | `success` |
+| amber / orange | `warning` |
+| sky | `info` |
+| red | `destructive` |
+| `bg-black/60` | `scrim` |
+| `shadow-2xl` | `shadow-soft` |
+
+**Bước 5 — Bộ chọn giao diện Sáng / Tối / Theo hệ thống.** Nằm ở góc dưới sidebar.
+
+- [`src/lib/theme.ts`](../src/lib/theme.ts) chứa logic thuần:
+  - `parseThemePreference` đọc localStorage **qua Zod**. Giá trị lạ thì về `system`.
+  - `resolveTheme` đổi `system` thành `light` hoặc `dark` theo cài đặt của hệ điều hành.
+  - `applyTheme` gắn class `.dark`, đặt `color-scheme` (để thanh cuộn và ô nhập của trình duyệt cũng đổi màu), và đổi thẻ `<meta name="theme-color">` (màu thanh tiêu đề khi cài app).
+- [`src/app/theme/themeStore.ts`](../src/app/theme/themeStore.ts) là store Zustand.
+  - Store **lắng nghe `matchMedia('(prefers-color-scheme: dark)')`**.
+  - Khi bạn chọn "Theo hệ thống" rồi đổi Windows từ sáng sang tối, app đổi theo ngay, không cần tải lại.
+- Có test: [`tests/unit/theme.test.ts`](../tests/unit/theme.test.ts).
+
+**Bước 6 — Chống "nháy trắng" khi mở app.**
+
+- **Vấn đề:** React chỉ chạy **sau khi** tải xong file JS. Nếu đợi React mới gắn class `.dark`, người dùng chế độ tối sẽ thấy trang trắng lóe lên khoảng 0,1 giây. Lỗi này gọi là **FOUC** (flash of unstyled content).
+- **Cách làm:** đặt một đoạn `<script>` rất nhỏ ngay trong `<head>` của [`index.html`](../index.html). Nó chạy **trước khi trang được vẽ**:
+  1. Đọc localStorage.
+  2. Chỉ chấp nhận đúng 3 giá trị `light`, `dark`, `system`. Đây là "whitelist", vì localStorage có thể bị sửa tay.
+  3. Gắn class `.dark` nếu cần.
+- Đoạn script được bọc `try/catch`, vì có trình duyệt chặn localStorage (chế độ riêng tư) và sẽ ném lỗi.
+
+**Bước 7 — Code trong ghi chú cũng đổi màu theo.**
+
+- Thư viện tô màu code **shiki** được cấu hình hai theme cùng lúc: `github-light` và `github-dark-dimmed`.
+- Thêm tùy chọn `defaultColor: false`. Shiki sẽ ghi màu vào **biến CSS** `--shiki-light` / `--shiki-dark` thay vì màu cố định.
+- CSS chọn biến tương ứng theo class `.dark`. Đổi chế độ thì **không phải tô màu lại code**.
+
+### Nếu phỏng vấn hỏi
+
+- **"Làm dark mode thế nào?"**
+  Dùng CSS custom properties đặt theo vai trò (semantic tokens), đổi bằng class trên `<html>`. Có script chặn FOUC trong `<head>`, và đồng bộ với `prefers-color-scheme` qua `matchMedia`.
+- **"Vì sao dùng OKLCH?"**
+  Không gian màu đồng đều theo cảm nhận, nên dễ kiểm soát độ tương phản giữa hai chế độ.
+
+---
+
+## 3. Gỡ những chi tiết "trông như AI làm"
+
+Bạn muốn app "giống một lập trình viên có chiều sâu xây dựng". Mình rà từng màn hình và sửa các dấu hiệu sau:
+
+| Dấu hiệu "AI-generated" | Vì sao trông giả | Đã đổi thành |
+| :--- | :--- | :--- |
+| Emoji trong giao diện (🔥 ✨ 🎯 ✅ ❌) | Emoji hiển thị khác nhau trên mỗi máy, trông như văn mẫu | Icon vẽ nét (lucide) cùng độ dày; Đúng/Sai dùng icon `Check`/`X` kèm chữ |
+| Icon ✨ "Sparkles" ở khắp nơi | Gần như "logo" không chính thức của sản phẩm AI | Bỏ hẳn |
+| Preset tập trung dùng emoji 🌙⚡🔥 | Như trên | `PRESET_ICONS` ánh xạ sang icon Moon / Zap / Flame (`presets.ts`) |
+| Bo góc lớn `rounded-2xl` + bóng `shadow-2xl` đậm | Kiểu "card nổi bồng bềnh" của template | Bo `rounded-xl`, bóng mềm nhiều lớp `shadow-soft` |
+| Banner Demo màu gradient | Gradient là dấu hiệu template | Thanh trung tính + nhãn nhỏ "Demo Mode" |
+| Câu chào chung chung | Văn mẫu, không mang thông tin | Hiện **ngày hôm nay** ("Thứ Năm, 3 tháng 12") — có ích thật |
+| Tiêu đề tab "🔥 25:00 Focus" | Emoji trên tab trình duyệt | `25:00 Tập trung · StudyOS` |
+| Dòng phụ đề kiểu quảng cáo | "Khám phá sức mạnh..." | Câu nói rõ dữ liệu lấy từ đâu ("Tính từ phiên tập trung, thẻ ôn, lượt thi...") |
+
+**Favicon:** vẽ lại `public/favicon.svg`: cuốn sách xanh trên nền graphite, khớp màu mới. Bộ icon PWA được sinh lại từ file này.
+
+**Nguyên tắc chung:** mỗi chữ, mỗi icon trên màn hình phải **mang thông tin**. Thứ gì chỉ để "trang trí cho có" thì bỏ.
+
+---
+
+## 4. Hiệu ứng nhấn / thả và hoạt ảnh
+
+Toàn bộ hiệu ứng nằm trong [`src/index.css`](../src/index.css). Component gần như không phải sửa gì, vì hiệu ứng gắn theo **thẻ HTML** và **vai trò**.
+
+### 4.1. Phản hồi khi nhấn / thả nút
+
+```css
+button:active { transform: translateY(1px) scale(0.985); transition-duration: 70ms; }
+button        { transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+```
+
+- **Khi nhấn:** nút lún xuống 1px và co nhẹ, **rất nhanh (70ms)**. Tay bấm thì phản hồi phải tức thì, nếu không sẽ có cảm giác "lag".
+- **Khi thả:** nút bật về trong 220ms theo đường cong **spring** `cubic-bezier(0.34, 1.56, 0.64, 1)`. Số `1.56` lớn hơn 1 làm nút **vượt quá vị trí cũ một chút rồi mới về**, giống lò xo, nên cảm giác "nảy".
+- **Nút chỉ có icon** (đóng, phóng to...) dùng class `press-icon`: co mạnh hơn (`scale(0.88)`), vì nút nhỏ cần phản hồi rõ hơn mới cảm nhận được.
+- **Nút bị vô hiệu** (`disabled`) thì không phản hồi, để không đánh lừa người dùng rằng bấm được.
+
+### 4.2. Hoạt ảnh xuất hiện
+
+| Tên | Ở đâu | Cảm giác |
+| :--- | :--- | :--- |
+| `animate-enter` | Mỗi lần chuyển trang | Nội dung trồi lên 6px + hiện dần, 240ms |
+| `.stagger` | Danh sách (môn học, đề thi, lỗi sai, bài thuật toán...) | Từng dòng xuất hiện lần lượt, cách nhau 30ms |
+| `dialog-in` | Mọi hộp thoại (tự áp cho `[role=dialog][aria-modal=true]`) | Phóng nhẹ từ 98% |
+| `toast-in` | Thông báo nhỏ góc màn hình | Nảy lên (spring) |
+| `pop` | Số thẻ đến hạn ở sidebar | Phóng to 118% rồi về **mỗi khi con số đổi** |
+| `reveal` | Lật mặt sau thẻ ôn | Lật nhẹ theo trục X (3D) |
+
+Mẹo cho `pop`: badge được đặt `key={số thẻ}`. Khi số đổi, React coi đó là phần tử mới và gắn lại nó, nên hoạt ảnh chạy lại.
+
+### 4.3. Một lỗi thật đáng kể khi phỏng vấn
+
+**Triệu chứng:** sau khi thêm hoạt ảnh chuyển trang, **hộp thoại và Focus Dock bị lệch vị trí** trong lúc hoạt ảnh chạy.
+
+**Nguyên nhân:** theo chuẩn CSS, phần tử nào **có `transform`** sẽ trở thành "khung tham chiếu" cho các con `position: fixed` bên trong. Hoạt ảnh `enter` dùng `transform`, và nó **giữ nguyên transform sau khi chạy xong** (`fill-mode: both`). Vì vậy hộp thoại (fixed) bị neo vào trang chứ không vào cửa sổ.
+
+**Cách sửa:** đổi `fill-mode` thành **`backwards`**. Hoạt ảnh chỉ áp giá trị ban đầu **trước** khi chạy; chạy xong thì **không để lại transform nào**, nên `fixed` hoạt động bình thường trở lại.
+
+### 4.4. Tôn trọng người nhạy cảm với chuyển động
+
+Windows có tùy chọn "Hiển thị hoạt ảnh" (tắt được). Khi tắt, trình duyệt báo `prefers-reduced-motion: reduce`. Lúc đó app rút mọi hoạt ảnh xuống 0,01ms. Đây là yêu cầu trợ năng (accessibility): có người bị chóng mặt vì chuyển động trên màn hình.
+
+---
+
+## 5. CI: GitHub tự kiểm tra mỗi lần push
+
+File: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
+
+### CI là gì?
+
+**Continuous Integration.** Mỗi lần push, GitHub thuê một máy Linux sạch, tải code về và chạy kiểm tra. Nếu bước nào hỏng, commit bị đánh dấu ❌ đỏ trên GitHub.
+
+### Các bước và lý do
+
+| Bước | Lệnh | Vì sao |
+| :--- | :--- | :--- |
+| 1 | `actions/checkout@v5` | Tải code về máy CI |
+| 2 | `actions/setup-node@v5` (Node 24, cache npm) | Cài Node; cache giúp lần sau cài thư viện nhanh hơn |
+| 3 | `npm ci` | Cài **đúng phiên bản trong `package-lock.json`**. `npm install` có thể tự nâng phiên bản, dẫn tới "máy mình chạy, máy CI hỏng" |
+| 4 | `npm run typecheck` | TypeScript bắt lỗi kiểu |
+| 5 | `npm test` | Chạy toàn bộ unit test (Vitest) |
+| 6 | `npx vite build` | Đảm bảo bản production build được |
+
+Hai thiết lập phụ:
+
+- **`concurrency` + `cancel-in-progress`:** push liên tiếp thì lượt chạy cũ bị hủy, chỉ giữ lượt mới nhất. Tiết kiệm phút chạy miễn phí.
+- **`permissions: contents: read`:** CI chỉ được **đọc** repo. Nguyên tắc **quyền tối thiểu**: nếu một thư viện bị chèn mã độc, nó cũng không ghi được vào repo.
+
+### Xem kết quả ở đâu?
+
+Vào tab **Actions** trên trang repo. Mọi lượt chạy của đợt này đều ✅ xanh.
+
+### Nếu phỏng vấn hỏi
+
+**"Dự án có CI không?"** Có. GitHub Actions chạy typecheck → unit test → build cho mọi push, dùng `npm ci` để tái lập đúng môi trường, quyền chỉ đọc.
+
+---
+
+## 6. Trang Thống kê và Readiness Score
+
+Đường dẫn trong app: **Thống kê** (`/analytics`) ở sidebar.
+
+### 6.1. Readiness Score: "đã sẵn sàng đi thi môn này chưa?"
+
+File: [`src/lib/readiness.ts`](../src/lib/readiness.ts). Đây là hàm thuần, có 7 test.
+
+```
+Readiness = 0,35 × Độ phủ chương + 0,40 × Điểm thi thử (theo thời gian) + 0,25 × Độ vững thẻ ôn
+```
+
+**Ba thành phần:**
+
+1. **Độ phủ chương** = số chương đã học ÷ tổng số chương.
+   Chưa học thì chắc chắn chưa sẵn sàng, nhưng học xong cũng chưa chắc làm được bài, nên chỉ chiếm 35%.
+
+2. **Điểm thi thử theo thời gian (40%, nặng nhất).** Làm đề là thước đo **sát nhất** với kỳ thi thật.
+   - Mỗi lượt thi có **trọng số giảm dần theo tuổi**, bán rã 10 ngày: `trọng số = 0,5^(số ngày trước / 10)`.
+   - Đề làm hôm nay nặng 1; cách 10 ngày nặng 0,5; cách 20 ngày nặng 0,25.
+   - **Vì sao:** đề làm tuần trước nói lên trình độ *hiện tại* nhiều hơn đề làm tháng trước.
+   - **Ví dụ:** lượt 1 đạt 50%, cách 12 ngày (trọng số 0,435); lượt 2 đạt 75%, cách 2 ngày (trọng số 0,871).
+     Kết quả = (0,435×50 + 0,871×75) ÷ (0,435+0,871) ≈ **66,7%**.
+     Trung bình thường sẽ ra 62,5%. Cách có trọng số "tin" bài gần đây hơn.
+
+3. **Độ vững thẻ ôn (25%)** = trung bình của `min(1, khoảng ôn hiện tại ÷ 21 ngày)`.
+   Thuật toán SM-2 chỉ giãn khoảng ôn khi bạn **nhớ được nhiều lần liên tiếp**. Thẻ đã giãn tới ≥ 21 ngày coi như đã nhớ lâu.
+
+**Ví dụ tính trọn:** môn Mạng học 5/8 chương (0,625), thi thử 66,7%, giả sử thẻ vững 0,3:
+
+```
+0,35×0,625 + 0,40×0,667 + 0,25×0,3 = 0,219 + 0,267 + 0,075 = 0,561  →  56/100 ("Đang tiến bộ")
+```
+
+**Các quyết định "trung thực":**
+
+- **Thiếu dữ liệu thì tính 0 và nói rõ** ("Chưa thi thử môn này"). Không tự bỏ thành phần đó đi để điểm trông đẹp hơn.
+- **Lời khuyên cụ thể:** app tìm thành phần đang **làm mất nhiều điểm nhất**, tức `trọng số × (1 − giá trị)`, rồi khuyên đúng chỗ đó. Ví dụ: "Còn 3 chương chưa học — ưu tiên học tiếp chương mới."
+- **Mức:** ≥ 75 là *Sẵn sàng*, ≥ 50 là *Đang tiến bộ*, dưới 50 là *Chưa sẵn sàng*.
+- Điểm này cũng hiện trên **thẻ từng môn** ở trang Môn học. Bấm vào sẽ mở trang Thống kê.
+
+### 6.2. Lịch học 12 tháng (heatmap)
+
+Các file: [`studyStats.ts`](../src/features/analytics/lib/studyStats.ts) và [`StudyHeatmap.tsx`](../src/features/analytics/StudyHeatmap.tsx).
+
+- Lưới **53 tuần × 7 ngày**, giống biểu đồ đóng góp của GitHub. Ô càng đậm là ngày đó học càng lâu. Các ngưỡng: 25 / 50 / 100 phút.
+- **Chỉ dùng một màu (primary) đậm dần.** Dữ liệu "nhiều/ít" là dữ liệu tuần tự, dùng nhiều màu sẽ khiến mắt hiểu nhầm là các nhóm khác nhau.
+- **Bẫy múi giờ:** ngày được tính theo **giờ địa phương** (`dayKey`), không dùng `toISOString()`.
+  ISO là giờ UTC. Ở Việt Nam (UTC+7), phiên học lúc 6 giờ sáng sẽ bị tính sang **ngày hôm trước**.
+- Tuần bắt đầu từ **thứ Hai** (kiểu Việt Nam), không phải Chủ nhật (kiểu Mỹ).
+- **Một tooltip dùng chung** + "event delegation": chỉ một bộ lắng nghe trên khung lưới. Không gắn 371 bộ lắng nghe cho 371 ô.
+- **Trợ năng:** có bảng ẩn (`sr-only`) tổng số phút theo tháng, để trình đọc màn hình đọc được. Một lưới màu thì người khiếm thị không "nhìn" được.
+
+### 6.3. Các ô thông tin khác
+
+| Ô | Nội dung |
+| :--- | :--- |
+| **Chuỗi hiện tại / dài nhất** | Số ngày liên tiếp có học |
+| **Tuần này** | Phút học, thẻ đã ôn, lượt thi, lỗi sai mới, bài AC — **so với tuần trước** (↑/↓ %) |
+| **Thẻ đến hạn 7 ngày tới** | Biểu đồ cột, để biết trước ngày nào sẽ nặng |
+| **Điểm yếu cần xử lý** | Chương có tỷ lệ sai cao nhất qua các lượt thi + lỗi sai chưa khắc phục |
+
+### 6.4. Dữ liệu mẫu cho Demo
+
+Trước đây Demo không có lịch sử học, nên trang Thống kê sẽ trống trơn. File [`demoHistory.ts`](../src/repositories/guest/demoHistory.ts) sinh dữ liệu như sau:
+
+- Khoảng **4 tháng phiên tập trung** và **2 lượt thi thử**, tính **tương đối theo ngày mở Demo**, nên lúc nào cũng trông "gần đây".
+- Dùng bộ sinh số ngẫu nhiên **có seed** (`mulberry32`): cùng ngày thì cùng dữ liệu, nên test lặp lại được.
+- Có cố ý một quãng nghỉ khoảng 9 ngày, để chuỗi ngày học trông thật (người thật không học liên tục 120 ngày).
+- Máy đã dùng Demo từ trước nhận dữ liệu này qua **seed bổ sung `history-v1`**: chỉ **thêm**, không xóa dữ liệu bạn đã nhập.
+
+---
+
+## 7. Đồ thị tri thức (Knowledge Graph)
+
+Đường dẫn: **Đồ thị tri thức** (`/graph`) ở sidebar, hoặc `Ctrl+K` → gõ "do thi".
+
+### 7.1. Nó cho bạn thấy gì?
+
+| Nút | Hình dạng |
+| :--- | :--- |
+| Môn học | Chấm lớn, màu của môn |
+| Ghi chú | Chấm nhỏ cùng màu môn — càng nhiều liên kết càng to |
+| "Ghi chú chưa viết" | Vòng tròn nét đứt. Bạn đã viết `[[Quy hoạch động trên DAG]]` nhưng ghi chú đó chưa tồn tại → **bấm để tạo ngay** |
+| Lỗi sai | Hình thoi đỏ, nối vào ghi chú liên quan |
+
+**Ý nghĩa với việc học:**
+
+- Thấy được **liên kết chéo môn**, ví dụ Dijkstra (Giải thuật) ↔ OSPF (Mạng máy tính): OSPF dùng chính Dijkstra để tìm đường.
+- Thấy ghi chú **mồ côi** (không nối với gì), để nối thêm.
+- Thấy chủ đề **được nhắc tới nhưng chưa viết**, để biết nên học gì tiếp.
+
+**Thao tác:**
+
+- Kéo nền để di chuyển; lăn chuột để phóng to **quanh con trỏ**.
+- Rê chuột vào một nút: nút đó và các nút kề sáng lên, phần còn lại mờ đi.
+- Bấm ghi chú → mở trong Split Reader. Bấm lỗi sai → Kho lỗi sai, **tìm sẵn đúng lỗi đó**.
+- Lọc theo môn. Bật/tắt lỗi sai và ghi chú chưa viết.
+- Dùng được bằng bàn phím: `Tab` tới từng nút, `Enter` để mở.
+
+Để đồ thị có ý nghĩa, mình thêm **9 ghi chú mẫu** liên kết chéo nhau (IPv4/CIDR, VLSM, TCP, biểu diễn đồ thị, BFS/DFS, Heap, xác suất có điều kiện, Bayes, IELTS Writing). Máy cũ nhận qua seed bổ sung `notes-v1`.
+
+### 7.2. Kiến trúc: 3 lớp tách bạch
+
+```
+Dữ liệu (môn, ghi chú, lỗi sai)
+   │  buildKnowledgeGraph()   ← hàm thuần, 7 test        [graphModel.ts]
+   ▼
+Nút + cạnh
+   │  forceLayout()           ← hàm thuần, 4 test, chạy trong Web Worker   [forceLayout.ts, graph.worker.ts]
+   ▼
+Toạ độ (x, y) từng nút
+   │  <GraphCanvas/>          ← chỉ vẽ SVG + xử lý chuột/bàn phím   [GraphCanvas.tsx]
+   ▼
+Màn hình
+```
+
+**Vì sao tách như vậy?** Logic (dựng đồ thị, tính bố cục) **không dính React**, nên viết unit test dễ, và đem vào Web Worker được. Đây cũng là quy tắc trong `CLAUDE.md`: "tách Logic thuần khỏi UI".
+
+### 7.3. Dựng đồ thị: `graphModel.ts`
+
+- **Khóa nút có tiền tố** `s:` (môn), `n:` (ghi chú), `g:` (chưa viết), `m:` (lỗi sai). Mục đích: id của các loại khác nhau không bao giờ đụng nhau.
+- **So khớp liên kết bằng tiêu đề đã bỏ dấu và viết thường** (`normalizeVi`). Viết `[[dinh ly bayes]]` vẫn trỏ đúng "Định lý Bayes", vì người học hay gõ không dấu cho nhanh.
+- **Cạnh vô hướng không trùng:** A trỏ B và B trỏ A chỉ tạo **một** cạnh. Khóa cạnh là cặp id đã sắp thứ tự.
+- **Lỗi sai nối với ghi chú** khi một **tag của ghi chú xuất hiện trong tên chương của lỗi**. Ví dụ chương "IPv4 & VLSM" khớp ghi chú có tag `vlsm`. Hai điều kiện đi kèm:
+  - **Chỉ trong cùng môn**, để tag `graph` của môn Giải thuật không nối nhầm sang môn khác.
+  - Không khớp ghi chú nào thì lỗi gắn vào môn, để không "trôi nổi" một mình.
+- **Lọc theo môn** vẫn giữ các nút **môn khác có liên kết trực tiếp**. Liên kết chéo môn là điều thú vị nhất của đồ thị, lọc mất thì phí.
+
+### 7.4. Bố cục bằng "lực": `forceLayout.ts`
+
+Làm sao xếp 20, hay 500, nút cho đẹp mà **không cần tự đặt tay**? Mình dùng thuật toán **Fruchterman–Reingold (1991)**, tự viết khoảng 100 dòng thay vì kéo thư viện d3-force (khoảng 40 KB).
+
+Hình dung mỗi nút là **một hạt mang điện**, mỗi cạnh là **một lò xo**:
+
+| Lực | Công thức | Tác dụng |
+| :--- | :--- | :--- |
+| Đẩy (mọi cặp nút) | `k² / d` | Nút gần nhau đẩy rất mạnh, nên không chồng lên nhau |
+| Kéo (mỗi cạnh) | `d² / k` | Ghi chú liên quan bị kéo lại gần nhau |
+| Hút về tâm | tỉ lệ với khoảng cách tới tâm | Các cụm rời không trôi khỏi khung |
+
+Trong đó `d` là khoảng cách giữa hai nút, còn `k = √(diện tích / số nút)` là "khoảng cách lý tưởng".
+
+**Vòng lặp (300 lần):**
+
+1. Cộng mọi lực, tính hướng di chuyển cho từng nút.
+2. Dịch mỗi nút theo hướng đó, nhưng **không quá "nhiệt độ" hiện tại**.
+3. Giảm nhiệt độ một chút.
+
+Nhiệt độ cao lúc đầu cho phép nút **chạy xa để thoát khỏi thế xếp xấu**; nhiệt độ thấp lúc cuối chỉ **tinh chỉnh**. Ý tưởng mượn từ luyện kim (simulated annealing).
+
+**Tinh chỉnh dựa trên ảnh chụp thật.** Bản đầu tiên đẩy hai cụm IELTS và Xác suất ra tận góc khung, cụm chính bị co nhỏ, chữ khó đọc. Lý do: lực đẩy `k²/d` tác dụng ở **mọi khoảng cách**. Mình sửa hai chỗ:
+
+- Chỉ đẩy khi hai nút **cách nhau dưới 3k**. Đây là biến thể phổ biến của thuật toán.
+- Tăng lực hút về tâm.
+
+Chạy lại thì các cụm cân đối. Sau đó mình chỉnh thêm cỡ chữ cho dễ đọc.
+
+**Vị trí ban đầu lấy từ bộ sinh ngẫu nhiên có seed cố định**, nên **cùng dữ liệu cho cùng một hình**. Đồ thị không "nhảy" mỗi lần mở trang, và test được (test "cùng seed thì cùng bố cục"). Hàm `mulberry32` được chuyển sang [`src/lib/random.ts`](../src/lib/random.ts) để dữ liệu Demo và đồ thị dùng chung.
+
+### 7.5. Vì sao chạy trong Web Worker?
+
+- Mỗi vòng lặp so **mọi cặp nút**: O(n²). Với 500 ghi chú thì khoảng 125.000 cặp × 300 vòng, tức **hàng chục triệu phép tính**.
+- Chạy trên luồng chính (Main Thread) thì trang **đơ** trong lúc tính, và âm thanh Focus Dock có thể bị rè. `CLAUDE.md` cấm điều này.
+- Web Worker là một **luồng riêng**:
+  - [`graph.worker.ts`](../src/features/graph/graph.worker.ts) nhận số nút và danh sách cạnh **dạng chỉ số** (mảng số gửi qua luồng nhanh hơn chuỗi), tính xong trả về tọa độ.
+  - [`layoutClient.ts`](../src/features/graph/lib/layoutClient.ts) bọc worker thành Promise.
+  - Nếu worker lỗi, client **tự tính trên luồng chính** để không bao giờ trắng màn hình.
+- [`useGraphLayout.ts`](../src/features/graph/useGraphLayout.ts) tạo **chữ ký cấu trúc** (danh sách nút + cạnh). Chỉ tính lại khi cấu trúc đổi. Sửa *nội dung* ghi chú thì đồ thị đứng yên. Trong lúc tính hình mới, hình cũ vẫn được giữ trên màn hình.
+
+### 7.6. Vẽ và tương tác: `GraphCanvas.tsx`
+
+**Chọn SVG thay vì Canvas:**
+
+- Sắc nét khi phóng to.
+- Mỗi nút là một phần tử thật, nên `Tab` tới được, có `aria-label` cho trình đọc màn hình, và CSS `:hover` dùng được.
+- Với vài trăm nút, SVG thừa sức. Hàng chục nghìn nút mới cần Canvas/WebGL.
+
+**Phóng to quanh con trỏ** (giống Google Maps). Toán học đằng sau:
+
+- Điểm dưới con trỏ có tọa độ "thế giới" là `w = (p − x) / k`, với `p` là vị trí con trỏ, `x` là độ dịch, `k` là mức zoom.
+- Muốn điểm đó **đứng yên** sau khi zoom sang `k'` thì `p = x' + w·k'`.
+- Suy ra **`x' = p − (p − x)·k'/k`**.
+
+**Hai bẫy đã gặp:**
+
+1. **Lăn chuột cuộn luôn cả trang.** `onWheel` của React là bộ lắng nghe "passive", không gọi `preventDefault()` được. Cách sửa: gắn bộ lắng nghe thủ công với `{ passive: false }`.
+2. **Phóng to nút khi rê chuột thì hình thoi lỗi sai mất góc xoay.** Thuộc tính CSS `transform` **ghi đè** thuộc tính `transform="rotate(45)"` của SVG. Cách sửa: bọc hình trong một `<g>` riêng và áp hiệu ứng lên `<g>` đó.
+
+**Chữ trên nút có viền cùng màu nền** (`paint-order: stroke`), nên vẫn đọc được khi đè lên đường nối.
+
+**Hiệu ứng:** rê chuột thì chấm phóng nhẹ (spring), nhấn thì co lại. Cùng phong cách với nút bấm ở phần 4.
+
+---
+
+## 8. Sao lưu / khôi phục dữ liệu Demo
+
+Nút **"Sao lưu"** nằm trên thanh *Demo Mode* ở đầu trang.
+
+### Vì sao cần?
+
+Ở Demo/Guest Mode, mọi dữ liệu chỉ nằm trong **IndexedDB của một trình duyệt**. Nếu bạn dùng Demo như dữ liệu thật thì chỉ cần:
+
+- "Xóa dữ liệu duyệt web", hoặc
+- đổi máy, hoặc
+- cài lại Windows
+
+là **mất hết**. Một file JSON sao lưu giải quyết chuyện này. Sau này nó còn là đường chuyển dữ liệu từ Demo lên Cloud.
+
+### Cách hoạt động
+
+**Định dạng file** ([`backupFormat.ts`](../src/lib/backup/backupFormat.ts)):
+
+```json
+{ "format": "studyos-backup", "version": 1, "exportedAt": "...", "appVersion": "0.4.0",
+  "data": { "profile": ..., "subjects": [...], "notes": [...], "cards": [...], ... } }
+```
+
+- `format` và `version` cho phép **nhận ra file** và **nâng cấp định dạng** sau này. File của phiên bản mới hơn sẽ bị từ chối kèm lời nhắc cập nhật app.
+- File PDF **không** nằm trong bản sao lưu: nặng, và bạn vẫn còn file gốc.
+
+**Kiểm tra bằng Zod rất kỹ.** File đến từ bên ngoài, có thể bị sửa tay, hỏng, hoặc là file của app khác.
+
+- Mọi bảng dùng lại **đúng schema Zod** mà app đang dùng: `SubjectSchema`, `NoteSchema`...
+- Có kiểm tra tham chiếu: lượt thi phải trỏ tới bộ đề có trong file.
+- Lỗi được báo bằng tiếng Việt **kèm vị trí**, ví dụ: *File sao lưu bị lỗi ở "data.subjects.0.colorHex"...*
+- Ghi dữ liệu sai hình dạng vào IndexedDB sẽ làm app hỏng ở một chỗ khác, rất khó lần ra. Vì vậy phải chặn ngay ở cửa vào.
+
+**Khôi phục an toàn** ([`guestBackup.ts`](../src/repositories/guest/guestBackup.ts)):
+
+- **Một transaction duy nhất**: xóa mọi bảng rồi ghi lại. Nếu có lỗi giữa chừng, IndexedDB **tự hoàn tác**, nên không bao giờ rơi vào trạng thái "nửa cũ nửa mới". Đây chính là tính **Atomicity** trong ACID.
+- Sau khi khôi phục, app ghi các mốc "đã seed". Lần mở sau, dữ liệu Demo gốc **không nạp đè** lên dữ liệu vừa khôi phục. Có test cho cả trường hợp **máy mới chưa từng mở Demo**.
+
+**Giao diện:**
+
+- Thấy ngay số lượng dữ liệu hiện có.
+- Bấm **"Tải file .json"** để lưu.
+- **Khôi phục là thao tác phá hủy**, nên app luôn **cho xem trước** nội dung file (ngày sao lưu, số môn, ghi chú...) rồi mới hiện nút đỏ "Thay thế dữ liệu hiện tại".
+
+---
+
+## 9. Mình đã kiểm tra mọi thứ như thế nào
+
+Ba lớp kiểm tra cho mỗi tính năng:
+
+1. **Unit test (Vitest)**: **314 test trong 38 file**, tất cả pass. Test mới của đợt này:
+
+   | File test | Kiểm tra gì | Số test |
+   | :--- | :--- | ---: |
+   | `theme.test.ts` | Đọc lựa chọn giao diện, theo hệ thống, vòng chuyển | 3 |
+   | `readiness.test.ts` | Công thức, bán rã thời gian, thiếu dữ liệu, lời khuyên | 7 |
+   | `studyStats.test.ts` | Ngày theo giờ địa phương, heatmap, chuỗi ngày, dự báo thẻ | 6 |
+   | `demoHistory.test.ts` | Dữ liệu mẫu ổn định, có quãng nghỉ, lượt thi chấm đúng | 3 |
+   | `graphModel.test.ts` | Liên kết bỏ dấu, ghi chú chưa viết, lỗi sai cùng môn, mồ côi, lọc | 7 |
+   | `forceLayout.test.ts` | Cùng seed cùng hình, nằm trong khung, nút nối gần hơn, biên | 4 |
+   | `backup.test.ts` | File hỏng/lạ/mới hơn, vòng xuất→sửa→khôi phục, không bị seed đè | 8 |
+   | `demoSeed.test.ts` (thêm) | `wikiLinks` của ghi chú mẫu khớp nội dung | +1 |
+   | `localGuestRepository.test.ts` (thêm) | Seed bổ sung `notes-v1` không ghi đè ghi chú đã sửa | +1 |
+
+2. **Smoke test trên trình duyệt thật.** Mình viết script điều khiển **Microsoft Edge chạy ngầm** (headless, qua Chrome DevTools Protocol). Script bấm nút, gõ phím, chụp màn hình y như người dùng:
+   - **Giao diện:** theo hệ điều hành, chọn tay rồi tải lại vẫn giữ, chụp cả hai chế độ để soi màu.
+   - **Thống kê:** 368 ô heatmap, tooltip đúng ngày/giờ, Readiness hiện cho 4 môn.
+   - **Đồ thị:** 19 nút / 28 cạnh, không có tọa độ lỗi (`NaN`); rê chuột làm mờ 13 nút không liên quan; zoom; lọc môn Xác suất còn đúng 3 nút; bấm ghi chú mở Reader; bấm "chưa viết" tạo ghi chú mới; bấm lỗi sai mở Kho lỗi sai với đúng 1 kết quả.
+   - **Sao lưu:** tải file → xóa ghi chú và lỗi sai trong IndexedDB → khôi phục từ file → đủ lại 11 ghi chú, 2 lỗi sai; file hỏng bị chặn kèm thông báo.
+   - **0 lỗi console** ở mọi lượt.
+
+3. **CI trên GitHub** chạy lại typecheck + test + build cho mỗi commit. Tất cả ✅.
+
+---
+
+## 10. Danh sách commit của đợt này
+
+| Commit | Nội dung |
+| :--- | :--- |
+| `dc19d16` | Giao diện Graphite Sáng/Tối, hiệu ứng nhấn/thả, hoạt ảnh, gỡ chi tiết "AI" |
+| `97e4d7e` | CI GitHub Actions |
+| `0be3f33` | Thống kê: Readiness Score, heatmap 12 tháng, tổng kết tuần, dự báo thẻ, điểm yếu |
+| `75a010a` | Đồ thị tri thức (Knowledge Graph) |
+| `b18ac70` | Sao lưu / khôi phục dữ liệu Demo |
+| *(commit tài liệu)* | File này + cập nhật `PROGRESS.md`, `07_CURRENT_STATE.md`, phiên bản `0.4.0` |
+
+---
+
+## 11. Bạn cần làm gì tiếp
+
+**Không có việc bắt buộc.** Nên làm khi rảnh:
+
+1. **Xem thử toàn bộ:** `npm run app` → mở <http://localhost:4173> → **Trải nghiệm Demo**. Đi lần lượt các trang:
+   - Môn học → Thống kê → Đồ thị tri thức.
+   - Đổi Sáng/Tối ở góc dưới sidebar.
+   - Thử nút **Sao lưu**.
+
+   Nếu đã từng mở Demo trước đây, dữ liệu mẫu mới **tự được thêm vào**, không mất gì của bạn.
+2. **Ghi lại chỗ chưa ưng** (màu, chữ, vị trí nút, tính năng thừa/thiếu) rồi gửi mình một lượt. Mình sửa theo đợt.
+3. **Supabase** (để bật Cloud Mode, đồng bộ Codeforces qua server, Google Drive): vẫn hoãn được tới trước Chặng 4. Hướng dẫn chi tiết nằm trong [`_BLUEPRINT/07_CURRENT_STATE.md`](../_BLUEPRINT/07_CURRENT_STATE.md), mục "Nhiệm vụ tiếp theo".
+
+**Mình sẽ làm tiếp theo lộ trình Chặng 5:**
+
+- Tour 30 giây cho nhà tuyển dụng.
+- Xuất ảnh "Tổng kết tuần".
+- Playwright E2E.
+- README chuẩn portfolio.

@@ -1,6 +1,6 @@
 # Nhật ký phát triển — Đợt "Giao diện mới + Chặng 5"
 
-> Ngày: **03/12/2026** · Phiên bản sau đợt này: `0.4.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Ngày: **03/12/2026** (phần 1, `0.4.0`) và **04/12/2026** (phần 2, `0.5.0`) · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
 > Tài liệu này giải thích **từng bước** đã làm trong đợt này: làm **gì**, làm **thế nào**, và quan trọng nhất là **TẠI SAO** chọn cách đó.
 > Mỗi phần có mục **"Nếu phỏng vấn hỏi"** để bạn tập trả lời bằng lời của mình.
@@ -19,6 +19,8 @@
 9. [Mình đã kiểm tra mọi thứ như thế nào](#9-mình-đã-kiểm-tra-mọi-thứ-như-thế-nào)
 10. [Danh sách commit của đợt này](#10-danh-sách-commit-của-đợt-này)
 11. [Bạn cần làm gì tiếp](#11-bạn-cần-làm-gì-tiếp)
+
+**Phần 2 (04/12):** [12. GitHub Dark Dimmed](#12-đổi-sang-bảng-màu-github-dark-dimmed) · [13. Recruiter Tour](#13-recruiter-tour-30-giây) · [14. Ảnh Tổng kết tuần](#14-ảnh-tổng-kết-tuần-png) · [15. Playwright E2E](#15-playwright-e2e--test-như-người-dùng-thật) · [16. Lỗi thật](#16-các-lỗi-thật-gặp-trong-đợt-này) · [17. Commit](#17-commit-của-đợt-2)
 
 ---
 
@@ -540,9 +542,190 @@ Ba lớp kiểm tra cho mỗi tính năng:
 2. **Ghi lại chỗ chưa ưng** (màu, chữ, vị trí nút, tính năng thừa/thiếu) rồi gửi mình một lượt. Mình sửa theo đợt.
 3. **Supabase** (để bật Cloud Mode, đồng bộ Codeforces qua server, Google Drive): vẫn hoãn được tới trước Chặng 4. Hướng dẫn chi tiết nằm trong [`_BLUEPRINT/07_CURRENT_STATE.md`](../_BLUEPRINT/07_CURRENT_STATE.md), mục "Nhiệm vụ tiếp theo".
 
-**Mình sẽ làm tiếp theo lộ trình Chặng 5:**
+**Cập nhật 04/12:** Tour 30 giây, ảnh "Tổng kết tuần", Playwright E2E và README đều đã xong. Xem **Phần 2** ngay bên dưới.
 
-- Tour 30 giây cho nhà tuyển dụng.
-- Xuất ảnh "Tổng kết tuần".
-- Playwright E2E.
-- README chuẩn portfolio.
+---
+
+# Phần 2 — Đợt 04/12/2026: GitHub Dark Dimmed + hoàn tất Chặng 5 phần cục bộ
+
+12. [Đổi sang bảng màu GitHub Dark Dimmed](#12-đổi-sang-bảng-màu-github-dark-dimmed)
+13. [Recruiter Tour 30 giây](#13-recruiter-tour-30-giây)
+14. [Ảnh "Tổng kết tuần" (PNG)](#14-ảnh-tổng-kết-tuần-png)
+15. [Playwright E2E — test như người dùng thật](#15-playwright-e2e--test-như-người-dùng-thật)
+16. [Các lỗi thật gặp trong đợt này](#16-các-lỗi-thật-gặp-trong-đợt-này)
+17. [Commit của đợt 2](#17-commit-của-đợt-2)
+
+## 12. Đổi sang bảng màu GitHub Dark Dimmed
+
+**Đã làm:** chế độ Tối dùng đúng bảng *GitHub Dark Dimmed*, chế độ Sáng dùng *GitHub Light*.
+
+| Vai trò | Tối (Dark Dimmed) | Sáng (Light) |
+| :--- | :--- | :--- |
+| Nền | `#22272e` | `#ffffff` |
+| Thẻ | `#2d333b` | `#f6f8fa` |
+| Viền | `#444c56` | `#d1d9e0` |
+| Chữ | `#adbac7` | `#1f2328` |
+| Màu nhấn | `#539bf5` | `#0969da` |
+
+**Thế nào:**
+
+- Chỉ sửa khối biến trong [`src/index.css`](../src/index.css) (khoảng 40 dòng).
+- Sửa thêm màu thanh tiêu đề PWA (`theme-color` trong `index.html`, `vite.config.ts`, `lib/theme.ts`).
+- Vẽ lại favicon theo màu mới, sinh lại bộ icon PWA (`npm run generate-pwa-assets`), rồi chụp lại toàn bộ ảnh trong README.
+
+**Tại sao nhanh như vậy:** nhờ hệ "biến theo vai trò" ở phần 2. Component chỉ biết `bg-card`, `text-primary`..., không biết mã màu, nên đổi cả bảng màu **không phải sửa component nào**.
+
+> **Nếu phỏng vấn hỏi** *"Muốn đổi theme cho cả app thì tốn bao lâu?"*: "Vài phút. Màu được tách thành semantic tokens; component chỉ tham chiếu vai trò. Lần đổi sang GitHub Dark Dimmed chỉ chạm 1 file CSS và 3 chỗ `theme-color`."
+
+## 13. Recruiter Tour 30 giây
+
+### Nó làm gì?
+
+Khi vào Demo, góc phải dưới có một thẻ nhỏ dẫn người xem qua **4 điểm nhấn kỹ thuật**:
+
+1. **Tìm kiếm không dấu:** `Ctrl + K`, gõ "mang may tinh" vẫn ra *Mạng máy tính*.
+2. **Focus Dock bất tử:** bật đồng hồ hoặc âm thanh rồi chuyển trang.
+3. **Split Reader:** ghi chú Markdown/LaTeX với liên kết `[[wiki]]`.
+4. **Đồ thị tri thức & Thống kê.**
+
+- Mỗi bước có nút **"Làm giúp tôi"** cho người vội.
+- Xong cả 4 bước, thẻ báo "Xong trong X giây" kèm nút **Xem mã nguồn** (link GitHub).
+- Thẻ thu nhỏ được, tắt được, và mở lại bằng nút **Tour 30 giây** trên thanh Demo.
+
+### Điểm thiết kế quan trọng: tour **tự nhận biết**, không bắt bấm "Tiếp"
+
+Tour kiểu thường là chuỗi popup "Tiếp → Tiếp → Xong", người xem bấm qua mà không thử gì. Ở đây mỗi bước tự đánh dấu xong khi app nhận được **tín hiệu** tương ứng:
+
+| Tín hiệu | Lấy từ đâu | Hoàn thành bước |
+| :--- | :--- | :--- |
+| Gõ ≥ 3 ký tự trong `Ctrl + K` | `paletteStore.lastQuery` | Tìm kiếm |
+| Bật âm thanh **hoặc** đồng hồ chạy | `focusStore` | Focus Dock |
+| Đường dẫn `/reader` | `useLocation()` | Split Reader |
+| Đường dẫn `/graph` hoặc `/analytics` | `useLocation()` | Đồ thị & Thống kê |
+
+Làm theo **thứ tự nào cũng được**: bước hiện tại luôn là bước đầu tiên chưa xong.
+
+### Kiến trúc (3 file)
+
+- [`demo-tour/lib/tour.ts`](../src/features/demo-tour/lib/tour.ts): **logic thuần**.
+  - `stepForSignal`: tín hiệu nào ứng với bước nào.
+  - `applySignal`: áp một tín hiệu vào trạng thái.
+  - `currentStep`, `parseTourState` (Zod).
+  - Không dính React, nên có **8 unit test** ([`recruiterTour.test.ts`](../tests/unit/recruiterTour.test.ts)).
+- [`demo-tour/tourStore.ts`](../src/features/demo-tour/tourStore.ts): store **Zustand**, chỉ ghi `localStorage` khi trạng thái **thật sự đổi**.
+- [`demo-tour/RecruiterTour.tsx`](../src/features/demo-tour/RecruiterTour.tsx): giao diện + hook `useTourSignals` lắng nghe tín hiệu.
+
+**Một chi tiết hiệu năng nhỏ:** `applySignal` trả về **chính object cũ** khi không có gì thay đổi, ví dụ khi gõ thêm chữ sau khi bước tìm kiếm đã xong. Store so sánh `next === current` thì bỏ qua: không ghi `localStorage`, không re-render với mỗi phím gõ.
+
+**Thay đổi phụ:**
+
+- Bảng lệnh `Ctrl + K` trước giữ trạng thái mở/đóng trong `useState` của chính nó, nên nơi khác không mở được.
+- Mình chuyển nó sang store nhỏ [`paletteStore.ts`](../src/features/command-palette/paletteStore.ts) có `openWith(query)`, nhờ vậy tour mở được bảng lệnh với sẵn chữ "mang may tinh".
+- Dòng "Ctrl K mở bảng lệnh" ở sidebar giờ cũng bấm được.
+
+> **Nếu phỏng vấn hỏi** *"Sao không dùng thư viện tour như react-joyride?"*: "Thư viện tour chỉ trỏ vào phần tử rồi bắt bấm Tiếp. Tôi muốn tour xác nhận người xem đã *thật sự làm* thao tác, nên mô hình hóa nó thành máy trạng thái nhỏ nhận tín hiệu từ các store sẵn có. Logic thuần nên test được, và không thêm phụ thuộc."
+
+## 14. Ảnh "Tổng kết tuần" (PNG)
+
+### Nó làm gì?
+
+Trang **Thống kê** → nút **Ảnh tổng kết tuần** (hoặc `Ctrl + K` → "tong ket tuan"). Hộp thoại hiện ảnh 1200×675 gồm:
+
+- Tổng giờ tập trung, kèm % so với tuần trước.
+- Biểu đồ cột 7 ngày.
+- Môn học nhiều nhất, kèm % thời gian.
+- **Khung 2 giờ học hiệu quả nhất** trong ngày.
+- Số ngày có học trong tuần.
+- Thẻ đã ôn, đề thi thử, lỗi sai mới, bài thuật toán AC.
+
+Chọn **Tuần này / Tuần trước**, nền **Tối / Sáng**, rồi **Tải PNG** hoặc **Chép ảnh** (dán thẳng vào Messenger, Discord, LinkedIn).
+
+### Vì sao tự vẽ bằng Canvas thay vì "chụp màn hình" HTML?
+
+Cách phổ biến là dùng thư viện `html2canvas` chụp một khối HTML. Mình không chọn cách đó vì:
+
+1. Thư viện nặng khoảng 45 KB và hay vẽ sai biến CSS, màu `oklch`, font hệ thống.
+2. Ảnh chụp **phụ thuộc kích thước cửa sổ** của người dùng, nên mỗi máy ra một kiểu.
+3. Tự vẽ bằng **Canvas 2D** thì ảnh luôn đúng 1200×675 (16:9 vừa khung bài đăng), vẽ ở **scale 2** nên nét trên màn hình độ phân giải cao, và không thêm thư viện.
+
+### Tách "tính" và "vẽ"
+
+- [`analytics/lib/wrapupCard.ts`](../src/features/analytics/lib/wrapupCard.ts) là **hàm thuần**: nhận dữ liệu và `now`, trả về object `WrapupCard`.
+  - Ví dụ `peakHours`: cộng phút học theo giờ bắt đầu phiên vào 24 ô, rồi trượt một cửa sổ rộng 2 giờ để tìm khung có tổng lớn nhất (hòa thì lấy khung sớm hơn).
+  - Có **8 unit test** ([`wrapupCard.test.ts`](../tests/unit/wrapupCard.test.ts)).
+- [`analytics/lib/drawWrapup.ts`](../src/features/analytics/lib/drawWrapup.ts) chỉ **vẽ** object đó.
+  - Bảng màu của ảnh dùng đúng mã GitHub Dark Dimmed / Light, vì Canvas không đọc được biến CSS của chế độ *khác* với chế độ đang bật.
+- `fitText` cắt tên môn quá dài và thêm "…" bằng **tìm kiếm nhị phân** trên độ dài chuỗi.
+  - Hàm đo chữ được **truyền vào**: `ctx.measureText` trong app, hàm giả "mỗi ký tự 10px" trong test. Nhờ vậy test được mà không cần Canvas thật.
+
+**Một quyết định sản phẩm:**
+
+- Ban đầu ảnh có ô "Chuỗi ngày học". Giữa tuần, nếu hôm nay và hôm qua chưa học thì ô này hiện "0 ngày", trông như thất bại và mâu thuẫn với chip "12 ngày liên tiếp" ở trang Môn học.
+- Mình đổi thành **"Số ngày có học: 2/7"**: đúng nghĩa *tổng kết tuần* và không bao giờ mâu thuẫn.
+
+## 15. Playwright E2E — test như người dùng thật
+
+### Unit test chưa đủ sao?
+
+- Unit test kiểm tra **từng hàm** đúng.
+- E2E kiểm tra **cả app ghép lại** chạy đúng trong trình duyệt thật: router, IndexedDB, Web Worker, lazy chunk...
+- Có những lỗi chỉ xuất hiện khi mọi thứ ghép với nhau.
+
+### 3 luồng (đúng như lộ trình Chặng 5)
+
+| File | Luồng |
+| :--- | :--- |
+| [`guest-tour.spec.ts`](../tests/e2e/guest-tour.spec.ts) | Vào Demo không tài khoản → tự gõ `Ctrl + K` không dấu → đi hết Tour → tải lại trang vẫn "đã xong" |
+| [`exam-submission.spec.ts`](../tests/e2e/exam-submission.spec.ts) | Làm đề, **cố tình chọn sai** câu chia mạng con (/25 thay vì /26) → nộp → câu sai **tự xuất hiện** trong Kho lỗi sai |
+| [`focus-dock-navigation.spec.ts`](../tests/e2e/focus-dock-navigation.spec.ts) | Bật Pomodoro + âm thanh → chuyển 4 trang → đồng hồ **chỉ giảm, không bao giờ về 25:00**, âm thanh vẫn bật |
+
+Mỗi test còn bắt **mọi lỗi JavaScript** (`pageerror`) và yêu cầu danh sách lỗi rỗng.
+
+### Cấu hình ([`playwright.config.ts`](../playwright.config.ts))
+
+- Chạy trên **bản build production** (`vite preview`), không phải dev server, để bắt cả lỗi chỉ có sau khi đóng gói.
+- **Trên máy bạn:** dùng **Edge có sẵn** (`channel: 'msedge'`), không phải tải thêm trình duyệt khoảng 150 MB. Lệnh: `npm run e2e`.
+- **Trên CI:** job `e2e` riêng, chạy song song với job kiểm tra.
+  - Job cài Chromium, build, rồi chạy test.
+  - Nếu hỏng thì **tải lên báo cáo HTML + trace** (ghi lại từng bước, DOM, mạng) để mở ra xem test hỏng ở đâu.
+- Mỗi test là một **browser context mới** (IndexedDB trống), giống hệt nhà tuyển dụng lần đầu mở link.
+- Đã chạy lặp mỗi test 3 lần (`--repeat-each=3`): 9/9 pass, không chập chờn. Trên GitHub: 3/3 pass ở lần chạy đầu.
+
+### E2E tìm ra một chỗ UX đáng sửa
+
+- Câu tự luận **bỏ trống** chỉ có thể chấm "Chưa đúng" (nút "Đúng" bị khóa), vậy mà người dùng vẫn phải tự bấm thì mới xem được kết quả.
+- Giờ app **tự chấm sẵn** những câu này ([`SelfGradeStep.tsx`](../src/features/exam/SelfGradeStep.tsx)).
+
+> **Nếu phỏng vấn hỏi** *"Test E2E của bạn có chập chờn không?"*: "Tôi dùng locator theo vai trò trợ năng (`getByRole`) thay vì class CSS, dùng `expect.poll` thay vì `sleep` cố định, và mỗi test có trạng thái sạch. Tôi chạy lặp 3 lần trước khi đưa lên CI."
+
+## 16. Các lỗi thật gặp trong đợt này
+
+1. **`canvas.toBlob()` trả về `undefined`.**
+   - Code đầu tiên viết `canvas?.toBlob(cb) ?? reject(...)` với ý "không có canvas thì báo lỗi".
+   - Nhưng `toBlob` *luôn* trả `undefined` (kết quả đến qua callback), nên vế `?? reject` **luôn chạy** và nút "Tải PNG" hỏng hoàn toàn.
+   - Smoke test bắt được ngay lần chạy đầu. Cách sửa: kiểm tra `if (!canvas)` riêng rồi mới gọi `toBlob`.
+   - **Bài học:** đừng dùng `??` để bắt lỗi với API kiểu callback.
+2. **Vitest báo 38/38 file lỗi** ("Cannot read properties of undefined (reading 'config')") dù code không đổi.
+   - Nguyên nhân: thư mục hiện tại là `d:\...` (chữ thường) trong khi Node resolve ra `D:\...`.
+   - Trên Windows, hai đường dẫn chỉ khác hoa/thường bị coi là **hai module khác nhau**, nên vitest nạp hai bản runner.
+   - Cách sửa: `cd /d/StudyOS/StudyOS` (ra `D:\`). Đây là lỗi môi trường, không phải lỗi code; CI chạy Linux nên không gặp.
+3. **Test E2E dùng sai selector** (lỗi ở test, không phải ở app):
+   - Tên ghi chú vừa nằm trong `<option>` ẩn vừa nằm trong ô `<input>`, mà `getByText` không đọc giá trị của input. Mình đổi sang kiểm tra nội dung ghi chú.
+   - Nút tự chấm dùng `role="radio"` (đúng chuẩn trợ năng cho lựa chọn một trong hai), nên tìm theo `button` không thấy.
+4. **Ảnh "0 ngày":** xem quyết định sản phẩm ở mục 14.
+
+**Về `npm audit`:** hiện có vài cảnh báo mức *moderate* trong `glob`/`minimatch`, do `vite-plugin-pwa` → `workbox-build` kéo theo.
+
+- Đây là công cụ **chỉ chạy lúc build**, không nằm trong app gửi tới người dùng.
+- Cách "sửa" npm gợi ý là hạ `vite-plugin-pwa` xuống bản cũ có thay đổi phá vỡ, nên mình **không** làm. Chờ workbox cập nhật.
+
+## 17. Commit của đợt 2
+
+| Commit | Nội dung |
+| :--- | :--- |
+| `ff55916` | Đổi bảng màu sang GitHub Dark Dimmed + GitHub Light |
+| `c7c9f94` | Favicon, ảnh chụp và tài liệu theo bảng màu mới |
+| `f105512` | Recruiter Tour 30 giây |
+| `8455213` | Ảnh Tổng kết tuần (PNG, Canvas 2D) |
+| `f4ecb95` | Playwright E2E 3 luồng + job `e2e` trên CI; tự chấm câu tự luận bỏ trống |
+| *(commit tài liệu)* | Phần 2 của file này, `PROGRESS.md`, `07_CURRENT_STATE.md`, README, phiên bản `0.5.0` |

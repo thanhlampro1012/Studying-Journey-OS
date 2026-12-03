@@ -1,8 +1,9 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.4.0-3b6ea8)
-![Tests](https://img.shields.io/badge/unit%20tests-314%20passing-2f8f5b)
+![Version](https://img.shields.io/badge/version-0.5.0-3b6ea8)
+![Unit tests](https://img.shields.io/badge/unit%20tests-330%20passing-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-Playwright-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 **Hệ điều hành học tập cá nhân cho sinh viên CNTT**, cài được lên Taskbar Windows (PWA) và chạy được khi không có mạng. StudyOS gom vào một chỗ:
@@ -22,6 +23,7 @@
 
 1. `npm install && npm run app`
 2. Bấm **"Trải nghiệm Demo"**.
+3. Làm theo thẻ **Tour 30 giây** ở góc phải dưới: nó dẫn qua 4 điểm nhấn kỹ thuật và tự nhận biết khi bạn làm xong từng bước.
 
 Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 
@@ -43,11 +45,12 @@ Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 | **Thi thử** | 4 loại câu, chế độ **Boss Fight** (toàn màn hình, đếm rời tab), phân tích sau thi (chậm mà sai, vội mà sai...), nhập/xuất bộ đề JSON |
 | **Kho lỗi sai** | Ghi nguyên nhân gốc, thống kê điểm yếu, biến lỗi thành thẻ ôn hoặc "đề diệt lỗi sai" 15 phút |
 | **Thuật toán** | Đồng bộ **Codeforces** (throttle + cache), Snippet Vault, biểu đồ theo rating, lên lịch giải lại bằng SM-2 |
-| **Thống kê** | Heatmap 12 tháng, **Readiness Score** từng môn, tổng kết tuần, dự báo thẻ đến hạn, điểm yếu theo chương |
+| **Thống kê** | Heatmap 12 tháng, **Readiness Score** từng môn, tổng kết tuần, dự báo thẻ đến hạn, điểm yếu theo chương; **ảnh "Tổng kết tuần" PNG** để chia sẻ |
 | **Đồ thị tri thức** | Môn học, ghi chú, lỗi sai thành một mạng lưới; thấy liên kết chéo môn, ghi chú mồ côi, chủ đề chưa viết |
 | **Focus Dock** | Pomodoro/Flowtime **không bao giờ bị ngắt** khi chuyển trang; âm thanh Binaural/noise tự tổng hợp bằng Web Audio |
 | **`Ctrl + K`** | Bảng lệnh tìm **không dấu**, viết tắt (`mmt` → *Mạng máy tính*), tìm trong nội dung ghi chú |
 | **Dữ liệu** | Guest Mode (IndexedDB) hoặc Cloud Mode (Supabase); **sao lưu/khôi phục JSON**; giao diện Sáng/Tối |
+| **Demo cho nhà tuyển dụng** | **Tour 30 giây** tự nhận biết từng bước đã làm (không phải bấm "Tiếp"), có nút "Làm giúp tôi" |
 
 ---
 
@@ -83,6 +86,8 @@ flowchart LR
   - Upsert theo khóa UNIQUE, **không hạ cấp trạng thái và không ghi đè snippet** người dùng viết.
   - Edge Function dùng JWT người dùng nên RLS vẫn áp dụng, không cần `service_role`.
 - **Migration IndexedDB có test.** Dexie v1 → v7, cộng cơ chế *seed bổ sung*: máy đã dùng bản cũ chỉ được **thêm** dữ liệu mẫu mới, không mất dữ liệu đã nhập.
+- **Ảnh tổng kết tuần vẽ bằng Canvas 2D**, không chụp DOM: không thêm thư viện, ảnh cố định 1200×675 nét gấp 2. Phần số liệu (khung 2 giờ hiệu quả bằng cửa sổ trượt, cắt chữ bằng tìm kiếm nhị phân) là hàm thuần có test.
+- **Recruiter Tour là máy trạng thái thuần** nhận "tín hiệu" từ các store sẵn có (từ khóa `Ctrl+K`, đồng hồ, đường dẫn), lưu tiến độ qua Zod.
 - **Sao lưu an toàn.** File JSON được validate bằng chính schema của app, khôi phục trong **một transaction** (lỗi giữa chừng thì tự hoàn tác).
 - **Giao diện.**
   - Semantic tokens theo vai trò, bảng màu **GitHub Dark Dimmed** (tối) / **GitHub Light** (sáng); đổi cả bảng màu chỉ cần sửa một file CSS. Script chống nháy trắng trong `<head>`.
@@ -95,13 +100,17 @@ flowchart LR
 ## Chất lượng
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
-- **314 unit test** (Vitest), cùng smoke test giao diện trên Edge headless cho từng tính năng.
-- **GitHub Actions** chạy `npm ci` → typecheck → test → build cho mọi push.
-- Trang nặng được lazy-load. `npm audit`: 0 lỗ hổng.
+- **330 unit test** (Vitest) cho logic thuần.
+- **E2E Playwright** cho 3 luồng chính, chạy trên bản build production:
+  - vào Demo + đi hết Tour;
+  - nộp bài thi → câu sai tự vào Kho lỗi sai;
+  - chuyển 4 trang mà đồng hồ Pomodoro và âm thanh không bị ngắt.
+- **GitHub Actions, 2 job song song:** `verify` (typecheck → unit test → build) và `e2e` (lưu báo cáo + trace khi hỏng).
+- Smoke test giao diện trên Edge headless cho từng tính năng. Trang nặng được lazy-load.
 
 ## Công nghệ
 
-React 19 · Vite 8 · TypeScript 7 · Tailwind CSS 4 · TanStack Query 5 · Zustand 5 · Zod 4 · Dexie 4 (IndexedDB) · React Router 8 · Supabase (PostgreSQL, Auth, Edge Functions) · pdf.js · shiki · KaTeX · vite-plugin-pwa · Vitest
+React 19 · Vite 8 · TypeScript 7 · Tailwind CSS 4 · TanStack Query 5 · Zustand 5 · Zod 4 · Dexie 4 (IndexedDB) · React Router 8 · Supabase (PostgreSQL, Auth, Edge Functions) · pdf.js · shiki · KaTeX · vite-plugin-pwa · Vitest · Playwright
 
 ## Chạy trên máy
 
@@ -112,6 +121,7 @@ npm install
 npm run app         # build + mở bản cài được (PWA) ở http://localhost:4173
 npm run dev         # chế độ phát triển (http://localhost:5173)
 npm test            # unit test
+npm run e2e         # build + Playwright E2E (trên Windows dùng Edge có sẵn)
 npm run typecheck   # kiểm tra TypeScript
 ```
 
@@ -133,6 +143,7 @@ src/
 ├── lib/            # sm2, readiness, search (bỏ dấu), wikiLinks, backup, theme, audio...
 └── types/          # Schema Zod cho mọi entity
 tests/unit/         # Vitest
+tests/e2e/          # Playwright: guest-tour, exam-submission, focus-dock-navigation
 database/           # SQL schema, RLS, migration
 supabase/functions/ # Edge Functions (Deno)
 contracts/          # Dữ liệu demo + định dạng bộ đề (JSON Schema)
@@ -153,4 +164,4 @@ docs/               # Nhật ký phát triển, ảnh chụp màn hình
 | :--- | :--- |
 | 0–3 · Nền tảng, Focus Dock, Split Reader, SM-2, Thi thử, Kho lỗi sai, Thuật toán | Code xong; phần Cloud chờ chạy trên Supabase thật |
 | 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Chưa bắt đầu |
-| 5 · Thống kê, Knowledge Graph, CI ✅ · Recruiter Tour, E2E (Playwright) | Đang làm |
+| 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, E2E + CI ✅ · Báo cáo học kỳ PDF, Sentry | Gần xong |

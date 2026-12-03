@@ -1,8 +1,8 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **03/12/2026** · Phiên bản: `0.4.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **04/12/2026** · Phiên bản: `0.5.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
-> Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
+> Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5 (phần 1 và phần 2): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
 > File này dành cho người muốn biết nhanh **app đang dùng được gì**. Chi tiết kỹ thuật bàn giao giữa các phiên làm việc nằm ở [`_BLUEPRINT/07_CURRENT_STATE.md`](_BLUEPRINT/07_CURRENT_STATE.md); lộ trình đầy đủ ở [`_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md`](_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md).
 
@@ -17,9 +17,9 @@
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟡 **~70%** — phần chạy trên máy đã xong; còn Google Drive (cần Supabase) |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
 | **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | ⚪ Chưa bắt đầu |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟡 **~60%** — Thống kê + Readiness, Đồ thị tri thức, CI xong; còn Tour, ảnh tổng kết tuần, Playwright, README |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **~85%** — Thống kê + Readiness, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Playwright E2E + CI, README xong; còn báo cáo học kỳ PDF, Sentry (cần tài khoản) |
 
-**Ước lượng tổng thể:** ~4,2/6 chặng (≈ 70% khối lượng tới v2.0). Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
+**Ước lượng tổng thể:** ~4,5/6 chặng (≈ 75% khối lượng tới v2.0). Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
 
 ---
 
@@ -31,6 +31,7 @@
 - **Dữ liệu Demo lưu ngay trên trình duyệt** (IndexedDB): tắt mạng vẫn dùng được; nút **"Đặt lại demo"** khôi phục dữ liệu gốc. Bản cập nhật mới chỉ **thêm** dữ liệu mẫu mới, không xóa dữ liệu bạn đã nhập.
 - **Cloud Mode (đăng nhập Google qua Supabase):** đã có sẵn luồng đăng nhập và lưu dữ liệu lên PostgreSQL — *chỉ hoạt động khi đã cấu hình Supabase trong `.env.local`*, nếu chưa thì nút được làm mờ kèm hướng dẫn.
 - App **nhớ chế độ đã chọn**: lần sau mở là vào thẳng, không hỏi lại.
+- **Tour 30 giây cho nhà tuyển dụng:** thẻ nhỏ góc phải dưới dẫn qua 4 điểm nhấn (tìm không dấu, Focus Dock, Split Reader, Đồ thị). Tự nhận biết khi bạn làm xong từng bước — không phải bấm "Tiếp"; có nút "Làm giúp tôi"; xong thì báo số giây và link mã nguồn. Mở lại bằng nút **"Tour 30 giây"** trên thanh Demo.
 - **Sao lưu / khôi phục** (nút "Sao lưu" trên thanh Demo Mode): tải toàn bộ dữ liệu về một file `.json`, khôi phục lại trên máy khác hoặc sau khi xóa dữ liệu trình duyệt. File được kiểm tra kỹ, luôn cho xem trước rồi mới thay thế.
 - **Giao diện Sáng / Tối / Theo hệ thống** (góc dưới sidebar): bảng màu **GitHub Dark Dimmed** (tối) / **GitHub Light** (sáng), đổi mượt, không nháy trắng khi mở app. Nút nào cũng có phản hồi khi nhấn/thả; chuyển trang, danh sách, hộp thoại có hoạt ảnh nhẹ (tự tắt nếu Windows bật "giảm chuyển động").
 
@@ -73,6 +74,7 @@
 - **Lịch học 12 tháng** kiểu GitHub: mỗi ô một ngày, đậm hơn là học lâu hơn; rê chuột xem số phút. **Chuỗi ngày học** hiện tại và dài nhất.
 - **Độ sẵn sàng đi thi (Readiness Score)** từng môn: 0,35 × độ phủ chương + 0,40 × điểm thi thử (bài gần đây nặng hơn) + 0,25 × độ vững thẻ ôn. Thiếu dữ liệu thì nói rõ, kèm **lời khuyên cụ thể** cho phần đang kéo điểm xuống.
 - **Tuần này so với tuần trước:** phút học, thẻ đã ôn, lượt thi, lỗi sai mới, bài AC. **Thẻ đến hạn 7 ngày tới.** **Điểm yếu** theo chương.
+- **Ảnh "Tổng kết tuần"** (nút ở đầu trang, hoặc `Ctrl + K` → "tong ket tuan"): ảnh 1200×675 gồm giờ tập trung, biểu đồ 7 ngày, môn học nhiều nhất, **khung giờ học hiệu quả nhất**, số ngày có học... Chọn tuần này/tuần trước, nền Tối/Sáng; **Tải PNG** hoặc **Chép ảnh** để dán vào Messenger/LinkedIn.
 
 ### 🕸️ Đồ thị tri thức (`/graph`)
 
@@ -112,7 +114,7 @@
 | Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
 | Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
 | Ghi dữ liệu khi mất mạng ở Cloud Mode rồi tự đồng bộ; tìm kiếm FTS trên PostgreSQL | Chặng 4 |
-| Tour 30 giây cho nhà tuyển dụng, tải ảnh "Tổng kết tuần", test E2E (Playwright) | Chặng 5 — đang làm |
+| Xuất báo cáo học kỳ (PDF); theo dõi lỗi bằng Sentry | Chặng 5 — phần còn lại |
 | Bản online (Vercel/Netlify) — hiện chỉ chạy trên máy (`localhost`) | Sau khi có Supabase |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 
@@ -130,9 +132,11 @@
 - **Bug thật được test bắt:** Zod 4 `.partial()` vẫn điền giá trị mặc định → sửa tiêu đề ghi chú từng xóa sạch nội dung (đã sửa + test hồi quy); class lỗi tên `NotFoundError` bị Dexie đổi thành lỗi nội bộ.
 - **Knowledge Graph tự viết:** bố cục lực Fruchterman–Reingold (không thư viện), seed cố định nên cùng dữ liệu cùng hình, chạy trong **Web Worker**; SVG pan/zoom quanh con trỏ, điều khiển bằng bàn phím.
 - **Readiness Score có cơ sở:** điểm thi thử trọng số bán rã 10 ngày, độ vững thẻ từ khoảng ôn SM-2, thiếu dữ liệu tính 0 và báo rõ — hàm thuần có test.
-- **Hệ màu semantic tokens (OKLCH)** cho Sáng/Tối, script chống nháy trong `<head>`, tôn trọng `prefers-reduced-motion`.
+- **Hệ màu semantic tokens** cho Sáng/Tối (nay là GitHub Dark Dimmed / GitHub Light — đổi cả bảng màu chỉ sửa 1 file CSS), script chống nháy trong `<head>`, tôn trọng `prefers-reduced-motion`.
+- **Recruiter Tour là máy trạng thái thuần:** mỗi bước tự hoàn thành khi app nhận "tín hiệu" (gõ trong `Ctrl+K`, đồng hồ chạy, vào trang); trạng thái lưu localStorage qua Zod; có unit test.
+- **Ảnh Tổng kết tuần vẽ bằng Canvas 2D** thay vì chụp DOM (html2canvas): không thêm thư viện, ảnh cố định 1200×675 nét gấp 2; phần tính số liệu là hàm thuần có test (khung 2 giờ hiệu quả bằng cửa sổ trượt, cắt chữ bằng tìm kiếm nhị phân).
 - **Sao lưu an toàn:** file JSON validate bằng chính schema Zod của app, khôi phục trong **một transaction** IndexedDB (lỗi giữa chừng tự hoàn tác).
-- **CI GitHub Actions:** typecheck → test → build cho mọi push, `npm ci`, quyền chỉ đọc.
+- **CI GitHub Actions, 2 job song song:** `verify` (typecheck → unit test → build) và `e2e` (**Playwright** chạy 3 luồng chính trên bản build production: vào Demo + Tour, nộp bài thi → câu sai vào Kho lỗi sai, chuyển trang không ngắt Focus Dock); hỏng thì tải lên báo cáo + trace.
 - **Bảo mật:** RLS bật trên mọi bảng; client chỉ dùng anon key; trigger tạo hồ sơ dùng `SECURITY DEFINER` + `search_path = ''`; Refresh Token Google sẽ chỉ nằm phía server (AES-256-GCM).
 
 ---
@@ -142,10 +146,11 @@
 | Chỉ số | Hiện tại |
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
-| Unit test (Vitest) | **314/314 pass** trong 38 file · chạy lại trên **GitHub Actions** mỗi lần push |
-| Build production | ✅ gói chính ~256 KB gzip, các trang nặng lazy-load (Thống kê ~5 KB, Đồ thị ~6 KB) · `npm audit`: 0 lỗ hổng |
-| Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục — 0 lỗi console |
-| Quy mô | ~12.000 dòng TypeScript/TSX trong 130 file (`src/`) |
+| Unit test (Vitest) | **330/330 pass** trong 40 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| E2E (Playwright) | **3 luồng** pass (đã chạy lặp 3 lần, không chập chờn) · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
+| Build production | ✅ gói chính ~250 KB gzip, các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
+| Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
+| Quy mô | ~12.900 dòng TypeScript/TSX trong 137 file (`src/`) |
 
 **Phân bổ test:**
 
@@ -153,6 +158,8 @@
 | :--- | :--- | ---: |
 | `demoSeedLatex.test.ts` | LaTeX trong dữ liệu mẫu không bị hỏng ký tự `\` | 19 |
 | `search.test.ts` | Bỏ dấu tiếng Việt, xếp hạng, viết tắt, lệnh "pomodoro 50p" | 18 |
+| `recruiterTour.test.ts` | Tín hiệu → bước, làm theo thứ tự bất kỳ, đo thời gian, localStorage hỏng | 8 |
+| `wrapupCard.test.ts` | Số liệu tuần theo ngày địa phương, tuần trước, khung giờ hiệu quả, cắt chữ | 8 |
 | `sm2.test.ts` | Thuật toán SM-2: EF, khoảng ôn, trần, định dạng | 17 |
 | `codeforces.test.ts` | Parser Codeforces, đếm lần sai, throttle 30 phút, lỗi mạng | 15 |
 | `timer.test.ts` | Pomodoro/Flowtime, pause/resume, tab ngủ quá giờ | 14 |
@@ -184,11 +191,15 @@
 
 | Commit | Nội dung |
 | :--- | :--- |
+| `f4ecb95` | Playwright E2E 3 luồng + job `e2e` trên CI |
+| `8455213` | Chặng 5 — Ảnh Tổng kết tuần (PNG, Canvas 2D) |
+| `f105512` | Chặng 5 — Recruiter Tour 30 giây |
+| `c7c9f94` | Favicon, ảnh chụp, tài liệu theo bảng màu mới |
+| `ff55916` | Đổi bảng màu sang GitHub Dark Dimmed + GitHub Light |
 | `b18ac70` | Sao lưu / khôi phục dữ liệu Demo (JSON + Zod, một transaction) |
 | `75a010a` | Chặng 5 — Đồ thị tri thức (force layout trong Web Worker) |
 | `0be3f33` | Chặng 5 — Thống kê: Readiness Score, heatmap 12 tháng, tổng kết tuần |
 | `97e4d7e` | CI GitHub Actions (typecheck → test → build) |
-| `ff55916` | Đổi bảng màu sang GitHub Dark Dimmed + GitHub Light |
 | `dc19d16` | Giao diện Graphite Sáng/Tối, hiệu ứng nhấn/thả, hoạt ảnh |
 | `f353545` | Chặng 3 — Algo Tracker, Snippet Vault, đồng bộ Codeforces (+ Edge Function, migration 003) |
 | `3e48d21` | Chặng 3 — Phòng thi Boss Fight, kết quả + phân tích, nhập/xuất bộ đề |

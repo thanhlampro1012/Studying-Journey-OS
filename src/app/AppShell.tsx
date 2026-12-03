@@ -18,11 +18,14 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { CommandPalette } from '@/features/command-palette/CommandPalette'
+import { usePaletteStore } from '@/features/command-palette/paletteStore'
 import { ModeBanner } from '@/features/demo-tour/ModeBanner'
+import { RecruiterTour } from '@/features/demo-tour/RecruiterTour'
 import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
 import { useDueCount } from '@/features/review/useReview'
+import { useRepository } from './RepositoryProvider'
 import { ThemeToggle } from './theme/ThemeToggle'
 
 interface NavItem {
@@ -51,6 +54,8 @@ export function AppShell() {
   const zenMode = useFocusStore((s) => s.zenMode)
   const fullBleed = useMatch('/reader') !== null // Reader chiếm trọn vùng nội dung, tự cuộn từng cột
   const { pathname } = useLocation()
+  const isGuest = useRepository().mode === 'guest'
+  const togglePalette = usePaletteStore((s) => s.toggle)
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       {!zenMode && <ModeBanner />}
@@ -70,9 +75,13 @@ export function AppShell() {
             ))}
           </ul>
           <div className="mt-3 space-y-2 border-t border-border pt-3">
-            <p className="px-2 text-[11px] text-muted-foreground">
+            <button
+              type="button"
+              onClick={togglePalette}
+              className="w-full rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+            >
               <kbd className="rounded border border-border bg-background px-1 font-mono">Ctrl K</kbd> mở bảng lệnh
-            </p>
+            </button>
             <ThemeToggle />
           </div>
         </nav>
@@ -86,6 +95,7 @@ export function AppShell() {
       <FocusDock />
       <MicroLogDialog />
       <CommandPalette />
+      {isGuest && !zenMode && <RecruiterTour />}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { rankItems } from '@/lib/search'
+import { usePaletteStore } from './paletteStore'
 import { useCommands, type CommandItem } from './useCommands'
 import { useContentCommands } from './useContentCommands'
 
@@ -13,24 +14,29 @@ const MAX_RESULTS = 40
 const LONG_HINT = 36
 
 export function CommandPalette() {
-  const [open, setOpen] = useState(false)
+  const open = usePaletteStore((s) => s.open)
+  const seedQuery = usePaletteStore((s) => s.seedQuery)
+  const close = usePaletteStore((s) => s.close)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault() // chặn Ctrl+K mặc định của trình duyệt (focus thanh tìm kiếm)
-        setOpen((v) => !v)
+        usePaletteStore.getState().toggle()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  return open ? <PaletteDialog onClose={() => setOpen(false)} /> : null
+  // key = seedQuery: mở lại với từ khóa khác -> dialog mới với ô tìm kiếm điền sẵn
+  return open ? <PaletteDialog key={seedQuery} initialQuery={seedQuery} onClose={close} /> : null
 }
 
-function PaletteDialog({ onClose }: { onClose: () => void }) {
-  const [query, setQuery] = useState('')
+function PaletteDialog({ initialQuery, onClose }: { initialQuery: string; onClose: () => void }) {
+  const [query, setQuery] = useState(initialQuery)
+  const reportQuery = usePaletteStore((s) => s.reportQuery)
+  useEffect(() => reportQuery(query), [query, reportQuery])
   const [cursor, setCursor] = useState(0)
   const listRef = useRef<HTMLUListElement>(null)
   const baseCommands = useCommands(query)

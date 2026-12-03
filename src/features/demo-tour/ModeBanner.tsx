@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Cloud, DatabaseBackup, FlaskConical, LogOut, RotateCcw } from 'lucide-react'
+import { Cloud, Compass, DatabaseBackup, FlaskConical, LogOut, RotateCcw } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useAuth } from '@/app/session/AuthProvider'
 import { useSessionStore } from '@/app/session/sessionStore'
 import { isCloudConfigured } from '@/lib/env'
 import { getGuestRepository } from '@/repositories'
 import { BackupDialog } from './BackupDialog'
+import { useTourStore } from './tourStore'
 
 const buttonClass =
   'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50'
@@ -21,6 +22,7 @@ function GuestBanner() {
   const setMode = useSessionStore((s) => s.setMode)
   const [resetting, setResetting] = useState(false)
   const [backupOpen, setBackupOpen] = useState(false)
+  const restartTour = useTourStore((s) => s.restart)
 
   const resetDemo = async () => {
     setResetting(true)
@@ -40,6 +42,10 @@ function GuestBanner() {
       </span>
       <span>Dữ liệu mẫu, lưu trên trình duyệt này và dùng được khi không có mạng.</span>
       <div className="ml-auto flex gap-1">
+        <button type="button" className={buttonClass} onClick={restartTour}>
+          <Compass className="size-3.5" aria-hidden />
+          Tour 30 giây
+        </button>
         <button type="button" className={buttonClass} onClick={() => setBackupOpen(true)}>
           <DatabaseBackup className="size-3.5" aria-hidden />
           Sao lưu

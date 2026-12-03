@@ -3,11 +3,15 @@
  * dự báo thẻ đến hạn, điểm yếu. Lazy-load.
  */
 import { useMemo } from 'react'
-import { BarChart3 } from 'lucide-react'
+import { useSearchParams } from 'react-router'
+import { BarChart3, ImageDown } from 'lucide-react'
+import { useSubjects } from '@/features/subjects/useSubjects'
 import { DueForecast, Panel, Weakness, WeeklyWrapUp } from './InsightCards'
 import { ReadinessPanel } from './ReadinessPanel'
 import { StudyHeatmap } from './StudyHeatmap'
 import { buildHeatmap, chapterWeakness, dueForecast, minutesByDay, streaks, weeklyWrapUp } from './lib/studyStats'
+import { WrapupDialog } from './WrapupDialog'
+import type { WrapupInput } from './lib/wrapupCard'
 import { useAllAttempts, useAllCards, useAllMistakes, useAllProblems, useFocusHistory, useReadiness } from './useAnalytics'
 
 export default function AnalyticsPage() {
@@ -17,6 +21,18 @@ export default function AnalyticsPage() {
   const mistakes = useAllMistakes()
   const problems = useAllProblems()
   const readiness = useReadiness()
+  const subjects = useSubjects()
+  // ?wrapup=1 -> mở hộp thoại ảnh tổng kết (Ctrl+K dùng đường dẫn này); đóng thì xóa khỏi URL
+  const [params, setParams] = useSearchParams()
+  const wrapupOpen = params.has('wrapup')
+  const setWrapupOpen = (open: boolean) => setParams(open ? { wrapup: '1' } : {}, { replace: true })
+  const wrapupInput = useMemo<WrapupInput | null>(
+    () =>
+      sessions.data && attempts.data && mistakes.data && problems.data && cards.data && subjects.data
+        ? { sessions: sessions.data, attempts: attempts.data, mistakes: mistakes.data, problems: problems.data, cards: cards.data, subjects: subjects.data }
+        : null,
+    [sessions.data, attempts.data, mistakes.data, problems.data, cards.data, subjects.data],
+  )
 
   const stats = useMemo(() => {
     if (!sessions.data) return null
@@ -46,13 +62,23 @@ export default function AnalyticsPage() {
           </h1>
           <p className="text-sm text-muted-foreground">Tính từ phiên tập trung, thẻ ôn, lượt thi và lỗi sai của bạn.</p>
         </div>
-        {stats && (
-          <dl className="flex gap-4 text-sm">
-            <Stat label="Chuỗi hiện tại" value={`${stats.streak.current} ngày`} />
-            <Stat label="Chuỗi dài nhất" value={`${stats.streak.longest} ngày`} />
-            <Stat label="12 tháng" value={`${Math.round(stats.heatmap.totalMinutes / 60)} giờ`} />
-          </dl>
-        )}
+        <div className="flex flex-wrap items-center gap-4">
+          {stats && (
+            <dl className="flex gap-4 text-sm">
+              <Stat label="Chuỗi hiện tại" value={`${stats.streak.current} ngày`} />
+              <Stat label="Chuỗi dài nhất" value={`${stats.streak.longest} ngày`} />
+              <Stat label="12 tháng" value={`${Math.round(stats.heatmap.totalMinutes / 60)} giờ`} />
+            </dl>
+          )}
+          <button
+            type="button"
+            onClick={() => setWrapupOpen(true)}
+            disabled={!wrapupInput}
+            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50"
+          >
+            <ImageDown className="size-4" aria-hidden /> Ảnh tổng kết tuần
+          </button>
+        </div>
       </header>
 
       {error && <p className="text-sm text-destructive">Không tải được dữ liệu: {error.message}</p>}
@@ -77,6 +103,7 @@ export default function AnalyticsPage() {
       <Panel title="Điểm yếu cần xử lý">
         {mistakes.data ? <Weakness chapters={chapters} mistakes={mistakes.data} /> : <Skeleton className="h-24" />}
       </Panel>
+      {wrapupOpen && wrapupInput && <WrapupDialog input={wrapupInput} onClose={() => setWrapupOpen(false)} />}
     </div>
   )
 }

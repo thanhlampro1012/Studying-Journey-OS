@@ -12,6 +12,7 @@ import {
   Code2,
   Coffee,
   Headphones,
+  ImageDown,
   Layers,
   LayoutDashboard,
   Maximize2,
@@ -80,6 +81,7 @@ export function useCommands(query: string): CommandItem[] {
     { id: 'nav-algo', group: 'Điều hướng', label: 'Thuật toán · Codeforces', keywords: ['algo', 'thuat toan', 'codeforces', 'snippet', 'cp'], icon: Code2, run: () => void navigate('/algo') },
     { id: 'nav-graph', group: 'Điều hướng', label: 'Đồ thị tri thức', keywords: ['knowledge graph', 'do thi', 'lien ket', 'wiki', 'mind map', 'ban do'], icon: Network, run: () => void navigate('/graph') },
     { id: 'nav-analytics', group: 'Điều hướng', label: 'Thống kê · Readiness', keywords: ['thong ke', 'analytics', 'heatmap', 'readiness', 'san sang', 'streak'], icon: BarChart3, run: () => void navigate('/analytics') },
+    { id: 'wrapup', group: 'Điều hướng', label: 'Tải ảnh tổng kết tuần', keywords: ['tong ket tuan', 'weekly', 'wrap up', 'png', 'chia se', 'anh'], icon: ImageDown, run: () => void navigate('/analytics?wrapup=1') },
     { id: 'nav-mistakes', group: 'Điều hướng', label: 'Kho lỗi sai', keywords: ['loi sai', 'mistake', 'sai'], icon: TriangleAlert, run: () => void navigate('/mistakes') },
     { id: 'nav-reader', group: 'Điều hướng', label: 'Split Reader', keywords: ['doc pdf', 'ghi chu', 'tai lieu', 'reader'], icon: BookOpenText, run: () => void navigate('/reader') },
   )

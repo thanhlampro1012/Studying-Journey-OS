@@ -20,7 +20,9 @@ import {
   type SubjectPatch,
 } from '@/types/domain'
 import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import type { BackupData } from '@/lib/backup/backupFormat'
 import { createGuestAlgo } from './guest/guestAlgo'
+import { exportGuestData, restoreGuestData } from './guest/guestBackup'
 import { createGuestCards } from './guest/guestCards'
 import { createGuestExams } from './guest/guestExams'
 import { createGuestMistakes } from './guest/guestMistakes'
@@ -106,6 +108,20 @@ export class LocalGuestRepository implements IRepository {
       throw error
     })
     return this.seeding
+  }
+
+  /** Toàn bộ dữ liệu hiện có, để tải về thành file sao lưu. */
+  async exportData(): Promise<BackupData> {
+    await this.ensureSeeded()
+    return exportGuestData(this.db)
+  }
+
+  /** Thay toàn bộ dữ liệu bằng bản sao lưu, đánh dấu đã seed để demo không nạp đè lên. */
+  async restoreData(data: BackupData): Promise<void> {
+    const seed = await this.loadSeed()
+    const markers = [{ key: SEED_VERSION_KEY, value: seed.version }, ...SEED_ADDITIONS.map((a) => ({ key: a.key, value: seed.version }))]
+    await restoreGuestData(this.db, data, markers)
+    this.seeding = Promise.resolve()
   }
 
   /** Xóa mọi thay đổi của khách và nạp lại dữ liệu demo gốc. */

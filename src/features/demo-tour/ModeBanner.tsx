@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Cloud, FlaskConical, LogOut, RotateCcw } from 'lucide-react'
+import { Cloud, DatabaseBackup, FlaskConical, LogOut, RotateCcw } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useAuth } from '@/app/session/AuthProvider'
 import { useSessionStore } from '@/app/session/sessionStore'
 import { isCloudConfigured } from '@/lib/env'
 import { getGuestRepository } from '@/repositories'
+import { BackupDialog } from './BackupDialog'
 
 const buttonClass =
   'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50'
@@ -19,6 +20,7 @@ function GuestBanner() {
   const queryClient = useQueryClient()
   const setMode = useSessionStore((s) => s.setMode)
   const [resetting, setResetting] = useState(false)
+  const [backupOpen, setBackupOpen] = useState(false)
 
   const resetDemo = async () => {
     setResetting(true)
@@ -38,6 +40,10 @@ function GuestBanner() {
       </span>
       <span>Dữ liệu mẫu, lưu trên trình duyệt này và dùng được khi không có mạng.</span>
       <div className="ml-auto flex gap-1">
+        <button type="button" className={buttonClass} onClick={() => setBackupOpen(true)}>
+          <DatabaseBackup className="size-3.5" aria-hidden />
+          Sao lưu
+        </button>
         <button type="button" className={buttonClass} onClick={() => void resetDemo()} disabled={resetting}>
           <RotateCcw className="size-3.5" aria-hidden />
           {resetting ? 'Đang đặt lại…' : 'Đặt lại demo'}
@@ -53,6 +59,7 @@ function GuestBanner() {
           Chuyển Cloud Mode
         </button>
       </div>
+      {backupOpen && <BackupDialog onClose={() => setBackupOpen(false)} />}
     </div>
   )
 }

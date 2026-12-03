@@ -1,0 +1,153 @@
+/**
+ * Sao lưu / khôi phục dữ liệu Guest Mode ra file JSON.
+ * Khôi phục là thao tác phá hủy (thay toàn bộ dữ liệu) nên luôn xem trước nội dung file rồi mới cho bấm xác nhận.
+ */
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { Download, FileUp, X } from 'lucide-react'
+import { version as appVersion } from '../../../package.json'
+import { backupCounts, backupFileName, createBackup, MAX_BACKUP_BYTES, parseBackup, type BackupData, type StudyOSBackup } from '@/lib/backup/backupFormat'
+import { getGuestRepository } from '@/repositories'
+
+const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' })
+
+export function BackupDialog({ onClose }: { onClose: () => void }) {
+  const queryClient = useQueryClient()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [current, setCurrent] = useState<BackupData | null>(null)
+  const [incoming, setIncoming] = useState<StudyOSBackup | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    getGuestRepository()
+      .exportData()
+      .then(setCurrent)
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Không đọc được dữ liệu hiện tại'))
+  }, [])
+
+  const download = () => {
+    if (!current) return
+    const now = new Date()
+    const blob = new Blob([JSON.stringify(createBackup(current, now, appVersion), null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(now) })
+    a.click()
+    URL.revokeObjectURL(url)
+    setDone(`Đã tải ${backupFileName(now)}`)
+  }
+
+  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = '' // chọn lại cùng file vẫn kích hoạt onChange
+    setError(null)
+    setDone(null)
+    setIncoming(null)
+    if (!file) return
+    if (file.size > MAX_BACKUP_BYTES) return setError('File quá lớn (> 25 MB) — không phải bản sao lưu StudyOS.')
+    const result = parseBackup(await file.text())
+    if (result.ok) setIncoming(result.backup)
+    else setError(result.error)
+  }
+
+  const restore = async () => {
+    if (!incoming) return
+    setBusy(true)
+    setError(null)
+    try {
+      await getGuestRepository().restoreData(incoming.data)
+      await queryClient.invalidateQueries({ queryKey: ['guest'] })
+      setCurrent(incoming.data)
+      setIncoming(null)
+      setDone('Đã khôi phục. Mọi trang đã dùng dữ liệu mới.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Khôi phục thất bại — dữ liệu cũ vẫn giữ nguyên.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto scrim p-4" onMouseDown={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="backup-title"
+        onKeyDown={(e) => e.key === 'Escape' && onClose()}
+        onMouseDown={(e) => e.stopPropagation()}
+        className="w-full max-w-lg space-y-5 rounded-xl border border-border bg-card p-5 shadow-soft"
+      >
+        <div className="flex items-center justify-between">
+          <h2 id="backup-title" className="font-semibold">
+            Sao lưu dữ liệu
+          </h2>
+          <button type="button" onClick={onClose} className="press-icon rounded-md p-1 text-muted-foreground hover:bg-secondary" aria-label="Đóng" autoFocus>
+            <X className="size-4" />
+          </button>
+        </div>
+
+        <section className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            Dữ liệu Demo Mode chỉ nằm trong trình duyệt này. Tải bản sao lưu để không mất khi xóa dữ liệu duyệt web hoặc đổi máy. File PDF không được kèm theo.
+          </p>
+          {current ? <Counts data={current} /> : <div className="h-16 animate-pulse rounded-md bg-secondary/60" />}
+          <button type="button" onClick={download} disabled={!current} className="pressable flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+            <Download className="size-4" aria-hidden /> Tải file .json
+          </button>
+        </section>
+
+        <section className="space-y-3 border-t border-border pt-4">
+          <h3 className="text-sm font-medium">Khôi phục từ file</h3>
+          <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void pick(e)} aria-label="Chọn file sao lưu" />
+          <button type="button" onClick={() => fileRef.current?.click()} className="pressable flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary">
+            <FileUp className="size-4" aria-hidden /> Chọn file sao lưu…
+          </button>
+
+          {incoming && (
+            <div className="animate-enter space-y-3 rounded-lg border border-warning/40 bg-warning/5 p-3">
+              <p className="text-sm">
+                Bản sao lưu ngày <b>{fmtDateTime(incoming.exportedAt)}</b>
+                <span className="text-muted-foreground"> · StudyOS {incoming.appVersion}</span>
+              </p>
+              <Counts data={incoming.data} />
+              <p className="text-xs text-muted-foreground">Toàn bộ dữ liệu hiện tại sẽ bị thay bằng nội dung file này.</p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => void restore()} disabled={busy} className="pressable rounded-md border border-destructive/50 bg-destructive/15 px-3 py-1.5 text-sm font-medium text-destructive hover:bg-destructive/25 disabled:opacity-50">
+                  {busy ? 'Đang khôi phục…' : 'Thay thế dữ liệu hiện tại'}
+                </button>
+                <button type="button" onClick={() => setIncoming(null)} className="pressable rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:bg-secondary">
+                  Hủy
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {error && (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        )}
+        {done && (
+          <p role="status" className="text-sm text-success">
+            {done}
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Counts({ data }: { data: BackupData }) {
+  return (
+    <dl className="grid grid-cols-4 gap-x-3 gap-y-1.5 text-xs">
+      {backupCounts(data).map(({ label, count }) => (
+        <div key={label}>
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd className="font-semibold tabular-nums">{count}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}

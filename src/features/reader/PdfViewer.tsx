@@ -137,7 +137,7 @@ export function PdfViewer({ pdf, page, onPageChange }: Props) {
           </button>
         </div>
       </div>
-      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-black/30 p-4">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-secondary p-4">
         <div ref={pageRef} className="pdf-page relative mx-auto w-fit shadow-xl">
           <canvas ref={canvasRef} className="block bg-white" />
           <div ref={textRef} className="textLayer" />

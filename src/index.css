@@ -1,41 +1,55 @@
 @import "tailwindcss";
 
+/* Tailwind v4 mặc định dùng media query cho `dark:`; ta điều khiển bằng class `.dark` trên <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Theme "Warm Dark" — nền đá ấm (stone) + điểm nhấn hổ phách, dịu mắt khi học khuya.
- * Đặt tên biến theo chuẩn shadcn/ui (--background, --primary, ...) để `npx shadcn add <component>`
- * dùng được ngay mà không cần sửa màu.
+ * Hệ màu "Graphite" — xám trung tính hơi lạnh + một màu nhấn xanh thép duy nhất.
+ * Biến đặt theo VAI TRÒ (primary, success, warning...) chứ không theo tên màu: component chỉ viết
+ * `text-success`, đổi sáng/tối chỉ là đổi giá trị biến. Tên biến theo chuẩn shadcn/ui.
+ * Độ tương phản chữ thường >= 4.5:1 trên nền ở cả hai chế độ (WCAG AA).
  */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0.004 75);
-  --foreground: oklch(0.216 0.006 56);
+  --radius: 0.5rem;
+  --background: oklch(0.985 0.002 250);
+  --foreground: oklch(0.22 0.012 255);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.216 0.006 56);
-  --primary: oklch(0.666 0.179 58);
-  --primary-foreground: oklch(0.216 0.006 56);
-  --secondary: oklch(0.923 0.003 49);
-  --secondary-foreground: oklch(0.268 0.007 34);
-  --muted: oklch(0.923 0.003 49);
-  --muted-foreground: oklch(0.553 0.013 58);
-  --destructive: oklch(0.577 0.245 27);
-  --border: oklch(0.869 0.005 56);
-  --ring: oklch(0.666 0.179 58);
+  --card-foreground: oklch(0.22 0.012 255);
+  --primary: oklch(0.52 0.12 248);
+  --primary-foreground: oklch(0.985 0.002 250);
+  --secondary: oklch(0.955 0.004 255);
+  --secondary-foreground: oklch(0.26 0.012 255);
+  --muted: oklch(0.955 0.004 255);
+  --muted-foreground: oklch(0.49 0.014 255);
+  --border: oklch(0.91 0.005 255);
+  --ring: oklch(0.52 0.12 248);
+  --destructive: oklch(0.55 0.19 27);
+  --success: oklch(0.52 0.12 155);
+  --warning: oklch(0.58 0.13 65);
+  --info: oklch(0.53 0.1 225);
+  --scrim: oklch(0.2 0.01 255 / 0.35);
+  --shadow-color: 220 20% 20%;
 }
 
 .dark {
-  --background: oklch(0.216 0.006 56);
-  --foreground: oklch(0.94 0.01 75);
-  --card: oklch(0.255 0.008 50);
-  --card-foreground: oklch(0.94 0.01 75);
-  --primary: oklch(0.769 0.165 70);
-  --primary-foreground: oklch(0.216 0.006 56);
-  --secondary: oklch(0.3 0.009 50);
-  --secondary-foreground: oklch(0.9 0.01 75);
-  --muted: oklch(0.3 0.009 50);
-  --muted-foreground: oklch(0.709 0.01 56);
-  --destructive: oklch(0.704 0.191 22);
-  --border: oklch(0.34 0.01 50);
-  --ring: oklch(0.769 0.165 70);
+  --background: oklch(0.175 0.006 255);
+  --foreground: oklch(0.93 0.004 255);
+  --card: oklch(0.21 0.007 255);
+  --card-foreground: oklch(0.93 0.004 255);
+  --primary: oklch(0.73 0.11 245);
+  --primary-foreground: oklch(0.17 0.012 255);
+  --secondary: oklch(0.255 0.008 255);
+  --secondary-foreground: oklch(0.9 0.005 255);
+  --muted: oklch(0.255 0.008 255);
+  --muted-foreground: oklch(0.69 0.012 255);
+  --border: oklch(0.29 0.008 255);
+  --ring: oklch(0.73 0.11 245);
+  --destructive: oklch(0.68 0.17 25);
+  --success: oklch(0.74 0.13 155);
+  --warning: oklch(0.8 0.12 78);
+  --info: oklch(0.75 0.09 225);
+  --scrim: oklch(0.05 0.005 255 / 0.6);
+  --shadow-color: 220 40% 2%;
 }
 
 @theme inline {
@@ -50,28 +64,179 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
   --color-border: var(--border);
   --color-ring: var(--ring);
   --radius-lg: var(--radius);
-  --font-sans: "Inter", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
+}
+
+/*
+ * Chuyển động. Chỉ dùng transform/opacity (GPU xử lý, không gây reflow -> không làm giật Focus Dock).
+ * Đường cong "ease-spring" vượt nhẹ quá đích rồi về: cảm giác "nảy" khi thả nút.
+ */
+@theme {
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-fade-in: fade-in 160ms var(--ease-out-soft) backwards;
+  --animate-enter: enter 240ms var(--ease-out-soft) backwards;
+  --animate-dialog-in: dialog-in 200ms var(--ease-out-soft) both;
+  --animate-toast-in: toast-in 280ms var(--ease-spring) both;
+  --animate-pop: pop 280ms var(--ease-spring);
+  --animate-reveal: reveal 260ms var(--ease-out-soft) both;
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes enter {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+  @keyframes dialog-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  }
+  @keyframes toast-in {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  }
+  @keyframes pop {
+    40% { transform: scale(1.18); }
+  }
+  @keyframes reveal {
+    from { opacity: 0; transform: perspective(600px) rotateX(-12deg) translateY(-4px); }
+  }
 }
 
 @layer base {
   * {
     @apply border-border;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
   }
   html {
+    color-scheme: light;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html.dark {
     color-scheme: dark;
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
+
+  /*
+   * Phản hồi nhấn / thả cho MỌI nút: nhấn -> lún xuống 1px + co nhẹ (nhanh, 70ms);
+   * thả -> bật về bằng đường cong spring (220ms). Nút bị vô hiệu thì không phản hồi.
+   */
+  button,
+  [role="button"],
+  summary,
+  a.pressable {
+    transition:
+      transform 220ms var(--ease-spring),
+      color 150ms ease,
+      background-color 150ms ease,
+      border-color 150ms ease,
+      opacity 150ms ease,
+      box-shadow 150ms ease;
+  }
+  button:not(:disabled):active,
+  [role="button"]:active,
+  summary:active,
+  a.pressable:active {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 70ms;
+  }
 }
 
-/* Nội dung Markdown (ghi chú) — tự viết thay cho @tailwindcss/typography để khớp theme Warm Dark */
+/* Nút chỉ có icon: co mạnh hơn khi nhấn để cảm nhận rõ dưới ngón tay/chuột. */
+@utility press-icon {
+  &:not(:disabled):active {
+    transform: scale(0.88);
+  }
+}
+
+/* Lớp phủ nền sau hộp thoại (thay cho bg-black + backdrop-blur kiểu "kính mờ"). */
+@utility scrim {
+  background-color: var(--scrim);
+  animation: var(--animate-fade-in);
+}
+
+/* Bóng đổ mềm, nhiều lớp — thay cho shadow-2xl đậm. */
+@utility shadow-soft {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.06),
+    0 8px 24px -6px hsl(var(--shadow-color) / 0.18);
+}
+
+@utility toast {
+  animation: var(--animate-toast-in);
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.08),
+    0 6px 16px -4px hsl(var(--shadow-color) / 0.25);
+}
+
+/* Hộp thoại modal tự có hoạt ảnh mở — không cần sửa từng component. */
+[role="dialog"][aria-modal="true"] {
+  animation: var(--animate-dialog-in);
+}
+
+/* Danh sách xuất hiện lần lượt (8 phần tử đầu, mỗi cái trễ 30ms). */
+.stagger > * {
+  animation: var(--animate-enter);
+}
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(6) { animation-delay: 150ms; }
+.stagger > :nth-child(7) { animation-delay: 180ms; }
+.stagger > :nth-child(n + 8) { animation-delay: 210ms; }
+
+/* Đổi Sáng/Tối: chuyển màu mượt trong 240ms (class chỉ gắn tạm thời khi người dùng bấm đổi). */
+.theme-switching,
+.theme-switching * {
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 240ms ease,
+    fill 240ms ease !important;
+}
+
+/* Tôn trọng cài đặt "Giảm chuyển động" của hệ điều hành. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Code tô màu bằng shiki với 2 theme: span mang biến --shiki-light / --shiki-dark. */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+.dark .shiki,
+.dark .shiki span {
+  color: var(--shiki-dark);
+}
+.shiki {
+  background-color: transparent !important;
+}
+
+/* Nội dung Markdown (ghi chú) — tự viết thay cho @tailwindcss/typography để khớp hệ màu. */
 @layer components {
   .markdown {
     @apply text-sm leading-relaxed text-foreground;
@@ -79,21 +244,21 @@
   .markdown > * + * {
     @apply mt-3;
   }
-  .markdown h1 { @apply mt-5 text-xl font-semibold; }
-  .markdown h2 { @apply mt-5 text-lg font-semibold; }
+  .markdown h1 { @apply mt-5 text-xl font-semibold tracking-tight; }
+  .markdown h2 { @apply mt-5 text-lg font-semibold tracking-tight; }
   .markdown h3 { @apply mt-4 text-base font-semibold; }
   .markdown ul { @apply list-disc space-y-1 pl-5; }
   .markdown ol { @apply list-decimal space-y-1 pl-5; }
   .markdown ul.contains-task-list { @apply list-none pl-1; }
-  .markdown blockquote { @apply border-l-2 border-primary/60 pl-3 text-muted-foreground; }
-  .markdown a { @apply text-sky-300 underline underline-offset-2; }
+  .markdown blockquote { @apply border-l-2 border-border pl-3 text-muted-foreground; }
+  .markdown a { @apply text-primary underline decoration-primary/40 underline-offset-2 hover:decoration-primary; }
   .markdown hr { @apply border-border; }
   .markdown table { @apply w-full border-collapse text-left; }
   .markdown th, .markdown td { @apply border border-border px-2 py-1; }
   .markdown th { @apply bg-secondary font-medium; }
-  .markdown .md-inline-code { @apply rounded bg-secondary px-1.5 py-0.5 font-mono text-[0.85em] text-amber-200; }
+  .markdown .md-inline-code { @apply rounded border border-border bg-secondary px-1 py-px font-mono text-[0.85em]; }
   .markdown .md-wiki-link {
-    @apply rounded bg-primary/15 px-1 text-primary underline decoration-dotted underline-offset-2 hover:bg-primary/25;
+    @apply rounded px-0.5 text-primary underline decoration-dotted underline-offset-2 hover:bg-primary/10;
   }
   .markdown .katex-display { @apply overflow-x-auto overflow-y-hidden py-1; }
 }
@@ -137,7 +302,7 @@
   transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
 }
 .textLayer .markedContent { display: contents; }
-.textLayer ::selection { background: rgb(245 158 11 / 0.35); }
+.textLayer ::selection { background: color-mix(in oklch, var(--primary) 35%, transparent); }
 .textLayer br::selection { background: transparent; }
 .textLayer .endOfContent {
   display: block;

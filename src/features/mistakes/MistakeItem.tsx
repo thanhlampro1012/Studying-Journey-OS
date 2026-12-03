@@ -23,7 +23,7 @@ export function MistakeItem({ mistake: m, subjectName, onEdit, onNotice }: Props
   const toggleMastered = () => actions.update.mutate({ id: m.id, patch: { mastered: !m.mastered } })
   const toCard = () =>
     actions.toCard.mutate(m, {
-      onSuccess: () => onNotice('Đã thêm vào lịch ôn thẻ ✓'),
+      onSuccess: () => onNotice('Đã thêm vào lịch ôn thẻ'),
       onError: (e) => onNotice(`Không tạo được thẻ: ${e.message}`),
     })
   const remove = () => window.confirm(`Xóa lỗi "${m.title}"?`) && actions.remove.mutate(m.id)
@@ -46,8 +46,8 @@ export function MistakeItem({ mistake: m, subjectName, onEdit, onNotice }: Props
       {open && (
         <div className="space-y-3 border-t border-border px-4 pb-3 pt-3 text-sm">
           <Section title="Đề bài / tình huống" md={m.problemMd} />
-          {m.wrongApproachMd && <Section title="❌ Mình đã làm sai" md={m.wrongApproachMd} tone="text-destructive" />}
-          <Section title="✅ Cách làm đúng" md={m.correctSolutionMd} tone="text-emerald-400" />
+          {m.wrongApproachMd && <Section title="Cách đã làm sai" md={m.wrongApproachMd} tone="text-destructive" />}
+          <Section title="Cách làm đúng" md={m.correctSolutionMd} tone="text-success" />
           <div className="flex flex-wrap gap-1 border-t border-border pt-2">
             <button type="button" onClick={toggleMastered} className={iconBtn}>
               {m.mastered ? <RotateCcw className="size-3.5" aria-hidden /> : <CheckCircle2 className="size-3.5" aria-hidden />}

@@ -14,9 +14,11 @@ import {
   Layers,
   LayoutDashboard,
   Maximize2,
+  Monitor,
+  Moon,
+  Sun,
   Pause,
   Play,
-  Sparkles,
   Swords,
   Timer,
   TriangleAlert,
@@ -24,15 +26,17 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
+import { useThemeStore } from '@/app/theme/themeStore'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
-import { BINAURAL_BANDS, PRESET_ICONS } from '@/features/focus-studio/presets'
+import { BINAURAL_BANDS, presetIcon } from '@/features/focus-studio/presets'
 import { usePresets } from '@/features/focus-studio/usePresets'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { parseQuickCommand } from '@/lib/search'
+import { THEME_OPTIONS } from '@/lib/theme'
 
 export interface CommandItem {
   id: string
-  group: 'Lệnh nhanh' | 'Điều hướng' | 'Focus Dock' | 'Preset' | 'Âm thanh' | 'Môn học' | 'Ghi chú' | 'Tài liệu'
+  group: 'Lệnh nhanh' | 'Điều hướng' | 'Focus Dock' | 'Preset' | 'Âm thanh' | 'Môn học' | 'Ghi chú' | 'Tài liệu' | 'Giao diện'
   label: string
   hint?: string
   keywords?: string[]
@@ -48,6 +52,7 @@ export function useCommands(query: string): CommandItem[] {
   const { timer } = focus
   const active = timer.status === 'running' || timer.status === 'paused'
   const onBreak = timer.status !== 'idle' && timer.phase === 'break'
+  const theme = useThemeStore()
   const items: CommandItem[] = []
 
   const quick = parseQuickCommand(query)
@@ -89,6 +94,17 @@ export function useCommands(query: string): CommandItem[] {
     items.push({ id: 'finish', group: 'Focus Dock', label: 'Kết thúc & ghi nhật ký', icon: Check, run: focus.finish })
   }
   if (active) items.push({ id: 'cancel', group: 'Focus Dock', label: 'Hủy phiên', icon: X, run: focus.cancel })
+  for (const o of THEME_OPTIONS) {
+    if (o.value === theme.preference) continue
+    items.push({
+      id: `theme-${o.value}`,
+      group: 'Giao diện',
+      label: `Giao diện: ${o.label}`,
+      keywords: ['theme', 'giao dien', 'sang toi', o.value === 'dark' ? 'dark mode' : o.value === 'light' ? 'light mode' : 'system'],
+      icon: o.value === 'dark' ? Moon : o.value === 'light' ? Sun : Monitor,
+      run: () => theme.setPreference(o.value),
+    })
+  }
   items.push(
     {
       id: 'zen',
@@ -127,10 +143,10 @@ export function useCommands(query: string): CommandItem[] {
     items.push({
       id: `preset-${p.id}`,
       group: 'Preset',
-      label: `${PRESET_ICONS[p.id] ?? '🎯'} ${p.name}`,
+      label: p.name,
       hint: `${p.pomodoroMinutes}/${p.breakMinutes} phút`,
-      keywords: [p.name],
-      icon: Sparkles,
+      keywords: [p.name, 'preset'],
+      icon: presetIcon(p.id),
       run: () => focus.applyPreset(p),
     })
   }

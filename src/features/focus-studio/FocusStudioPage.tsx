@@ -3,7 +3,7 @@ import { cn } from '@/lib/cn'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { AudioMixer } from './AudioMixer'
 import { useFocusStore } from './focusStore'
-import { PRESET_ICONS, TIMER_PATTERNS } from './presets'
+import { TIMER_PATTERNS, presetIcon } from './presets'
 import { RecentSessions } from './RecentSessions'
 import { useRecentFocusSessions } from './useFocusSessions'
 import { usePresets } from './usePresets'
@@ -52,9 +52,7 @@ export function FocusStudioPage() {
               activePresetId === p.id ? 'border-primary' : 'border-border',
             )}
           >
-            <span className="text-2xl" aria-hidden>
-              {PRESET_ICONS[p.id] ?? '🎯'}
-            </span>
+            <PresetBadge id={p.id} active={activePresetId === p.id} />
             <p className="mt-2 font-medium">{p.name}</p>
             <p className="text-xs text-muted-foreground">
               {p.pomodoroMinutes}/{p.breakMinutes} phút{p.zenMode ? ' · Zen Mode' : ''}
@@ -115,5 +113,14 @@ export function FocusStudioPage() {
         <AudioMixer />
       </div>
     </section>
+  )
+}
+
+function PresetBadge({ id, active }: { id: string; active: boolean }) {
+  const Icon = presetIcon(id)
+  return (
+    <span className={`grid size-9 place-items-center rounded-lg ${active ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
+      <Icon className="size-[18px]" aria-hidden />
+    </span>
   )
 }

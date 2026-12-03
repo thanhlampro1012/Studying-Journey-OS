@@ -71,14 +71,14 @@ export default function AlgoPage() {
           {all.length === 0 ? 'Chưa có bài nào — đồng bộ Codeforces hoặc thêm bài thủ công.' : 'Không có bài nào khớp bộ lọc.'}
         </p>
       )}
-      <ul className="mt-4 space-y-2" aria-label="Danh sách bài">
+      <ul className="stagger mt-4 space-y-2" aria-label="Danh sách bài">
         {visible.map((p) => (
           <AlgoItem key={p.id} problem={p} onEdit={() => setEditing(p)} onNotice={setNotice} />
         ))}
       </ul>
 
       {notice && (
-        <p role="status" className="fixed bottom-24 right-6 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg">
+        <p role="status" className="fixed bottom-24 right-6 toast rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">
           {notice}
         </p>
       )}

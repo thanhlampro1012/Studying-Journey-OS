@@ -18,7 +18,7 @@ export function FocusTicker() {
   useEffect(() => {
     tick(Date.now()) // bắt kịp ngay khi mở app (phiên có thể đã hết giờ lúc app đóng)
     if (timer.status !== 'running') {
-      document.title = timer.status === 'paused' ? `⏸ Tạm dừng · ${BASE_TITLE}` : BASE_TITLE
+      document.title = timer.status === 'paused' ? `Tạm dừng · ${BASE_TITLE}` : BASE_TITLE
       return
     }
     const update = () => {
@@ -27,8 +27,8 @@ export function FocusTicker() {
       const state = useFocusStore.getState().timer
       if (state.status !== 'running') return
       const left = remainingMs(state, now)
-      const icon = state.phase === 'break' ? '☕' : '🎯'
-      document.title = `${icon} ${formatClock(left ?? elapsedMs(state, now))} · ${BASE_TITLE}`
+      const phase = state.phase === 'break' ? 'Nghỉ' : 'Tập trung'
+      document.title = `${formatClock(left ?? elapsedMs(state, now))} ${phase} · ${BASE_TITLE}`
     }
     update()
     const id = window.setInterval(update, 1000)

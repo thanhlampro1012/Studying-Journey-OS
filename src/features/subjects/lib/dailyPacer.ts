@@ -77,7 +77,7 @@ export function paceMessage(pace: DailyPace): string {
           ? 'Hôm nay: 1 chương'
           : `Nhịp: 1 chương mỗi ${everyDays} ngày (${pace.chaptersLeft} chương / ${pace.studyDaysLeft} ngày)`
       }
-      const prefix = pace.status === 'heavy' ? '⚠ Quá tải: ' : 'Hôm nay: '
+      const prefix = pace.status === 'heavy' ? 'Quá tải: ' : 'Hôm nay: '
       return `${prefix}${pace.todayTarget} chương (${pace.chaptersLeft} chương / ${pace.studyDaysLeft} ngày)`
     }
   }

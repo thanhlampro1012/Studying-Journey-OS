@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#1c1917"/>
-  <path d="M128 168c0-22 18-40 40-40h72c9 0 16 7 16 16v240c-12-12-28-18-44-18h-84V168z" fill="#f59e0b"/>
-  <path d="M384 168c0-22-18-40-40-40h-72c-9 0-16 7-16 16v240c12-12 28-18 44-18h84V168z" fill="#fbbf24"/>
-  <circle cx="256" cy="420" r="18" fill="#fde68a"/>
+  <!-- Logo StudyOS: quyển sách mở trên nền graphite, hai trang lệch sắc độ của màu nhấn xanh thép -->
+  <rect width="512" height="512" rx="112" fill="#16191e"/>
+  <path d="M120 164c0-20 16-36 36-36h80c11 0 20 9 20 20v236c-14-11-31-16-48-16h-88V164z" fill="#5b8fd4"/>
+  <path d="M392 164c0-20-16-36-36-36h-80c-11 0-20 9-20 20v236c14-11 31-16 48-16h88V164z" fill="#9dbbe6"/>
+  <rect x="236" y="400" width="40" height="10" rx="5" fill="#9dbbe6"/>
 </svg>

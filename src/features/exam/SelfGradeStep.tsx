@@ -1,5 +1,6 @@
 /** Bước tự chấm câu tự luận sau khi nộp: so bài làm với đáp án mẫu, bấm Đúng / Chưa đúng. */
 import { useState } from 'react'
+import { Check, X } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { cn } from '@/lib/cn'
 import type { AnswerValue, ExamQuestion } from '@/types/exam'
@@ -29,8 +30,8 @@ export function SelfGradeStep({ questions, answers, saving, onDone }: Props) {
                 <p className="mb-1 text-xs font-semibold text-muted-foreground">BÀI LÀM CỦA BẠN</p>
                 {typeof answers[q.id] === 'string' ? <MarkdownView markdown={answers[q.id] as string} /> : <p className="italic text-muted-foreground">(bỏ trống)</p>}
               </div>
-              <div className="rounded-lg border border-emerald-500/30 p-3">
-                <p className="mb-1 text-xs font-semibold text-emerald-400">ĐÁP ÁN MẪU</p>
+              <div className="rounded-lg border border-success/40 p-3">
+                <p className="mb-1 text-xs font-semibold text-success">ĐÁP ÁN MẪU</p>
                 <MarkdownView markdown={q.questionType === 'essay' ? q.correctAnswer : ''} />
               </div>
             </div>
@@ -43,9 +44,10 @@ export function SelfGradeStep({ questions, answers, saving, onDone }: Props) {
                   aria-checked={marks[q.id] === v}
                   disabled={v && typeof answers[q.id] !== 'string'}
                   onClick={() => setMarks((m) => ({ ...m, [q.id]: v }))}
-                  className={cn('rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40', marks[q.id] === v ? (v ? 'border-emerald-500 bg-emerald-500/15' : 'border-destructive bg-destructive/15') : 'border-border')}
+                  className={cn('flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40', marks[q.id] === v ? (v ? 'border-success bg-success/15' : 'border-destructive bg-destructive/15') : 'border-border')}
                 >
-                  {v ? '✓ Đúng' : '✗ Chưa đúng'}
+                  {v ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
+                  {v ? 'Đúng' : 'Chưa đúng'}
                 </button>
               ))}
             </div>

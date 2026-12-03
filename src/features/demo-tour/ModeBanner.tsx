@@ -8,7 +8,7 @@ import { isCloudConfigured } from '@/lib/env'
 import { getGuestRepository } from '@/repositories'
 
 const buttonClass =
-  'flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition hover:bg-background/40 disabled:opacity-50'
+  'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-50'
 
 export function ModeBanner() {
   const repo = useRepository()
@@ -31,12 +31,12 @@ function GuestBanner() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-sm text-amber-100">
-      <FlaskConical className="size-4 text-amber-300" aria-hidden />
-      <span>
-        <strong className="font-semibold">Demo Mode</strong> — dữ liệu mẫu lưu ngay trên trình duyệt này,
-        không cần mạng.
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-card px-4 py-1.5 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5 rounded border border-border bg-secondary px-1.5 py-0.5 font-medium text-foreground">
+        <FlaskConical className="size-3.5" aria-hidden />
+        Demo Mode
       </span>
+      <span>Dữ liệu mẫu, lưu trên trình duyệt này và dùng được khi không có mạng.</span>
       <div className="ml-auto flex gap-1">
         <button type="button" className={buttonClass} onClick={() => void resetDemo()} disabled={resetting}>
           <RotateCcw className="size-3.5" aria-hidden />
@@ -67,12 +67,12 @@ function CloudBanner() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-card/60 px-4 py-2 text-sm">
-      <Cloud className="size-4 text-sky-300" aria-hidden />
-      <span>
-        <strong className="font-semibold">Cloud Mode</strong>
-        {email && <span className="text-muted-foreground"> · {email}</span>}
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-card px-4 py-1.5 text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5 rounded border border-border bg-secondary px-1.5 py-0.5 font-medium text-foreground">
+        <Cloud className="size-3.5" aria-hidden />
+        Cloud Mode
       </span>
+      {email && <span>{email}</span>}
       <div className="ml-auto flex gap-1">
         <button type="button" className={buttonClass} onClick={() => setMode('guest')}>
           <FlaskConical className="size-3.5" aria-hidden />

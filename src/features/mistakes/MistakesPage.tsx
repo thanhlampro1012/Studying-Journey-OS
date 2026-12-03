@@ -53,7 +53,7 @@ export default function MistakesPage() {
 
       {top && (
         <p className="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
-          Điểm yếu lớn nhất hiện tại: <strong>{top.label}</strong> ({summary.byCause[top.value]} lỗi). 💡 {top.tip}
+          Điểm yếu lớn nhất hiện tại: <strong>{top.label}</strong> ({summary.byCause[top.value]} lỗi). <span className="text-muted-foreground">{top.tip}</span>
         </p>
       )}
 
@@ -96,14 +96,14 @@ export default function MistakesPage() {
           {all.length === 0 ? 'Chưa có lỗi sai nào — ghi lại ngay khi làm sai bài tập để không sai lần hai.' : 'Không có lỗi nào khớp bộ lọc.'}
         </p>
       )}
-      <ul className="mt-4 space-y-2">
+      <ul className="stagger mt-4 space-y-2">
         {visible.map((m) => (
           <MistakeItem key={m.id} mistake={m} subjectName={subjectName(m.subjectId)} onEdit={() => setEditing(m)} onNotice={setNotice} />
         ))}
       </ul>
 
       {notice && (
-        <p role="status" className="fixed bottom-24 right-6 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg">
+        <p role="status" className="fixed bottom-24 right-6 toast rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">
           {notice}
         </p>
       )}

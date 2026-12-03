@@ -58,7 +58,7 @@ export function filterMistakes(list: Mistake[], f: MistakeFilter): Mistake[] {
 
 /** Lỗi sai -> thẻ ôn: mặt trước là tình huống, mặt sau là cách đúng + cảnh báo cách sai. */
 export function mistakeToCard(m: Mistake): NewReviewCard {
-  const warn = m.wrongApproachMd ? `\n\n> ⚠️ **Đừng:** ${m.wrongApproachMd.replace(/\n/g, '\n> ')}` : ''
+  const warn = m.wrongApproachMd ? `\n\n> **Tránh:** ${m.wrongApproachMd.replace(/\n/g, '\n> ')}` : ''
   return {
     subjectId: m.subjectId,
     sourceType: 'mistake',

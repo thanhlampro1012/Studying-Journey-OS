@@ -1,4 +1,4 @@
-import { CalendarClock, Pencil, Plus, Sparkles, Target } from 'lucide-react'
+import { CalendarClock, Pencil, Plus, Target } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { Subject } from '@/types/domain'
 import { computeDailyPace, paceMessage, type PaceStatus } from './lib/dailyPacer'
@@ -12,19 +12,19 @@ import {
 const urgencyStyle: Record<ExamUrgency, string> = {
   none: 'text-muted-foreground',
   calm: 'text-muted-foreground',
-  soon: 'text-amber-300',
-  critical: 'text-orange-400 font-semibold',
-  today: 'text-red-400 font-semibold',
+  soon: 'text-warning',
+  critical: 'text-warning font-semibold',
+  today: 'text-destructive font-semibold',
   past: 'text-muted-foreground line-through',
 }
 
 const paceStyle: Record<PaceStatus, string> = {
   no_exam: 'text-muted-foreground',
   past: 'text-muted-foreground',
-  done: 'text-emerald-300',
-  review: 'text-orange-300',
+  done: 'text-success',
+  review: 'text-warning',
   on_track: 'text-foreground',
-  heavy: 'text-orange-300',
+  heavy: 'text-warning',
 }
 
 interface Props {
@@ -50,7 +50,6 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter }: Props) 
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-            <Sparkles className="size-3" aria-hidden />
             {subject.xp.toLocaleString('vi-VN')} XP
           </span>
           <button

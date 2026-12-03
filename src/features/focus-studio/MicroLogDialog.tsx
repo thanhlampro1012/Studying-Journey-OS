@@ -48,7 +48,7 @@ function MicroLogForm({ session }: { session: FinishedSession }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 grid place-items-center scrim p-4 ">
       <form
         role="dialog"
         aria-modal="true"
@@ -57,12 +57,12 @@ function MicroLogForm({ session }: { session: FinishedSession }) {
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSubmit(e)
         }}
-        className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-2xl"
+        className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-soft"
       >
         <div className="flex items-center gap-2">
           <NotebookPen className="size-5 text-primary" aria-hidden />
           <h2 id="microlog-title" className="text-lg font-semibold">
-            Xong {session.actualMinutes} phút tập trung 🎉
+            Hoàn thành {session.actualMinutes} phút tập trung
           </h2>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">15 giây chốt phiên — lần sau vào guồng ngay.</p>

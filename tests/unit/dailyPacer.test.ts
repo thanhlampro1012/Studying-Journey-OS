@@ -27,7 +27,7 @@ describe('computeDailyPace', () => {
   it('cảnh báo quá tải khi phải học > 1.5 chương/ngày', () => {
     const pace = computeDailyPace(subject(0, 10, '2027-01-07'), at(2027, 1, 1)) // 10 / 4
     expect(pace).toMatchObject({ status: 'heavy', todayTarget: 3 })
-    expect(paceMessage(pace)).toBe('⚠ Quá tải: 3 chương (10 chương / 4 ngày)')
+    expect(paceMessage(pace)).toBe('Quá tải: 3 chương (10 chương / 4 ngày)')
   })
 
   it('định mức nguyên vừa khít không bị làm tròn lên thừa', () => {

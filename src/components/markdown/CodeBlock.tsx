@@ -28,16 +28,16 @@ export function CodeBlock({ code, lang }: { code: string; lang: string | undefin
   }
 
   return (
-    <div className="group/code relative my-3 overflow-hidden rounded-lg border border-border bg-[#22272e] text-[13px]">
-      <div className="flex items-center justify-between border-b border-white/5 px-3 py-1 text-[11px] text-muted-foreground">
+    <div className="group/code relative my-3 overflow-hidden rounded-lg border border-border bg-secondary/50 text-[13px]">
+      <div className="flex items-center justify-between border-b border-border px-3 py-1 text-[11px] text-muted-foreground">
         <span className="font-mono">{lang ?? 'text'}</span>
         <button
           type="button"
           onClick={() => void copy()}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10 hover:text-foreground"
+          className="flex items-center gap-1 press-icon rounded px-1.5 py-0.5 hover:bg-secondary hover:text-foreground"
           aria-label="Sao chép code"
         >
-          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? <Check className="size-3.5 animate-pop text-success" /> : <Copy className="size-3.5" />}
           {copied ? 'Đã chép' : 'Copy'}
         </button>
       </div>
@@ -45,7 +45,7 @@ export function CodeBlock({ code, lang }: { code: string; lang: string | undefin
         // HTML do shiki sinh ra, mã nguồn đã được escape -> an toàn
         <div className="overflow-x-auto p-3 [&_pre]:!bg-transparent" dangerouslySetInnerHTML={{ __html: html }} />
       ) : (
-        <pre className="overflow-x-auto p-3 text-[#adbac7]">
+        <pre className="overflow-x-auto p-3 font-mono">
           <code>{code}</code>
         </pre>
       )}

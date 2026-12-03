@@ -61,7 +61,7 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 grid place-items-center scrim p-4 "
       onMouseDown={onClose}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
@@ -72,7 +72,7 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
         onSubmit={(e) => void onSubmit(e)}
         onMouseDown={(e) => e.stopPropagation()}
         noValidate
-        className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-soft"
       >
         <header className="flex items-center justify-between">
           <h2 id="subject-form-title" className="text-lg font-semibold">

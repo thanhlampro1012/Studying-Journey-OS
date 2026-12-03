@@ -24,7 +24,7 @@ export function QuestionView({ question: q, index, answer, onAnswer, onToggleOpt
       </div>
 
       {(q.questionType === 'single_choice' || q.questionType === 'multi_choice') && (
-        <ul className="mt-4 space-y-2" role={q.questionType === 'single_choice' ? 'radiogroup' : 'group'} aria-label="Các phương án">
+        <ul className="stagger mt-4 space-y-2" role={q.questionType === 'single_choice' ? 'radiogroup' : 'group'} aria-label="Các phương án">
           {q.options.map((opt, i) => {
             const selected = q.questionType === 'single_choice' ? answer === i : Array.isArray(answer) && answer.includes(i)
             return (

@@ -113,7 +113,7 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
       <PdfViewer pdf={pdf.pdf} page={shownPage} onPageChange={changePage} />
       <div className="pointer-events-none absolute bottom-3 right-4 flex flex-col items-end gap-2">
         {toast && (
-          <p role="status" className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground shadow-lg">
+          <p role="status" className="toast rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">
             {toast}
           </p>
         )}
@@ -122,7 +122,7 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
           onMouseDown={(e) => e.preventDefault()} // giữ nguyên vùng chữ đang bôi đen
           onClick={capture.open}
           title="Bôi đen chữ trên PDF rồi bấm Alt+N để tạo thẻ ôn tập"
-          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border bg-card/95 px-3 py-1.5 text-xs shadow-lg backdrop-blur hover:border-primary/60"
+          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs shadow-soft hover:border-primary/60"
         >
           <Layers className="size-3.5 text-primary" aria-hidden /> Tạo thẻ
           <kbd className="rounded bg-secondary px-1 text-[10px] text-muted-foreground">Alt+N</kbd>
@@ -138,7 +138,7 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
           subjectId={doc.subjectId}
           onClose={(created) => {
             capture.close()
-            if (created) setToast(`Đã tạo thẻ từ trang ${shownPage} ✓`)
+            if (created) setToast(`Đã tạo thẻ từ trang ${shownPage}`)
           }}
         />
       )}

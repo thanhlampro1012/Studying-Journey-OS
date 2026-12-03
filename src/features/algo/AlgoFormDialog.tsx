@@ -57,7 +57,7 @@ export function AlgoFormDialog({ problem, onClose }: Props) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/60 p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto scrim p-4" onMouseDown={onClose}>
       <form
         role="dialog"
         aria-modal="true"
@@ -65,7 +65,7 @@ export function AlgoFormDialog({ problem, onClose }: Props) {
         onSubmit={(e) => void submit(e)}
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-2xl"
+        className="w-full max-w-2xl rounded-xl border border-border bg-card p-5 shadow-soft"
       >
         <div className="flex items-center justify-between">
           <h2 className="font-semibold">{problem ? 'Sửa bài' : 'Thêm bài'}</h2>

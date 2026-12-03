@@ -13,7 +13,7 @@ import type { ReviewCard } from '@/types/cards'
 import { answer, currentCard, isComplete, retentionPct, reveal, startSession, type ReviewSession } from './lib/reviewSession'
 import { useDueCards, useSaveReview } from './useReview'
 
-const GRADE_STYLE = ['border-red-500/40 hover:bg-red-500/10', 'border-orange-400/40 hover:bg-orange-400/10', 'border-emerald-500/40 hover:bg-emerald-500/10', 'border-sky-400/40 hover:bg-sky-400/10']
+const GRADE_STYLE = ['border-destructive/40 hover:bg-destructive/10', 'border-warning/40 hover:bg-warning/10', 'border-success/40 hover:bg-success/10', 'border-info/40 hover:bg-info/10']
 
 export default function ReviewPage() {
   const subjects = useSubjects()
@@ -108,7 +108,7 @@ function Session({ cards, subjectName, onRestart }: SessionProps) {
         {save.isError && <span className="text-destructive">Lỗi lưu — đang thử lại</span>}
       </div>
 
-      <article className="rounded-2xl border border-border bg-card p-6 shadow-sm" aria-live="polite">
+      <article key={card.id} className="animate-enter rounded-xl border border-border bg-card p-6 shadow-sm" aria-live="polite">
         <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           {subject && <span className="rounded bg-secondary px-1.5 py-0.5">{subject}</span>}
           {card.repetitions === 0 && card.lastReviewedAt === null && <span className="text-primary">Thẻ mới</span>}
@@ -122,7 +122,7 @@ function Session({ cards, subjectName, onRestart }: SessionProps) {
           <MarkdownView markdown={card.frontMd} />
         </div>
         {session.revealed && (
-          <div className="mt-5 border-t border-dashed border-border pt-5">
+          <div className="mt-5 animate-reveal border-t border-dashed border-border pt-5">
             <MarkdownView markdown={card.backMd} />
           </div>
         )}
@@ -151,7 +151,7 @@ function Session({ cards, subjectName, onRestart }: SessionProps) {
 function Summary({ session, onRestart }: { session: ReviewSession; onRestart: () => void }) {
   const { again, hard, good, easy } = session.tally
   return (
-    <div className="rounded-2xl border border-border bg-card p-8 text-center">
+    <div className="rounded-xl border border-border bg-card p-8 text-center">
       <PartyPopper className="mx-auto size-10 text-primary" aria-hidden />
       <h2 className="mt-3 text-lg font-semibold">Xong buổi ôn! {session.total} thẻ</h2>
       <p className="mt-1 text-sm text-muted-foreground">Tỉ lệ nhớ {retentionPct(session)}% · Quên {again} · Khó {hard} · Tốt {good} · Quá dễ {easy}</p>
@@ -165,9 +165,9 @@ function Summary({ session, onRestart }: { session: ReviewSession; onRestart: ()
 
 function EmptyState() {
   return (
-    <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+    <div className="rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
       <Layers className="mx-auto size-10 text-primary/70" aria-hidden />
-      <p className="mt-3 font-medium text-foreground">Không có thẻ nào đến hạn 🎉</p>
+      <p className="mt-3 font-medium text-foreground">Không còn thẻ nào đến hạn hôm nay</p>
       <p className="mt-1">
         Tạo thẻ mới bằng cách bôi đen chữ trong{' '}
         <Link to="/reader" className="text-primary underline">

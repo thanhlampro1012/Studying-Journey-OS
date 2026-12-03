@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import { Check, Headphones, Maximize2, Minimize2, Pause, Play, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useFocusStore } from './focusStore'
-import { PRESET_ICONS } from './presets'
+import { presetIcon } from './presets'
 import { useClock } from './useClock'
 import { usePresets } from './usePresets'
 
@@ -31,9 +31,9 @@ export function FocusDock() {
           : (s.activePresetName ?? 'Đang tập trung')
 
   return (
-    <footer className="relative shrink-0 border-t border-border bg-card/70 backdrop-blur" aria-label="Focus Dock">
+    <footer className="relative shrink-0 border-t border-border bg-card" aria-label="Focus Dock">
       <div
-        className={cn('absolute inset-x-0 top-0 h-0.5 origin-left', isBreak ? 'bg-emerald-400' : 'bg-primary')}
+        className={cn('absolute inset-x-0 top-0 h-0.5 origin-left', isBreak ? 'bg-success' : 'bg-primary')}
         style={{ transform: `scaleX(${progress})` }}
         aria-hidden
       />
@@ -46,11 +46,11 @@ export function FocusDock() {
               title={`${p.name} · ${p.pomodoroMinutes}/${p.breakMinutes} phút`}
               onClick={() => s.applyPreset(p)}
               className={cn(
-                'rounded-lg px-2 py-1 text-lg transition hover:bg-secondary',
-                s.activePresetId === p.id && 'bg-secondary ring-1 ring-primary/50',
+                'press-icon rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground',
+                s.activePresetId === p.id && 'bg-secondary text-primary',
               )}
             >
-              <span aria-hidden>{PRESET_ICONS[p.id] ?? '🎯'}</span>
+              <PresetGlyph id={p.id} />
               <span className="sr-only">{p.name}</span>
             </button>
           ))}
@@ -130,4 +130,9 @@ export function FocusDock() {
       </div>
     </footer>
   )
+}
+
+function PresetGlyph({ id }: { id: string }) {
+  const Icon = presetIcon(id)
+  return <Icon className="size-4" aria-hidden />
 }

@@ -62,7 +62,7 @@ export function QuickCaptureDialog({ draft, docId, docName, page, subjectId, onC
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={() => onClose(false)}>
+    <div className="fixed inset-0 z-50 grid place-items-center scrim p-4" onMouseDown={() => onClose(false)}>
       <form
         role="dialog"
         aria-modal="true"
@@ -70,7 +70,7 @@ export function QuickCaptureDialog({ draft, docId, docName, page, subjectId, onC
         onSubmit={(e) => void submit(e)}
         onKeyDown={onKeyDown}
         onMouseDown={(e) => e.stopPropagation()}
-        className="w-full max-w-lg rounded-2xl border border-border bg-card p-5 shadow-2xl"
+        className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-soft"
       >
         <div className="flex items-start gap-3">
           <Layers className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />

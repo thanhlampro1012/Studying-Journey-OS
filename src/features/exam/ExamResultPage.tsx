@@ -24,13 +24,13 @@ export default function ExamResultPage() {
   if (!a || !pm) return <p className="text-sm text-destructive">Không tìm thấy lượt thi. <Link to="/exam" className="underline">Về Thi thử</Link></p>
 
   const added = Number(params.get('added') ?? 0)
-  const tone = a.scorePct >= 80 ? 'text-emerald-400' : a.scorePct >= 50 ? 'text-primary' : 'text-destructive'
+  const tone = a.scorePct >= 80 ? 'text-success' : a.scorePct >= 50 ? 'text-primary' : 'text-destructive'
   const byId = new Map(a.snapshot.questions.map((q) => [q.id, q]))
 
   return (
     <div className="mx-auto max-w-3xl">
-      <section className="rounded-2xl border border-border bg-card p-6 text-center">
-        <p className="text-sm text-muted-foreground">{a.snapshot.bankTitle}{a.mode === 'boss_fight' ? ' · 🔥 Boss Fight' : ''}</p>
+      <section className="rounded-xl border border-border bg-card p-6 text-center">
+        <p className="text-sm text-muted-foreground">{a.snapshot.bankTitle}{a.mode === 'boss_fight' ? ' · Boss Fight' : ''}</p>
         <p className={cn('mt-2 text-5xl font-bold tabular-nums', tone)}>{Math.round(a.scorePct)}%</p>
         <p className="mt-2 text-sm text-muted-foreground">
           Đúng {a.correctCount}/{a.totalQuestions} · {fmt(a.durationSeconds)}
@@ -61,13 +61,13 @@ export default function ExamResultPage() {
             <li key={r.questionId}>Câu {indexOf(a.snapshot.questions, r.questionId)}: {fmt(r.seconds)} (trung vị {fmt(pm.medianSeconds)})</li>
           ))}
         </Insight>
-        <Insight title="⚡ Làm vội (rất nhanh nhưng sai)" empty="Không có — bạn đọc đề cẩn thận.">
+        <Insight title="Làm vội (rất nhanh nhưng sai)" empty="Không có — bạn đọc đề cẩn thận.">
           {pm.rushedWrong.map((r) => (
             <li key={r.questionId}>Câu {indexOf(a.snapshot.questions, r.questionId)}: chỉ {fmt(r.seconds)} — đọc lại đề kỹ hơn</li>
           ))}
         </Insight>
         <div className="rounded-xl border border-border bg-card p-4 text-sm sm:col-span-2">
-          <p className="mb-2 font-medium">📚 Theo chương (yếu nhất trước)</p>
+          <p className="mb-2 font-medium">Theo chương (yếu nhất trước)</p>
           <ul className="space-y-1.5">
             {pm.byChapter.map((c) => (
               <li key={c.chapterTag} className="flex items-center gap-3">
@@ -119,9 +119,9 @@ function ReviewItem({ index, question: q, result: r }: { index: number; question
         ? r.answer.map((i) => q.options[i] ?? '?').join(' · ')
         : String(r.answer)
   return (
-    <li className={cn('rounded-xl border bg-card p-4 text-sm', r.correct ? 'border-emerald-500/30' : 'border-destructive/40')}>
+    <li className={cn('rounded-xl border bg-card p-4 text-sm', r.correct ? 'border-success/40' : 'border-destructive/40')}>
       <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
-        {r.correct ? <Check className="size-4 text-emerald-400" aria-label="Đúng" /> : <X className="size-4 text-destructive" aria-label="Sai" />}
+        {r.correct ? <Check className="size-4 text-success" aria-label="Đúng" /> : <X className="size-4 text-destructive" aria-label="Sai" />}
         <span>Câu {index + 1} · {q.chapterTag}</span>
         {r.flagged && <Flag className="size-3.5 text-primary" aria-label="Đã gắn cờ" />}
         <span className="ml-auto flex items-center gap-1"><Clock className="size-3.5" aria-hidden />{fmt(r.seconds)}</span>
@@ -129,8 +129,8 @@ function ReviewItem({ index, question: q, result: r }: { index: number; question
       <MarkdownView markdown={q.promptMd} />
       {q.questionType !== 'essay' && (
         <p className="mt-2">
-          <span className="text-muted-foreground">Bạn chọn:</span> <span className={r.correct ? 'text-emerald-400' : 'text-destructive'}>{mine}</span>
-          {!r.correct && <> · <span className="text-muted-foreground">Đáp án:</span> <span className="text-emerald-400">{correctAnswerText(q)}</span></>}
+          <span className="text-muted-foreground">Bạn chọn:</span> <span className={r.correct ? 'text-success' : 'text-destructive'}>{mine}</span>
+          {!r.correct && <> · <span className="text-muted-foreground">Đáp án:</span> <span className="text-success">{correctAnswerText(q)}</span></>}
         </p>
       )}
       {q.explanationMd && (

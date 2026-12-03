@@ -62,7 +62,7 @@ describe('mistakeToCard', () => {
     const card = mistakeToCard(m({ id: 'mis_9', wrongApproachMd: 'Chia theo thứ tự đề\nbài' }))
     expect(NewReviewCardSchema.parse(card)).toMatchObject({ sourceType: 'mistake', sourceRefId: 'mis_9', subjectId: 'sub_net' })
     expect(card.frontMd).toContain('**Chia VLSM sai thứ tự**')
-    expect(card.backMd).toBe('Sắp xếp giảm dần\n\n> ⚠️ **Đừng:** Chia theo thứ tự đề\n> bài')
+    expect(card.backMd).toBe('Sắp xếp giảm dần\n\n> **Tránh:** Chia theo thứ tự đề\n> bài')
   })
   it('không có cách sai -> chỉ đáp án', () => expect(mistakeToCard(m({})).backMd).toBe('Sắp xếp giảm dần'))
   it('nhãn tiếng Việt', () => expect(rootCauseLabel('complexity_tle')).toBe('TLE / MLE'))

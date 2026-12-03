@@ -63,7 +63,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
       if (document.visibilityState !== 'hidden') return
       setSession((s) => {
         const next = s && recordTabSwitch(s)
-        if (next && boss) setWarning(`⚠️ Bạn vừa rời phòng thi (${next.tabSwitches} lần). Lần thi thật có thể bị đình chỉ!`)
+        if (next && boss) setWarning(`Bạn vừa rời phòng thi (${next.tabSwitches} lần). Ở kỳ thi thật, việc này có thể bị coi là vi phạm quy chế.`)
         return next
       })
     }
@@ -159,7 +159,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
   const left = remainingMs(session, now)
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="sticky top-0 z-10 -mx-2 mb-4 flex items-center gap-3 rounded-xl border border-border bg-background/95 px-3 py-2 backdrop-blur">
+      <div className="sticky top-0 z-10 -mx-2 mb-4 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2 shadow-soft">
         {boss && <Flame className="size-4 text-primary" aria-label="Boss Fight" />}
         <span className="min-w-0 flex-1 truncate text-sm font-medium">{bank.title}</span>
         {session.tabSwitches > 0 && <span className="text-xs text-destructive">Rời tab: {session.tabSwitches}</span>}
@@ -196,7 +196,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
       </nav>
 
       {q && (
-        <article className="rounded-2xl border border-border bg-card p-5">
+        <article className="rounded-xl border border-border bg-card p-5">
           <QuestionView
             key={q.id}
             question={q}
@@ -226,7 +226,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
 
 function Intro({ bank, boss, onStart }: { bank: ExamBank; boss: boolean; onStart: () => void }) {
   return (
-    <div className="mx-auto max-w-xl rounded-2xl border border-border bg-card p-8 text-center">
+    <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-8 text-center">
       {boss ? <Flame className="mx-auto size-10 text-primary" aria-hidden /> : null}
       <h1 className="mt-2 text-xl font-semibold">{bank.title}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -234,8 +234,8 @@ function Intro({ bank, boss, onStart }: { bank: ExamBank; boss: boolean; onStart
       </p>
       {boss ? (
         <ul className="mx-auto mt-4 max-w-sm space-y-1 text-left text-sm text-muted-foreground">
-          <li>🔥 Chế độ <strong className="text-foreground">Boss Fight</strong>: toàn màn hình, đồng hồ đếm ngược.</li>
-          <li>👀 Mỗi lần rời tab đều bị ghi lại và cảnh báo.</li>
+          <li>Chế độ <strong className="text-foreground">Boss Fight</strong>: toàn màn hình, đồng hồ đếm ngược.</li>
+          <li>Mỗi lần rời tab đều bị ghi lại và cảnh báo.</li>
           <li>⏱️ Hết giờ tự động nộp bài.</li>
         </ul>
       ) : (

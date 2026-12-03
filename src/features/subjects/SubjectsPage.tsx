@@ -19,18 +19,18 @@ export function SubjectsPage() {
     <section className="mx-auto max-w-5xl">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">Chào {profile.data?.displayName ?? 'bạn'} 👋</p>
+          <p className="text-sm text-muted-foreground">Chào {profile.data?.displayName ?? 'bạn'} · {now.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
           <h1 className="text-2xl font-semibold tracking-tight">Môn học học kỳ này</h1>
         </div>
         <div className="flex flex-wrap gap-3 text-sm">
           {profile.data && (
             <>
               <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
-                <Flame className="size-4 text-orange-400" aria-hidden />
+                <Flame className="size-4 text-warning" aria-hidden />
                 {profile.data.streakCount} ngày liên tiếp
               </span>
               <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
-                <Snowflake className="size-4 text-sky-300" aria-hidden />
+                <Snowflake className="size-4 text-info" aria-hidden />
                 {profile.data.streakFreezes} lượt đóng băng
               </span>
             </>
@@ -70,7 +70,7 @@ export function SubjectsPage() {
       )}
 
       {subjects.isSuccess && subjects.data.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="stagger grid gap-4 sm:grid-cols-2">
           {subjects.data.map((subject) => (
             <SubjectCard
               key={subject.id}

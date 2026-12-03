@@ -3,7 +3,7 @@
  * Focus Dock) không bị unmount khi chuyển trang. Hơn thế nữa, Focus Dock chỉ là phần hiển thị; state thật nằm trong focusStore + audioEngine (singleton)
  * nên âm thanh và đồng hồ không bao giờ bị ngắt, kể cả khi AppShell remount.
  */
-import { NavLink, Outlet, useMatch } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatch } from 'react-router'
 import {
   BarChart3,
   BookOpenText,
@@ -22,6 +22,7 @@ import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
 import { useDueCount } from '@/features/review/useReview'
+import { ThemeToggle } from './theme/ThemeToggle'
 
 interface NavItem {
   to: string
@@ -47,27 +48,37 @@ const NAV_ITEMS: NavItem[] = [
 export function AppShell() {
   const zenMode = useFocusStore((s) => s.zenMode)
   const fullBleed = useMatch('/reader') !== null // Reader chiếm trọn vùng nội dung, tự cuộn từng cột
+  const { pathname } = useLocation()
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
       {!zenMode && <ModeBanner />}
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Điều hướng chính"
-          className={cn('hidden w-56 shrink-0 border-r border-border p-3', !zenMode && 'md:block')}
+          className={cn('hidden w-56 shrink-0 flex-col border-r border-border bg-card/40 p-3', !zenMode && 'md:flex')}
         >
-          <p className="mb-4 flex items-center gap-2 px-2 font-semibold">
+          <p className="mb-4 flex items-center gap-2 px-2 text-[15px] font-semibold tracking-tight">
             <img src="/favicon.svg" alt="" className="size-6" /> StudyOS
           </p>
-          <ul className="space-y-0.5">
+          <ul className="flex-1 space-y-0.5">
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
                 <SidebarLink item={item} />
               </li>
             ))}
           </ul>
+          <div className="mt-3 space-y-2 border-t border-border pt-3">
+            <p className="px-2 text-[11px] text-muted-foreground">
+              <kbd className="rounded border border-border bg-background px-1 font-mono">Ctrl K</kbd> mở bảng lệnh
+            </p>
+            <ThemeToggle />
+          </div>
         </nav>
         <main className={cn('min-w-0 flex-1', fullBleed ? 'overflow-hidden' : 'overflow-y-auto p-6')}>
-          <Outlet />
+          {/* key theo đường dẫn -> mỗi lần chuyển trang, nội dung trượt nhẹ lên (Focus Dock ở ngoài nên không bị ảnh hưởng) */}
+          <div key={pathname} className={cn('animate-enter', fullBleed && 'h-full')}>
+            <Outlet />
+          </div>
         </main>
       </div>
       <FocusDock />
@@ -97,8 +108,10 @@ function SidebarLink({ item }: { item: NavItem }) {
       end={item.to === '/'}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors',
-          isActive ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:bg-card hover:text-foreground',
+          'pressable relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm',
+          isActive
+            ? 'bg-secondary font-medium text-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-0.5 before:rounded-full before:bg-primary'
+            : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
         )
       }
     >
@@ -113,7 +126,8 @@ function DueBadge() {
   const due = useDueCount()
   if (!due.data) return null
   return (
-    <span className="ml-auto rounded-full bg-primary/15 px-1.5 text-[11px] font-medium tabular-nums text-primary" aria-label={`${due.data} thẻ đến hạn`}>
+    // key = số thẻ -> mỗi khi số thay đổi, badge "nảy" một nhịp để mắt bắt được
+    <span key={due.data} className="ml-auto animate-pop rounded-full bg-primary/12 px-1.5 text-[11px] font-medium tabular-nums text-primary" aria-label={`${due.data} thẻ đến hạn`}>
       {due.data > 99 ? '99+' : due.data}
     </span>
   )

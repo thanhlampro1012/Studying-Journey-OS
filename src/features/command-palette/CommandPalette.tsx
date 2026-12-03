@@ -70,14 +70,14 @@ function PaletteDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 p-4 pt-[12vh] backdrop-blur-sm" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 scrim p-4 pt-[12vh] " onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Bảng lệnh"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}
-        className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
+        className="mx-auto w-full max-w-xl overflow-hidden rounded-xl border border-border bg-card shadow-soft"
       >
         <div className="flex items-center gap-2 border-b border-border px-4">
           <Search className="size-4 text-muted-foreground" aria-hidden />

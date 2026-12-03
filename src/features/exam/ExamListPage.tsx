@@ -81,7 +81,7 @@ export default function ExamListPage() {
       )}
 
       {banks.isPending && <p className="mt-6 text-sm text-muted-foreground">Đang tải đề…</p>}
-      <ul className="mt-4 space-y-2">
+      <ul className="stagger mt-4 space-y-2">
         {banks.data?.map((b) => (
           <li key={b.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
             <div className="min-w-0 flex-1">
@@ -115,7 +115,7 @@ export default function ExamListPage() {
             {attempts.data.map((a) => (
               <li key={a.id}>
                 <Link to={`/exam/attempts/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-card">
-                  <span className={`w-14 font-semibold tabular-nums ${a.scorePct >= 80 ? 'text-emerald-400' : a.scorePct >= 50 ? 'text-primary' : 'text-destructive'}`}>{Math.round(a.scorePct)}%</span>
+                  <span className={`w-14 font-semibold tabular-nums ${a.scorePct >= 80 ? 'text-success' : a.scorePct >= 50 ? 'text-primary' : 'text-destructive'}`}>{Math.round(a.scorePct)}%</span>
                   <span className="min-w-0 flex-1 truncate">{a.snapshot.bankTitle}</span>
                   {a.mode === 'boss_fight' && <Flame className="size-3.5 text-primary" aria-label="Boss Fight" />}
                   <span className="text-xs text-muted-foreground">{new Date(a.completedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>

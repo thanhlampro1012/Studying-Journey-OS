@@ -15,9 +15,9 @@ interface Props {
 
 const STATUS_TONE: Record<AlgoStatus, string> = {
   todo: 'bg-secondary text-muted-foreground',
-  attempted: 'bg-amber-500/15 text-amber-400',
+  attempted: 'bg-warning/15 text-warning',
   needs_review: 'bg-destructive/15 text-destructive',
-  solved: 'bg-emerald-500/15 text-emerald-400',
+  solved: 'bg-success/15 text-success',
 }
 
 const iconBtn = 'flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -28,7 +28,7 @@ export function AlgoItem({ problem: p, onEdit, onNotice }: Props) {
 
   const toCard = () =>
     actions.toCard.mutate(p, {
-      onSuccess: () => onNotice('Đã lên lịch giải lại trong Ôn thẻ ✓'),
+      onSuccess: () => onNotice('Đã lên lịch giải lại trong Ôn thẻ'),
       onError: (e) => onNotice(`Không tạo được thẻ: ${e.message}`),
     })
   const remove = () => window.confirm(`Xóa bài "${p.title}"?`) && actions.remove.mutate(p.id)
@@ -44,7 +44,7 @@ export function AlgoItem({ problem: p, onEdit, onNotice }: Props) {
           </p>
           <p className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
             <span className={cn('rounded px-1.5 py-0.5', STATUS_TONE[p.status])}>{statusLabel(p.status)}</span>
-            {p.rating !== null && <span className="rounded bg-secondary px-1.5 py-0.5 tabular-nums">★ {p.rating}</span>}
+            {p.rating !== null && <span className="rounded bg-secondary px-1.5 py-0.5 tabular-nums" title="Độ khó (rating Codeforces)">{p.rating}</span>}
             {p.wrongAttempts > 0 && <span className="rounded bg-secondary px-1.5 py-0.5">{p.wrongAttempts} lần sai</span>}
             {p.tags.slice(0, 4).map((t) => (
               <span key={t} className="rounded bg-secondary px-1.5 py-0.5">

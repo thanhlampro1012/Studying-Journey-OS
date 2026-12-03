@@ -1,3 +1,4 @@
+import { Flame, Moon, Target, Zap, type LucideIcon } from 'lucide-react'
 import type { AudioMix, StudyPreset } from '@/types/domain'
 
 export const SILENT_MIX: AudioMix = {
@@ -36,11 +37,14 @@ export const DEFAULT_PRESETS: StudyPreset[] = [
   },
 ]
 
-export const PRESET_ICONS: Record<string, string> = {
-  preset_late_night: '🌙',
-  preset_algo_grind: '⚡',
-  preset_exam_crunch: '🔥',
+/** Icon nét (lucide) cho preset — đồng bộ với bộ icon của toàn app thay vì emoji. */
+export const PRESET_ICONS: Record<string, LucideIcon> = {
+  preset_late_night: Moon,
+  preset_algo_grind: Zap,
+  preset_exam_crunch: Flame,
 }
+
+export const presetIcon = (id: string): LucideIcon => PRESET_ICONS[id] ?? Target
 
 export const BINAURAL_BANDS = [
   { hz: 10, label: 'Alpha 10Hz', hint: 'Thư giãn, đọc hiểu' },

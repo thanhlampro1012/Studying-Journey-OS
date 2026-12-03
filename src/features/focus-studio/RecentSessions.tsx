@@ -35,8 +35,8 @@ export function RecentSessions() {
                 {timeFormat.format(new Date(s.startedAt))}
               </time>
             </div>
-            {s.microLogDone && <p className="mt-1 text-muted-foreground">✔ {s.microLogDone}</p>}
-            {s.microLogNext && <p className="text-muted-foreground">→ {s.microLogNext}</p>}
+            {s.microLogDone && <p className="mt-1 text-muted-foreground">Đã làm: {s.microLogDone}</p>}
+            {s.microLogNext && <p className="text-muted-foreground">Tiếp theo: {s.microLogNext}</p>}
           </li>
         ))}
       </ol>

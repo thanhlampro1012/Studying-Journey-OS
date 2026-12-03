@@ -16,7 +16,8 @@ const LANG_ALIASES: Record<string, string> = {
 }
 
 export const SUPPORTED_LANGS = ['c', 'cpp', 'python', 'java', 'javascript', 'typescript', 'sql', 'bash', 'json', 'markdown'] as const
-export const CODE_THEME = 'github-dark-dimmed'
+/** Hai theme: shiki sinh biến --shiki-light / --shiki-dark, CSS chọn theo class .dark (xem index.css). */
+export const CODE_THEMES = { light: 'github-light', dark: 'github-dark-dimmed' } as const
 
 let highlighterPromise: Promise<HighlighterCore> | null = null
 
@@ -28,7 +29,7 @@ function loadHighlighter(): Promise<HighlighterCore> {
     ])
     return createHighlighterCore({
       engine: createJavaScriptRegexEngine(),
-      themes: [import('shiki/dist/themes/github-dark-dimmed.mjs')],
+      themes: [import('shiki/dist/themes/github-light.mjs'), import('shiki/dist/themes/github-dark-dimmed.mjs')],
       langs: [
         import('shiki/dist/langs/c.mjs'),
         import('shiki/dist/langs/cpp.mjs'),
@@ -60,5 +61,6 @@ export function normalizeLang(lang: string | undefined): string | null {
 /** Trả HTML đã tô màu. shiki tự escape mã nguồn nên an toàn khi gắn vào DOM. */
 export async function highlightCode(code: string, lang: string): Promise<string> {
   const highlighter = await loadHighlighter()
-  return highlighter.codeToHtml(code, { lang, theme: CODE_THEME })
+  // defaultColor: false -> không có màu mặc định nào thắng; màu do biến CSS quyết định theo giao diện
+  return highlighter.codeToHtml(code, { lang, themes: CODE_THEMES, defaultColor: false })
 }

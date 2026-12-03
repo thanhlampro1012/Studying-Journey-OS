@@ -71,6 +71,8 @@ export interface FocusSessionRepository {
   create(input: NewFocusSession): Promise<FocusSession>
   /** Các phiên gần nhất, mới nhất trước. */
   listRecent(limit: number): Promise<FocusSession[]>
+  /** Mọi phiên bắt đầu từ mốc `sinceIso` trở đi, cũ nhất trước (dùng cho heatmap / thống kê). */
+  listSince(sinceIso: string): Promise<FocusSession[]>
 }
 
 export interface CardRepository {

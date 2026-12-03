@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Flame, Plus, Snowflake } from 'lucide-react'
 import type { Subject } from '@/types/domain'
+import { useReadiness } from '@/features/analytics/useAnalytics'
 import { SubjectCard } from './SubjectCard'
 import { SubjectFormDialog } from './SubjectFormDialog'
 import { useProfile, useSubjects, useUpdateSubject } from './useSubjects'
@@ -12,6 +13,7 @@ export function SubjectsPage() {
   const subjects = useSubjects()
   const profile = useProfile()
   const update = useUpdateSubject()
+  const readiness = useReadiness()
   const [dialog, setDialog] = useState<DialogState>(null)
   const now = new Date()
 
@@ -76,6 +78,7 @@ export function SubjectsPage() {
               key={subject.id}
               subject={subject}
               now={now}
+              readiness={readiness.data?.find((r) => r.subject.id === subject.id)?.readiness}
               onEdit={() => setDialog(subject)}
               onCompleteChapter={() =>
                 update.mutate({ id: subject.id, patch: { completedChapters: subject.completedChapters + 1 } })

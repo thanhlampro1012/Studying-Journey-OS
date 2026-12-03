@@ -42,7 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/exam', label: 'Thi thử', icon: Swords },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
   { to: '/algo', label: 'Thuật toán', icon: Code2 },
-  { to: '/analytics', label: 'Thống kê', icon: BarChart3, comingIn: 5 },
+  { to: '/analytics', label: 'Thống kê', icon: BarChart3 },
 ]
 
 export function AppShell() {

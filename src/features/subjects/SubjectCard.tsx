@@ -1,4 +1,6 @@
-import { CalendarClock, Pencil, Plus, Target } from 'lucide-react'
+import { Link } from 'react-router'
+import { CalendarClock, Gauge, Pencil, Plus, Target } from 'lucide-react'
+import type { Readiness } from '@/lib/readiness'
 import { cn } from '@/lib/cn'
 import type { Subject } from '@/types/domain'
 import { computeDailyPace, paceMessage, type PaceStatus } from './lib/dailyPacer'
@@ -32,9 +34,13 @@ interface Props {
   now: Date
   onEdit: () => void
   onCompleteChapter: () => void
+  /** Độ sẵn sàng đi thi (tính ở trang cha để dùng chung dữ liệu thi thử / thẻ). */
+  readiness?: Readiness
 }
 
-export function SubjectCard({ subject, now, onEdit, onCompleteChapter }: Props) {
+const readinessTone = { low: 'text-destructive', medium: 'text-warning', high: 'text-success' } as const
+
+export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness }: Props) {
   const progress = chapterProgressPct(subject.completedChapters, subject.targetChapters)
   const urgency = examUrgency(subject.examDate, now)
   const pace = computeDailyPace(subject, now)
@@ -103,6 +109,19 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter }: Props) 
           </span>
         )}
       </p>
+      {readiness && (
+        <Link
+          to="/analytics"
+          className="pressable mt-3 flex items-center gap-1.5 rounded-md border-t border-border pt-3 text-sm hover:text-foreground"
+          title={readiness.advice}
+        >
+          <Gauge className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span>
+            Sẵn sàng đi thi <strong className={cn('tabular-nums', readinessTone[readiness.level])}>{readiness.score}/100</strong>
+          </span>
+          <span className="ml-auto truncate text-xs text-muted-foreground">{readiness.advice}</span>
+        </Link>
+      )}
     </article>
   )
 }

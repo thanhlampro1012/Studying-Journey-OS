@@ -36,6 +36,14 @@ const SEED_VERSION_KEY = 'seedVersion'
 const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, seed: DemoSeed) => Promise<unknown> }> = [
   { key: 'seedAddition:cards-v1', apply: (db, seed) => db.cards.bulkPut(seed.cards) },
   { key: 'seedAddition:examBanks-v1', apply: (db, seed) => db.examBanks.bulkPut(seed.examBanks) },
+  // Lịch sử học mẫu (id cố định demo_*): chỉ thêm, không đụng phiên/lượt thi thật của người dùng
+  {
+    key: 'seedAddition:history-v1',
+    apply: async (db, seed) => {
+      await db.focusSessions.bulkPut(seed.focusSessions)
+      await db.examAttempts.bulkPut(seed.examAttempts)
+    },
+  },
   // Chỉ thêm bài demo còn thiếu — bài người dùng đã sửa (algo_01, algo_02) giữ nguyên
   {
     key: 'seedAddition:algo-v1',
@@ -133,6 +141,8 @@ export class LocalGuestRepository implements IRepository {
         await db.algoProblems.bulkPut(seed.algoProblems)
         await db.cards.bulkPut(seed.cards)
         await db.examBanks.bulkPut(seed.examBanks)
+        await db.focusSessions.bulkPut(seed.focusSessions)
+        await db.examAttempts.bulkPut(seed.examAttempts)
         await db.meta.put({ key: SEED_VERSION_KEY, value: seed.version })
         // Seed mới tinh đã gồm mọi phần bổ sung
         await db.meta.bulkPut(SEED_ADDITIONS.map((a) => ({ key: a.key, value: seed.version })))
@@ -198,7 +208,14 @@ export class LocalGuestRepository implements IRepository {
       return session
     },
 
-    listRecent: async (limit: number): Promise<FocusSession[]> =>
-      this.db.focusSessions.orderBy('startedAt').reverse().limit(limit).toArray(),
+    listRecent: async (limit: number): Promise<FocusSession[]> => {
+      await this.ensureSeeded()
+      return this.db.focusSessions.orderBy('startedAt').reverse().limit(limit).toArray()
+    },
+
+    listSince: async (sinceIso: string): Promise<FocusSession[]> => {
+      await this.ensureSeeded()
+      return this.db.focusSessions.where('startedAt').aboveOrEqual(sinceIso).sortBy('startedAt')
+    },
   }
 }

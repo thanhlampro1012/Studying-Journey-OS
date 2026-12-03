@@ -73,7 +73,9 @@ describe('Guest exams', () => {
     await repo.exams.saveAttempt({ ...base, completedAt: '2027-01-01T09:00:00.000Z' })
     await repo.exams.saveAttempt({ ...base, completedAt: '2027-01-03T09:00:00.000Z' })
     await repo.exams.saveAttempt({ ...base, bankId: 'other', completedAt: '2027-01-02T09:00:00.000Z' })
-    expect((await repo.exams.listAttempts({ bankId: bank.id })).map((a) => a.completedAt)).toEqual(['2027-01-03T09:00:00.000Z', '2027-01-01T09:00:00.000Z'])
+    // Bỏ qua 2 lượt thi mẫu của Demo (id demo_*), chỉ xét lượt do test tạo
+    const mine = (await repo.exams.listAttempts({ bankId: bank.id })).filter((a) => !a.id.startsWith('demo_'))
+    expect(mine.map((a) => a.completedAt)).toEqual(['2027-01-03T09:00:00.000Z', '2027-01-01T09:00:00.000Z'])
     expect(await repo.exams.listAttempts({ limit: 1 })).toHaveLength(1)
   })
 

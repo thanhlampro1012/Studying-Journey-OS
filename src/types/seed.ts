@@ -5,7 +5,7 @@
  */
 import { z } from 'zod'
 import { ReviewCardSchema, SM2_DEFAULT_EASE, type ReviewCard } from './cards'
-import type { ExamBank } from './exam'
+import type { ExamAttempt, ExamBank } from './exam'
 import {
   AlgoProblemSchema,
   MistakeSchema,
@@ -13,6 +13,7 @@ import {
   ProfileSchema,
   SubjectSchema,
   type AlgoProblem,
+  type FocusSession,
   type Mistake,
   type Note,
   type Profile,
@@ -89,6 +90,9 @@ export interface DemoSeed {
   cards: ReviewCard[]
   /** Đề demo — sinh từ contracts/sample_deck_networks.json lúc nạp seed (xem repositories/index.ts). */
   examBanks: ExamBank[]
+  /** Lịch sử học mẫu (heatmap, Readiness) — sinh tương đối theo ngày mở Demo, xem guest/demoHistory.ts. */
+  focusSessions: FocusSession[]
+  examAttempts: ExamAttempt[]
 }
 
 /** Validate dữ liệu seed thô (unknown) -> DemoSeed. Ném ZodError nếu sai hợp đồng. */
@@ -104,5 +108,7 @@ export function parseDemoSeed(raw: unknown): DemoSeed {
     algoProblems: seed.algoProblems,
     cards: seed.cards,
     examBanks: [],
+    focusSessions: [],
+    examAttempts: [],
   }
 }

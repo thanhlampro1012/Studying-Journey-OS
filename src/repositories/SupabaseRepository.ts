@@ -144,5 +144,16 @@ export class SupabaseRepository implements IRepository {
       )
       return z.array(FocusSessionRowSchema).parse(rows)
     },
+
+    listSince: async (sinceIso: string): Promise<FocusSession[]> => {
+      const rows: unknown = unwrap(
+        await this.client
+          .from('focus_sessions')
+          .select(FOCUS_SESSION_COLUMNS)
+          .gte('started_at', sinceIso)
+          .order('started_at', { ascending: true }),
+      )
+      return z.array(FocusSessionRowSchema).parse(rows)
+    },
   }
 }

@@ -57,6 +57,8 @@ export default function ReaderPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {/* Trang toàn màn hình không có tiêu đề hiển thị; h1 ẩn giữ cấu trúc tiêu đề cho trình đọc màn hình */}
+      <h1 className="sr-only">Split Reader</h1>
       <DocumentBar current={current} onSelect={select} />
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-1">
         <section className="min-h-0 border-b border-border lg:border-b-0 lg:border-r" aria-label="Tài liệu PDF">

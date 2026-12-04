@@ -41,7 +41,7 @@ test('mọi trang trong thanh bên đều mở được, không lỗi console, k
     await expect(page.getByRole('heading', { level: 1, name: p.heading })).toBeVisible()
   }
 
-  // Split Reader (không có h1): khung chọn tài liệu + vùng PDF hiện (demo không kèm file PDF)
+  // Split Reader (h1 chỉ dành cho trình đọc màn hình): khung chọn tài liệu + vùng PDF hiện (demo không kèm file PDF)
   await nav.getByRole('link', { name: 'Split Reader' }).click()
   await expect(page).toHaveURL(/\/reader/)
   await expect(page.getByRole('combobox', { name: 'Chọn tài liệu' })).toBeVisible()
@@ -77,6 +77,33 @@ test('Ctrl+K điều hướng được và Giao diện Sáng/Tối được ghi 
   await expect(page.locator('html')).not.toHaveClass(/dark/)
   await page.reload()
   await expect(page.locator('html')).not.toHaveClass(/dark/)
+
+  expect(errors).toEqual([])
+})
+
+test('điện thoại (375px): menu trượt chuyển trang được, tự đóng; Esc cũng đóng menu', async ({ page }) => {
+  const errors = collectErrors(page)
+  await page.setViewportSize({ width: 375, height: 800 })
+  await enterDemo(page)
+
+  const openMenu = page.getByRole('button', { name: 'Mở menu' })
+  await openMenu.click()
+  await expect(openMenu).toHaveAttribute('aria-expanded', 'true')
+  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Thống kê' }).click()
+  await expect(page).toHaveURL(/\/analytics$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Thống kê' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Đóng menu' })).toBeHidden()
+
+  await openMenu.click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Đóng menu' })).toBeHidden()
+  await expect(openMenu).toBeFocused() // focus quay về nút Menu
+
+  // Skip link: tải lại trang, phím Tab đầu tiên dừng ở "Bỏ qua tới nội dung chính"
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Thống kê' })).toBeVisible()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('link', { name: 'Bỏ qua tới nội dung chính' })).toBeFocused()
 
   expect(errors).toEqual([])
 })

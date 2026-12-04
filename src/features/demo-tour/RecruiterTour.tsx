@@ -31,7 +31,8 @@ export function RecruiterTour() {
   const tour = useTourStore((s) => s.tour)
   const start = useTourStore((s) => s.start)
   const dismiss = useTourStore((s) => s.dismiss)
-  const [minimized, setMinimized] = useState(false)
+  // Điện thoại: thẻ tour mở ra sẽ che gần hết màn hình -> bắt đầu ở dạng nút thu gọn, bấm mới mở
+  const [minimized, setMinimized] = useState(() => window.matchMedia('(max-width: 639px)').matches)
   const navigate = useNavigate()
 
   const visible = tour.status !== 'dismissed'

@@ -9,7 +9,7 @@ export const WRAPUP_SIZE = { width: 1200, height: 675 } as const
 export type WrapupTheme = 'dark' | 'light'
 
 const PALETTES = {
-  dark: { bg: '#22272e', card: '#2d333b', border: '#444c56', fg: '#adbac7', strong: '#cdd9e5', muted: '#768390', accent: '#539bf5', accentSoft: '#96d0ff', success: '#57ab5a', danger: '#e5534b' },
+  dark: { bg: '#22272e', card: '#2d333b', border: '#444c56', fg: '#adbac7', strong: '#cdd9e5', muted: '#9ea9b4', accent: '#549cf5', accentSoft: '#96d0ff', success: '#57ab5a', danger: '#e5534b' },
   light: { bg: '#ffffff', card: '#f6f8fa', border: '#d1d9e0', fg: '#1f2328', strong: '#1f2328', muted: '#59636e', accent: '#0969da', accentSoft: '#54aeff', success: '#1a7f37', danger: '#cf222e' },
 } as const
 type Palette = (typeof PALETTES)[WrapupTheme]

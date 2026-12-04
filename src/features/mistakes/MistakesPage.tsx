@@ -47,9 +47,14 @@ export default function MistakesPage() {
         <h1 className="flex items-center gap-2 text-xl font-semibold">
           <TriangleAlert className="size-5 text-primary" aria-hidden /> Kho lỗi sai
         </h1>
-        <span className="text-sm text-muted-foreground">
-          {summary.open} chưa khắc phục · {summary.mastered} đã khắc phục
-        </span>
+        {/* chỉ hiện khi đã có dữ liệu — tránh nháy "0 chưa khắc phục" lúc đang tải */}
+        {mistakes.data ? (
+          <span className="text-sm text-muted-foreground">
+            {summary.open} chưa khắc phục · {summary.mastered} đã khắc phục
+          </span>
+        ) : (
+          <span className="h-4 w-40 animate-pulse rounded bg-secondary/60" aria-hidden />
+        )}
         <button type="button" onClick={() => setEditing('new')} className="ml-auto flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">
           <Plus className="size-4" aria-hidden /> Ghi nhận lỗi
         </button>

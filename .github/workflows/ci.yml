@@ -1,5 +1,5 @@
 # CI: mỗi lần push / mở Pull Request, GitHub tự kiểm tra code không lỗi.
-# Job verify: lint -> typecheck -> unit test -> build. Job e2e: Playwright 3 luồng chính. Bước nào hỏng thì báo đỏ trên GitHub.
+# Job verify: lint -> typecheck -> unit test -> build. Job e2e: Playwright 15 luồng (mọi trang, ôn thẻ, ghi chú, sao lưu, Error Boundary...). Bước nào hỏng thì báo đỏ trên GitHub.
 name: CI
 
 on:

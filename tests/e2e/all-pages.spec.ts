@@ -1,0 +1,74 @@
+/**
+ * Kiểm tra hồi quy: đi qua MỌI trang bằng thanh bên -> trang nào cũng mở được, không có lỗi JS.
+ * Bắt được các lỗi kiểu "lazy chunk hỏng sau build", "trang crash khi dữ liệu mẫu đổi".
+ */
+import { expect, test, type Page } from '@playwright/test'
+import { enterDemo } from './helpers'
+
+function collectErrors(page: Page) {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  return errors
+}
+
+const PAGES: { link: string; url: RegExp; heading: string | RegExp }[] = [
+  { link: 'Focus Studio', url: /\/focus$/, heading: 'Focus Studio' },
+  { link: 'Ôn thẻ', url: /\/review$/, heading: 'Ôn thẻ' },
+  { link: 'Thi thử', url: /\/exam$/, heading: 'Thi thử' },
+  { link: 'Kho lỗi sai', url: /\/mistakes$/, heading: 'Kho lỗi sai' },
+  { link: 'Thuật toán', url: /\/algo$/, heading: 'Thuật toán' },
+  { link: 'Đồ thị tri thức', url: /\/graph$/, heading: 'Đồ thị tri thức' },
+  { link: 'Thống kê', url: /\/analytics$/, heading: 'Thống kê' },
+  { link: 'Môn học', url: /\/$/, heading: 'Môn học học kỳ này' },
+]
+
+test('mọi trang trong thanh bên đều mở được, không lỗi console', async ({ page }) => {
+  const errors = collectErrors(page)
+  await enterDemo(page)
+  const nav = page.getByRole('navigation')
+
+  for (const p of PAGES) {
+    await nav.getByRole('link', { name: p.link, exact: false }).first().click()
+    await expect(page).toHaveURL(p.url)
+    await expect(page.getByRole('heading', { level: 1, name: p.heading })).toBeVisible()
+  }
+
+  // Split Reader (không có h1): khung chọn tài liệu + vùng PDF hiện (demo không kèm file PDF)
+  await nav.getByRole('link', { name: 'Split Reader' }).click()
+  await expect(page).toHaveURL(/\/reader/)
+  await expect(page.getByRole('combobox', { name: 'Chọn tài liệu' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tài liệu PDF' })).toBeVisible()
+
+  // Báo cáo học kỳ (không có trong thanh bên)
+  await page.goto('/report')
+  await expect(page.getByRole('heading', { level: 1, name: /Báo cáo tổng kết/ })).toBeVisible()
+
+  // Trang không tồn tại -> thông báo + link về
+  await page.goto('/khong-co-trang-nay')
+  await expect(page.getByText('Trang này chưa tồn tại.')).toBeVisible()
+
+  expect(errors).toEqual([])
+})
+
+test('Ctrl+K điều hướng được và Giao diện Sáng/Tối được ghi nhớ sau khi tải lại', async ({ page }) => {
+  const errors = collectErrors(page)
+  await enterDemo(page)
+
+  await page.keyboard.press('Control+k')
+  await page.getByRole('combobox').fill('thong ke')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/analytics/)
+
+  const theme = page.getByRole('radiogroup', { name: 'Giao diện' })
+  await theme.getByRole('radio', { name: 'Tối' }).click()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await page.reload()
+  await expect(page.locator('html')).toHaveClass(/dark/)
+  await theme.getByRole('radio', { name: 'Sáng' }).click()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+  await page.reload()
+  await expect(page.locator('html')).not.toHaveClass(/dark/)
+
+  expect(errors).toEqual([])
+})

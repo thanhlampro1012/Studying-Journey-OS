@@ -45,7 +45,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     id: 'reader',
     title: 'Split Reader',
     task: 'Mở Split Reader: tài liệu bên trái, ghi chú Markdown/LaTeX và liên kết [[wiki]] bên phải.',
-    tech: 'PDF đọc trong Web Worker, lưu ngay trong IndexedDB nên dùng được khi offline.',
+    tech: 'PDF đọc trong Web Worker, lưu ngay trong IndexedDB nên dùng được khi offline. Thử thêm Alt + D: bảng nháp Canvas để vẽ đồ thị, cây.',
     actionLabel: 'Mở ghi chú OSPF',
   },
   {

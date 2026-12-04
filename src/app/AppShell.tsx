@@ -21,6 +21,8 @@ import { CommandPalette } from '@/features/command-palette/CommandPalette'
 import { usePaletteStore } from '@/features/command-palette/paletteStore'
 import { ModeBanner } from '@/features/demo-tour/ModeBanner'
 import { RecruiterTour } from '@/features/demo-tour/RecruiterTour'
+import { ScratchpadDrawer } from '@/features/scratchpad/ScratchpadDrawer'
+import { useScratchpadStore } from '@/features/scratchpad/scratchpadStore'
 import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
@@ -56,6 +58,7 @@ export function AppShell() {
   const { pathname } = useLocation()
   const isGuest = useRepository().mode === 'guest'
   const togglePalette = usePaletteStore((s) => s.toggle)
+  const toggleScratchpad = useScratchpadStore((s) => s.toggle)
   return (
     // print:* -> khi in (Báo cáo học kỳ) chỉ còn nội dung trang, không còn khung app
     <div className="flex h-dvh flex-col bg-background text-foreground print:block print:h-auto">
@@ -87,6 +90,13 @@ export function AppShell() {
             >
               <kbd className="rounded border border-border bg-background px-1 font-mono">Ctrl K</kbd> mở bảng lệnh
             </button>
+            <button
+              type="button"
+              onClick={toggleScratchpad}
+              className="w-full rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+            >
+              <kbd className="rounded border border-border bg-background px-1 font-mono">Alt D</kbd> bảng nháp
+            </button>
             <ThemeToggle />
           </div>
         </nav>
@@ -102,6 +112,7 @@ export function AppShell() {
       </div>
       <MicroLogDialog />
       <CommandPalette />
+      <ScratchpadDrawer />
       {isGuest && !zenMode && <RecruiterTour />}
     </div>
   )

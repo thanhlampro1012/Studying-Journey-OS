@@ -90,6 +90,7 @@
   --animate-toast-in: toast-in 280ms var(--ease-spring) both;
   --animate-pop: pop 280ms var(--ease-spring);
   --animate-reveal: reveal 260ms var(--ease-out-soft) both;
+  --animate-drawer-in: drawer-in 240ms var(--ease-out-soft) backwards;
 
   @keyframes fade-in {
     from { opacity: 0; }
@@ -105,6 +106,9 @@
   }
   @keyframes pop {
     40% { transform: scale(1.18); }
+  }
+  @keyframes drawer-in {
+    from { transform: translateX(24px); opacity: 0; }
   }
   @keyframes reveal {
     from { opacity: 0; transform: perspective(600px) rotateX(-12deg) translateY(-4px); }
@@ -370,4 +374,10 @@
   .report-block {
     break-inside: avoid;
   }
+}
+
+/* Bảng nháp: lưới chấm mờ giúp vẽ thẳng hàng (chỉ là nền CSS, không nằm trong ảnh xuất ra). */
+.scratch-grid {
+  background-image: radial-gradient(circle, color-mix(in oklch, var(--muted-foreground) 28%, transparent) 1px, transparent 1.2px);
+  background-size: 20px 20px;
 }

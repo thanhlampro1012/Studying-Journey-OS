@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!client) throw new Error('Cloud Mode chưa được cấu hình')
         const { error } = await client.auth.signInWithOAuth({
           provider: 'google',
-          options: { redirectTo: window.location.origin },
+          options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },
         })
         if (error) throw error
       },

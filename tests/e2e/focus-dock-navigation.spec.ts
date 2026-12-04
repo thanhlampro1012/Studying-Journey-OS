@@ -23,7 +23,7 @@ test('chuyển trang không làm ngắt đồng hồ Pomodoro và âm thanh', as
     ['Split Reader', /\/reader/],
     ['Thi thử', /\/exam/],
     ['Thống kê', /\/analytics/],
-    ['Môn học', /\/$/],
+    ['Môn học', /(\/|Studying-Journey-OS)$/],
   ] as const) {
     await page.getByRole('link', { name: link, exact: true }).click()
     await expect(page).toHaveURL(url)

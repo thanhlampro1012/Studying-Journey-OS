@@ -98,7 +98,7 @@ export default function ReportPage() {
         <header className="flex items-start justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="flex items-center gap-2 text-sm font-semibold">
-              <img src="/favicon.svg" alt="" className="size-5" /> StudyOS
+              <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-5" /> StudyOS
             </p>
             <h1 className="mt-2 text-2xl font-semibold tracking-tight">Báo cáo tổng kết · {range.label}</h1>
             <p className="mt-1 text-sm text-muted-foreground">

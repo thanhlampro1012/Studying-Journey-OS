@@ -152,7 +152,16 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 ---
 
-## 6. Đưa app lên mạng (Vercel) (20 phút)
+## 6. Bản online trên GitHub Pages (đã tự động)
+
+Đã làm xong: mỗi lần push vào `main` và CI xanh, GitHub tự đăng bản mới tại **https://thanhlampro1012.github.io/Studying-Journey-OS/** (bạn không cần làm gì).
+
+- **Cài thành app + ghim Taskbar** (làm 1 lần): mở link trên bằng Edge → biểu tượng *Cài đặt ứng dụng* → sau đó chuột phải biểu tượng trên Taskbar → *Ghim vào thanh tác vụ*. Không cần terminal.
+- Dữ liệu Demo nằm trong trình duyệt, gắn với địa chỉ này. Dùng nút **Sao lưu** trước khi xóa dữ liệu duyệt web hoặc đổi máy.
+- Xem trạng thái đăng bản ở tab **Actions** của repo (job *deploy*).
+- Khi bật Cloud Mode: thêm `https://thanhlampro1012.github.io/Studying-Journey-OS` vào *Authorized JavaScript origins* (Google) và `https://thanhlampro1012.github.io/Studying-Journey-OS/` vào *Redirect URLs* (Supabase). Biến `VITE_*` đặt ở **Settings → Secrets and variables → Actions** rồi sửa bước build trong workflow.
+
+## 6b. (Tùy chọn) Đưa app lên mạng bằng Vercel (20 phút)
 
 **Tại sao:** nhà tuyển dụng chỉ cần bấm link, không phải `npm install`. Dự án đã có sẵn `vercel.json`: mọi đường dẫn (ví dụ `/review`) đều trả về app thay vì báo 404, và `sw.js` không bị cache để người dùng luôn nhận bản mới.
 

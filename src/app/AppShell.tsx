@@ -74,7 +74,7 @@ export function AppShell() {
           className={cn('hidden w-56 shrink-0 flex-col border-r border-border bg-card/40 p-3 print:hidden', !zenMode && 'md:flex')}
         >
           <p className="mb-4 flex items-center gap-2 px-2 text-[15px] font-semibold tracking-tight">
-            <img src="/favicon.svg" alt="" className="size-6" /> StudyOS
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-6" /> StudyOS
           </p>
           <ul className="flex-1 space-y-0.5">
             {NAV_ITEMS.map((item) => (

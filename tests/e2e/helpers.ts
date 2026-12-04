@@ -8,7 +8,7 @@ export async function enterDemo(page: Page, { tour = false }: { tour?: boolean }
       localStorage.setItem('studyos:recruiter-tour', JSON.stringify({ status: 'dismissed', done: [], startedAt: null, finishedAt: null })),
     )
   }
-  await page.goto('/')
+  await page.goto('./')
   await page.getByRole('button', { name: /Trải nghiệm Demo/ }).click()
   await expect(page.getByRole('heading', { name: 'Môn học học kỳ này' })).toBeVisible()
 }

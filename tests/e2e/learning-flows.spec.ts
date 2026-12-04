@@ -70,7 +70,7 @@ test('Kho lỗi sai: đánh dấu "Đã khắc phục" cập nhật bộ đếm 
 
 test('Split Reader: sửa ghi chú Markdown có [[wiki]], tự lưu, tải lại vẫn còn và render thành liên kết', async ({ page }) => {
   await enterDemo(page)
-  await page.goto('/reader?note=note_ospf')
+  await page.goto('reader?note=note_ospf')
   await page.getByRole('tab', { name: 'Viết' }).click() // ghi chú có sẵn mở ở chế độ Xem
   const editor = page.getByRole('textbox', { name: 'Nội dung ghi chú (Markdown)' })
   await expect(editor).toHaveValue(/OSPF/)

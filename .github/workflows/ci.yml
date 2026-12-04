@@ -1,4 +1,5 @@
 # CI: mỗi lần push / mở Pull Request, GitHub tự kiểm tra code không lỗi.
+# Job deploy: sau khi verify + e2e đều xanh, tự đăng bản build lên GitHub Pages (chỉ khi push vào main).
 # Job verify: lint -> typecheck -> unit test -> build. Job e2e: Playwright 15 luồng (mọi trang, ôn thẻ, ghi chú, sao lưu, Error Boundary...). Bước nào hỏng thì báo đỏ trên GitHub.
 name: CI
 
@@ -14,6 +15,10 @@ concurrency:
 
 permissions:
   contents: read
+
+# Đường dẫn app trên GitHub Pages: https://thanhlampro1012.github.io/Studying-Journey-OS/
+env:
+  VITE_BASE: /Studying-Journey-OS/
 
 jobs:
   verify:
@@ -63,7 +68,7 @@ jobs:
       - name: Build production
         run: npx vite build
 
-      - name: E2E (guest-tour, exam-submission, focus-dock-navigation)
+      - name: E2E (chạy ở đúng đường dẫn con như trên GitHub Pages)
         run: npx playwright test
 
       - name: Lưu báo cáo + trace khi hỏng
@@ -75,3 +80,45 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
+
+  # Đăng lên GitHub Pages. Cần bật 1 lần: Settings -> Pages -> Source = "GitHub Actions".
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [verify, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build production (đường dẫn con)
+        run: npx vite build
+
+      # GitHub Pages không có "mọi đường dẫn trả về index.html": mở thẳng /review sẽ ra 404.html,
+      # nên cho 404.html chính là index.html để router của app tự xử lý.
+      - name: SPA fallback
+        run: cp dist/index.html dist/404.html
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

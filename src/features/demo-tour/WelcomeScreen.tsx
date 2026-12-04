@@ -23,7 +23,7 @@ export function WelcomeScreen() {
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-6 text-foreground">
       <div className="w-full max-w-md text-center">
-        <img src="/favicon.svg" alt="" className="mx-auto size-16" />
+        <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mx-auto size-16" />
         <h1 className="mt-5 text-3xl font-semibold tracking-tight">StudyOS</h1>
         <p className="mt-2 text-muted-foreground">
           Hệ điều hành học tập cá nhân: môn học, thi thử, kho lỗi sai, thuật toán & Focus Dock.

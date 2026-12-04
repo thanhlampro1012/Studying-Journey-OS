@@ -32,7 +32,7 @@ export function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
           {/* Ngoài ModeGate: đồng hồ chạy tiếp cả khi đổi chế độ hay ở màn hình chào */}
           <FocusTicker />
           <ModeGate />

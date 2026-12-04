@@ -20,7 +20,8 @@ const PAGES: { link: string; url: RegExp; heading: string | RegExp }[] = [
   { link: 'Thuật toán', url: /\/algo$/, heading: 'Thuật toán' },
   { link: 'Đồ thị tri thức', url: /\/graph$/, heading: 'Đồ thị tri thức' },
   { link: 'Thống kê', url: /\/analytics$/, heading: 'Thống kê' },
-  { link: 'Môn học', url: /\/$/, heading: 'Môn học học kỳ này' },
+  // trang chủ: có thể không có "/" cuối khi app nằm ở đường dẫn con
+  { link: 'Môn học', url: /(\/|Studying-Journey-OS)$/, heading: 'Môn học học kỳ này' },
 ]
 
 test('mọi trang trong thanh bên đều mở được, không lỗi console, không gọi ra ngoài', async ({ page }) => {
@@ -47,11 +48,11 @@ test('mọi trang trong thanh bên đều mở được, không lỗi console, k
   await expect(page.getByRole('region', { name: 'Tài liệu PDF' })).toBeVisible()
 
   // Báo cáo học kỳ (không có trong thanh bên)
-  await page.goto('/report')
+  await page.goto('report')
   await expect(page.getByRole('heading', { level: 1, name: /Báo cáo tổng kết/ })).toBeVisible()
 
   // Trang không tồn tại -> thông báo + link về
-  await page.goto('/khong-co-trang-nay')
+  await page.goto('khong-co-trang-nay')
   await expect(page.getByText('Trang này chưa tồn tại.')).toBeVisible()
 
   expect(errors).toEqual([])

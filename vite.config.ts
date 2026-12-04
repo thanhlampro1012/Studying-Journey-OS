@@ -15,7 +15,15 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 /** Phiên bản app (từ package.json) — gắn vào báo cáo lỗi để biết lỗi thuộc bản nào. */
 export const define = { __APP_VERSION__: JSON.stringify(pkg.version) }
 
+/**
+ * Đường dẫn gốc của app. Mặc định '/' (chạy local). GitHub Pages phục vụ app ở /Studying-Journey-OS/ nên workflow deploy
+ * đặt VITE_BASE=/Studying-Journey-OS/. Manifest PWA, Service Worker và router đều đi theo giá trị này.
+ */
+const rawBase = process.env.VITE_BASE ?? '/'
+export const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`
+
 export default defineConfig({
+  base,
   resolve: { alias },
   define,
   plugins: [
@@ -25,13 +33,13 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
-        id: '/',
+        id: base,
         name: 'StudyOS — Personal Learning OS',
         short_name: 'StudyOS',
         description: 'Không gian học tập cá nhân: môn học, thi thử, lỗi sai, thuật toán và Focus Dock.',
         lang: 'vi',
-        start_url: '/',
-        scope: '/',
+        start_url: base,
+        scope: base,
         // standalone = cửa sổ riêng, không thanh địa chỉ -> ghim được lên Taskbar Windows
         display: 'standalone',
         theme_color: '#22272e',
@@ -46,7 +54,7 @@ export default defineConfig({
       workbox: {
         // App Shell cache: mở app không cần mạng sau lần đầu
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        navigateFallback: '/index.html',
+        navigateFallback: `${base}index.html`,
       },
     }),
   ],

@@ -22,7 +22,7 @@
 
 **Xem thử trong vài giây, không cần tài khoản:**
 
-1. `npm install && npm run app`
+1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** (hoặc chạy local: `npm install && npm run app`).
 2. Bấm **"Trải nghiệm Demo"**.
 3. Làm theo thẻ **Tour 30 giây** ở góc phải dưới: nó dẫn qua 4 điểm nhấn kỹ thuật và tự nhận biết khi bạn làm xong từng bước.
 

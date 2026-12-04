@@ -7,7 +7,7 @@ import { enterDemo } from './helpers'
 
 test('Thống kê: radar điểm yếu + ảnh tổng kết tuần mở bằng ?wrapup=1', async ({ page }) => {
   await enterDemo(page)
-  await page.goto('/analytics?wrapup=1')
+  await page.goto('analytics?wrapup=1')
   await expect(page.getByRole('img', { name: 'Bản đồ điểm yếu theo môn học' })).toBeVisible()
   const wrapup = page.getByRole('dialog')
   await expect(wrapup.getByRole('img', { name: /Tổng kết tuần/ })).toBeVisible()
@@ -17,7 +17,7 @@ test('Thống kê: radar điểm yếu + ảnh tổng kết tuần mở bằng ?
 
 test('Báo cáo học kỳ: đổi khoảng thời gian, có nút Xuất PDF', async ({ page }) => {
   await enterDemo(page)
-  await page.goto('/report')
+  await page.goto('report')
   await expect(page.getByRole('heading', { level: 1, name: /Báo cáo tổng kết/ })).toBeVisible()
   await page.getByRole('radiogroup', { name: 'Khoảng thời gian' }).getByRole('radio', { name: 'Toàn bộ' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo tổng kết · Toàn bộ dữ liệu' })).toBeVisible()

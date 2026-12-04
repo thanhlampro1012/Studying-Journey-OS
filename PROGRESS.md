@@ -129,7 +129,6 @@
 | Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
 | Ghi dữ liệu khi mất mạng ở Cloud Mode rồi tự đồng bộ; tìm kiếm FTS trên PostgreSQL | Chặng 4 |
 | Theo dõi lỗi bằng Sentry — code xong, tắt mặc định | Khi bạn tạo tài khoản Sentry (xem `docs/VIEC_CAN_LAM.md` bước 7) |
-| Bản online (Vercel/Netlify) — đã có sẵn `vercel.json` + `_redirects`, chỉ cần bạn bấm Import | Bất cứ lúc nào (Demo không cần Supabase) — `docs/VIEC_CAN_LAM.md` bước 6 |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 
 ---

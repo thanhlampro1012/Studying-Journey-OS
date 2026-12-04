@@ -4,8 +4,9 @@
  * vẫn chạy tiếp.
  */
 import { Link } from 'react-router'
-import { Check, Headphones, Maximize2, Minimize2, Pause, Play, SlidersHorizontal, X } from 'lucide-react'
+import { Check, Headphones, Maximize2, Minimize2, MonitorSmartphone, Pause, Play, SlidersHorizontal, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
+import { getDeviceId } from '@/lib/deviceId'
 import { useFocusStore } from './focusStore'
 import { presetIcon } from './presets'
 import { useClock } from './useClock'
@@ -29,6 +30,8 @@ export function FocusDock() {
         : timer.status === 'paused'
           ? 'Tạm dừng'
           : (s.activePresetName ?? 'Đang tập trung')
+  // Realtime Pomodoro: phiên do thiết bị khác bấm Start (máy đó sẽ ghi nhật ký)
+  const fromOtherDevice = timer.status !== 'idle' && s.owner !== null && s.owner !== getDeviceId()
 
   return (
     <footer className="relative shrink-0 border-t border-border bg-card" aria-label="Focus Dock">
@@ -58,7 +61,12 @@ export function FocusDock() {
 
         <div className="mx-auto flex items-center gap-3">
           <div className="text-right">
-            <p className="text-[11px] leading-none text-muted-foreground">{label}</p>
+            <p className="flex items-center justify-end gap-1 text-[11px] leading-none text-muted-foreground">
+              {fromOtherDevice && (
+                <MonitorSmartphone className="size-3 text-primary" aria-label="Đồng bộ từ thiết bị khác" role="img" />
+              )}
+              {label}
+            </p>
             <p className="font-mono text-xl font-semibold tabular-nums" aria-live="off">
               {text}
             </p>

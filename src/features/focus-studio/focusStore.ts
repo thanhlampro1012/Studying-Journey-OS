@@ -2,10 +2,15 @@
  * Focus Dock state (Zustand) — module-level, sống ngoài cây React nên không bao giờ bị
  * reset khi chuyển trang hay đổi chế độ Guest/Cloud. Logic thời gian nằm ở `lib/timer.ts`
  * (hàm thuần); store chỉ điều phối: gọi hàm thuần + phát hiệu ứng phụ (âm thanh).
+ *
+ * Realtime Pomodoro (Cloud Mode): thao tác của người dùng được phát qua `broadcaster` (do
+ * `realtime/focusRealtime.ts` gắn vào); trạng thái từ thiết bị khác vào qua `applyRemote`.
+ * Guest Mode không gắn broadcaster -> mọi thứ chạy như cũ.
  */
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import { audioEngine } from '@/lib/audioEngine'
+import { getDeviceId } from '@/lib/deviceId'
 import type { AudioMix, StudyPreset } from '@/types/domain'
 import {
   IDLE,
@@ -17,6 +22,7 @@ import {
   tickTimer,
   type TimerState,
 } from './lib/timer'
+import { localizeTimer, nextRev, shouldApply, type FocusSyncMessage } from './lib/focusSync'
 import { mergePersisted, type FinishedSession, type FocusConfig, type PersistedFocus } from './focusPersistence'
 import { SILENT_MIX } from './presets'
 
@@ -40,6 +46,8 @@ export interface FocusState extends PersistedFocus {
   setSubject: (subjectId: string | null) => void
   setZenMode: (on: boolean) => void
   clearPendingLog: () => void
+  /** Nhận trạng thái đồng hồ từ thiết bị khác (đã validate Zod ở tầng Realtime). */
+  applyRemote: (msg: FocusSyncMessage, receivedAt: number) => void
 }
 
 const DEFAULTS: PersistedFocus = {
@@ -52,20 +60,55 @@ const DEFAULTS: PersistedFocus = {
   subjectId: null,
   zenMode: false,
   pendingLog: null,
+  owner: null,
+  rev: 0,
 }
 
 /** Phiên focus ngắn hơn 1 phút không đáng ghi nhật ký (bấm nhầm, thử nút). */
 export const MIN_LOGGED_MINUTES = 1
 
+type Broadcaster = (msg: FocusSyncMessage) => void
+let broadcaster: Broadcaster | null = null
+
+/** Realtime gắn (hoặc gỡ, khi đăng xuất / về Guest) hàm phát trạng thái. */
+export function setFocusBroadcaster(fn: Broadcaster | null): void {
+  broadcaster = fn
+}
+
+/** Trạng thái hiện tại dạng tin nhắn, KHÔNG tăng rev (trả lời máy mới vào hỏi "đang chạy gì?"). */
+export function focusSnapshot(state: PersistedFocus, now: number): FocusSyncMessage {
+  return {
+    deviceId: getDeviceId(),
+    owner: state.owner,
+    rev: state.rev,
+    sentAt: now,
+    timer: state.timer,
+    config: state.config,
+    subjectId: state.subjectId,
+    presetName: state.activePresetName,
+  }
+}
+
+/** Phiên do máy này bấm Start (hoặc dữ liệu cũ chưa có owner) -> máy này ghi nhật ký. */
+const ownedHere = (owner: string | null) => owner === null || owner === getDeviceId()
+
 export const useFocusStore = create<FocusState>()(
   persist(
     (set, get) => {
+      /** Sau một thao tác của NGƯỜI DÙNG: tăng rev rồi báo các thiết bị khác. */
+      const publish = () => {
+        const now = Date.now()
+        set({ rev: nextRev(get().rev, now) })
+        broadcaster?.(focusSnapshot(get(), now))
+      }
+
       /** Chuyển sang trạng thái kết thúc + xử lý theo pha (focus -> Micro-Log, break -> về idle). */
       const settle = (finished: TimerState, now: number) => {
         if (finished.status !== 'finished') return
         audioEngine.chime()
         const s = get()
-        if (finished.phase === 'break') {
+        // Nghỉ xong, hoặc phiên của thiết bị khác: chỉ về idle. Máy bấm Start mới ghi nhật ký -> không ghi trùng.
+        if (finished.phase === 'break' || !ownedHere(s.owner)) {
           set({ timer: IDLE })
           return
         }
@@ -92,20 +135,36 @@ export const useFocusStore = create<FocusState>()(
 
         start: () => {
           const { config, audioOn, mix } = get()
-          set({ timer: startTimer({ mode: config.mode, minutes: config.focusMinutes }, Date.now()), pendingLog: null })
+          set({ timer: startTimer({ mode: config.mode, minutes: config.focusMinutes }, Date.now()), pendingLog: null, owner: getDeviceId() })
           if (audioOn) void audioEngine.play(mix)
+          publish()
         },
-        pause: () => set({ timer: pauseTimer(get().timer, Date.now()) }),
-        resume: () => set({ timer: resumeTimer(get().timer, Date.now()) }),
+        pause: () => {
+          set({ timer: pauseTimer(get().timer, Date.now()) })
+          publish()
+        },
+        resume: () => {
+          set({ timer: resumeTimer(get().timer, Date.now()) })
+          publish()
+        },
         finish: () => {
           const now = Date.now()
-          settle(finishTimer(get().timer, now), now)
+          const finished = finishTimer(get().timer, now)
+          // Báo trạng thái "xong" trước khi settle đổi timer (máy chủ phiên ở nơi khác sẽ mở Micro-Log)
+          set({ timer: finished })
+          publish()
+          settle(finished, now)
         },
-        cancel: () => set({ timer: IDLE, pendingLog: null }),
+        cancel: () => {
+          set({ timer: IDLE, pendingLog: null })
+          publish()
+        },
         startBreak: () => {
           const { breakMinutes } = get().config
-          set({ timer: startTimer({ mode: 'pomodoro', phase: 'break', minutes: breakMinutes }, Date.now()) })
+          set({ timer: startTimer({ mode: 'pomodoro', phase: 'break', minutes: breakMinutes }, Date.now()), owner: getDeviceId() })
+          publish()
         },
+        // Hết giờ tự nhiên: mỗi máy tự tính từ endTimestamp, không cần phát
         tick: (now) => {
           const { timer } = get()
           const next = tickTimer(timer, now)
@@ -140,7 +199,26 @@ export const useFocusStore = create<FocusState>()(
         },
         setSubject: (subjectId) => set({ subjectId }),
         setZenMode: (zenMode) => set({ zenMode }),
-        clearPendingLog: () => set({ pendingLog: null, timer: IDLE }),
+        // Không phát: máy khác đã về idle; phát ở đây có thể hủy nhầm phiên mới vừa bắt đầu ở máy khác
+        // Chỉ dọn đồng hồ nếu vẫn là phiên vừa xong (trong lúc điền Micro-Log, máy khác có thể đã bắt đầu phiên mới)
+        clearPendingLog: () => set((s) => ({ pendingLog: null, timer: s.timer.status === 'finished' ? IDLE : s.timer })),
+
+        applyRemote: (msg, receivedAt) => {
+          const s = get()
+          if (!shouldApply({ rev: s.rev, deviceId: getDeviceId() }, msg)) return
+          const timer = localizeTimer(msg, receivedAt)
+          set({
+            rev: msg.rev,
+            owner: msg.owner,
+            config: msg.config,
+            subjectId: msg.subjectId,
+            activePresetName: msg.presetName,
+            activePresetId: msg.presetName === s.activePresetName ? s.activePresetId : null,
+          })
+          // Âm thanh KHÔNG đổi theo máy khác: trình duyệt cần thao tác người dùng, và mỗi máy một loa
+          if (timer.status === 'finished') settle(timer, receivedAt)
+          else set({ timer })
+        },
       }
     },
     {
@@ -157,6 +235,8 @@ export const useFocusStore = create<FocusState>()(
         subjectId: s.subjectId,
         zenMode: s.zenMode,
         pendingLog: s.pendingLog,
+        owner: s.owner,
+        rev: s.rev,
       }),
       merge: (persisted, current) => mergePersisted(persisted, current),
       onRehydrateStorage: () => (state) => audioEngine.setMasterVolume(state?.masterVolume ?? 0.8),

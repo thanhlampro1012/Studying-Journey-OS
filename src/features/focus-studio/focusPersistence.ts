@@ -56,6 +56,10 @@ export const PersistedFocusSchema = z.object({
   subjectId: z.string().nullable(),
   zenMode: z.boolean(),
   pendingLog: FinishedSessionSchema.nullable(),
+  /** Realtime Pomodoro: thiết bị đã bấm Start phiên hiện tại (null = dữ liệu từ bản cũ = máy này). */
+  owner: z.string().nullable().default(null),
+  /** Realtime Pomodoro: số thứ tự thay đổi gần nhất đã thấy (xem lib/focusSync.ts). */
+  rev: z.number().int().nonnegative().default(0),
 })
 export type PersistedFocus = z.infer<typeof PersistedFocusSchema>
 

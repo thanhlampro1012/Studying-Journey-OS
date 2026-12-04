@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { WelcomeScreen } from '@/features/demo-tour/WelcomeScreen'
 import { FocusStudioPage } from '@/features/focus-studio/FocusStudioPage'
 import { FocusTicker } from '@/features/focus-studio/FocusTicker'
+import { FocusRealtimeBridge } from '@/features/focus-studio/realtime/FocusRealtimeBridge'
 import { SubjectsPage } from '@/features/subjects/SubjectsPage'
 import { AppShell } from './AppShell'
 import { RepositoryProvider } from './RepositoryProvider'
@@ -55,6 +56,7 @@ function ModeGate() {
 
   return (
     <RepositoryProvider key={`${mode}:${userId ?? ''}`} mode={mode} userId={userId}>
+      {mode === 'cloud' && userId && <FocusRealtimeBridge userId={userId} />}
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<SubjectsPage />} />

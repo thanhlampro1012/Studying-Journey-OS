@@ -119,7 +119,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
    - Tạo biến `VITE_SUPABASE_URL` = `https://<mã-project>.supabase.co`.
    - Tạo biến `VITE_SUPABASE_ANON_KEY` = anon key vừa copy.
    - Đây là khóa **công khai** (RLS bảo vệ dữ liệu), nên dùng Variables là đúng. **Không** dùng `service_role`.
-   - Nhắn mình "đã tạo biến Supabase": mình sửa workflow để truyền 2 biến vào bước build (hiện workflow chưa đọc chúng). Sau khi push, chờ job *deploy* xanh.
+   - Workflow đã đọc sẵn 2 biến này ở bước build của job *deploy* (từ 04/12/2026). Đổi giá trị biến thì vào tab **Actions** → chọn lượt chạy mới nhất → **Re-run all jobs** để build lại.
    - Nếu chỉ dev trên máy: tạo `.env.local` với đúng 2 dòng `VITE_SUPABASE_URL=...` và `VITE_SUPABASE_ANON_KEY=...` (file đã nằm trong `.gitignore`).
 3. Mở lại **https://thanhlampro1012.github.io/Studying-Journey-OS/** → màn hình chào có nút **"Đăng nhập Google (Cloud Mode)"** bấm được → đăng nhập.
 4. Kiểm tra: thêm một môn học → vào Supabase → **Table Editor** → bảng `subjects` → thấy dòng mới.
@@ -164,7 +164,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 - **Cài thành app + ghim Taskbar** (làm 1 lần): mở link trên bằng Edge → biểu tượng *Cài đặt ứng dụng* → sau đó chuột phải biểu tượng trên Taskbar → *Ghim vào thanh tác vụ*. Không cần terminal.
 - Dữ liệu Demo nằm trong trình duyệt, gắn với địa chỉ này. Dùng nút **Sao lưu** trước khi xóa dữ liệu duyệt web hoặc đổi máy.
 - Xem trạng thái đăng bản ở tab **Actions** của repo (job *deploy*).
-- Khi bật Cloud Mode: thêm `https://thanhlampro1012.github.io/Studying-Journey-OS` vào *Authorized JavaScript origins* (Google) và `https://thanhlampro1012.github.io/Studying-Journey-OS/` vào *Redirect URLs* (Supabase). Biến `VITE_*` đặt ở **Settings → Secrets and variables → Actions** rồi sửa bước build trong workflow.
+- Khi bật Cloud Mode: thêm `https://thanhlampro1012.github.io/Studying-Journey-OS` vào *Authorized JavaScript origins* (Google) và `https://thanhlampro1012.github.io/Studying-Journey-OS/` vào *Redirect URLs* (Supabase). Biến `VITE_*` đặt ở **Settings → Secrets and variables → Actions → Variables** (đã nối sẵn vào bước build).
 
 ## 6b. (Tùy chọn, có thể bỏ qua) Thêm một bản thứ hai trên Vercel (20 phút)
 
@@ -200,7 +200,7 @@ Từ giờ mỗi lần push lên `main`, Vercel tự build lại. CI trên GitHu
 1. Vào <https://sentry.io> → đăng ký gói **Developer (Free)**.
 2. **Create Project** → platform **React** → đặt tên `studyos` → **Create**.
 3. Copy **DSN**, dạng `https://<khóa>@o<số>.ingest.<vùng>.sentry.io/<số>`.
-4. Thêm biến `VITE_SENTRY_DSN` = DSN vừa copy vào GitHub: **Settings** → **Secrets and variables** → **Actions** → **Variables**. Rồi nhắn mình để nối biến vào bước build của workflow.
+4. Thêm biến `VITE_SENTRY_DSN` = DSN vừa copy vào GitHub: **Settings** → **Secrets and variables** → **Actions** → **Variables**. Workflow đã đọc sẵn biến này; chạy lại job *deploy* (**Actions** → **Re-run all jobs**) là có hiệu lực.
 5. Thử: mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** (sau khi job *deploy* chạy lại) → mở DevTools (`F12`) → tab **Console** → gõ:
    ```js
    setTimeout(() => { throw new Error('Thử Sentry') })

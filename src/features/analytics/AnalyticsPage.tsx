@@ -10,6 +10,7 @@ import { DueForecast, Panel, Weakness, WeeklyWrapUp } from './InsightCards'
 import { ReadinessPanel } from './ReadinessPanel'
 import { StudyHeatmap } from './StudyHeatmap'
 import { buildHeatmap, chapterWeakness, dueForecast, minutesByDay, streaks, weeklyWrapUp } from './lib/studyStats'
+import { WeaknessRadar } from './WeaknessRadar'
 import { WrapupDialog } from './WrapupDialog'
 import type { WrapupInput } from './lib/wrapupCard'
 import { useAllAttempts, useAllCards, useAllMistakes, useAllProblems, useFocusHistory, useReadiness } from './useAnalytics'
@@ -99,6 +100,10 @@ export default function AnalyticsPage() {
           {forecast ? <DueForecast days={forecast} /> : <Skeleton className="h-32" />}
         </Panel>
       </div>
+
+      <Panel title="Bản đồ điểm yếu" hint="Lớp nào lõm vào ở môn nào = môn đó đang hụt ở mặt đó">
+        {readiness.data ? <WeaknessRadar items={readiness.data} /> : <Skeleton className="h-64" />}
+      </Panel>
 
       <Panel title="Điểm yếu cần xử lý">
         {mistakes.data ? <Weakness chapters={chapters} mistakes={mistakes.data} /> : <Skeleton className="h-24" />}

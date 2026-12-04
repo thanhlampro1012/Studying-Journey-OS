@@ -1,6 +1,6 @@
 # Nhật ký phát triển — Đợt "Giao diện mới + Chặng 5"
 
-> Ngày: **03/12/2026** (phần 1, `0.4.0`) và **04/12/2026** (phần 2, `0.5.0`) · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Ngày: **03/12/2026** (phần 1, `0.4.0`), **04/12/2026** (phần 2, `0.5.0`; phần 3, `0.6.0`) · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
 > Tài liệu này giải thích **từng bước** đã làm trong đợt này: làm **gì**, làm **thế nào**, và quan trọng nhất là **TẠI SAO** chọn cách đó.
 > Mỗi phần có mục **"Nếu phỏng vấn hỏi"** để bạn tập trả lời bằng lời của mình.
@@ -729,3 +729,166 @@ Mỗi test còn bắt **mọi lỗi JavaScript** (`pageerror`) và yêu cầu da
 | `8455213` | Ảnh Tổng kết tuần (PNG, Canvas 2D) |
 | `f4ecb95` | Playwright E2E 3 luồng + job `e2e` trên CI; tự chấm câu tự luận bỏ trống |
 | *(commit tài liệu)* | Phần 2 của file này, `PROGRESS.md`, `07_CURRENT_STATE.md`, README, phiên bản `0.5.0` |
+
+
+---
+
+# Phần 3 — Đợt 04/12/2026 (tiếp): hoàn tất Chặng 5 + kiểm tra hồi quy toàn bộ
+
+18. [Bản đồ điểm yếu, Báo cáo học kỳ, Bảng nháp](#18-bản-đồ-điểm-yếu-báo-cáo-học-kỳ-bảng-nháp)
+19. [Lint bằng Oxlint (và vì sao không phải ESLint)](#19-lint-bằng-oxlint-và-vì-sao-không-phải-eslint)
+20. [Error Boundary + Sentry opt-in](#20-error-boundary--sentry-opt-in)
+21. [Kiểm tra lại các tính năng cũ: 12 luồng E2E mới](#21-kiểm-tra-lại-các-tính-năng-cũ-12-luồng-e2e-mới)
+22. [Làm lần tải đầu nhẹ hơn (có số đo)](#22-làm-lần-tải-đầu-nhẹ-hơn-có-số-đo)
+23. [Benchmark tái lập được](#23-benchmark-tái-lập-được)
+24. [Sẵn sàng đưa lên mạng + tài liệu việc cần làm](#24-sẵn-sàng-đưa-lên-mạng--tài-liệu-việc-cần-làm)
+25. [Lỗi thật gặp trong đợt này + commit](#25-lỗi-thật-gặp-trong-đợt-này--commit)
+
+## 18. Bản đồ điểm yếu, Báo cáo học kỳ, Bảng nháp
+
+Ba tính năng cuối của Chặng 5. Cả ba đều theo cùng một khuôn: **logic thuần trong `lib/` có unit test**, còn component chỉ hiển thị.
+
+**Bản đồ điểm yếu (radar, trang Thống kê).**
+- Mỗi môn một trục, 3 lớp: độ phủ chương, điểm thi thử, độ vững thẻ SM-2 (đúng 3 thành phần của Readiness Score).
+- Vẽ bằng SVG thuần (`radar.ts`: tọa độ cực → đa giác), không thêm thư viện biểu đồ.
+- Trục sắp theo **mã môn**, không theo điểm. Nếu sắp theo điểm thì mỗi lần điểm đổi, hình xoay lung tung, người xem không so được với tuần trước.
+
+**Báo cáo học kỳ (`/report`) → PDF.**
+- Không dùng jsPDF. Trang báo cáo là HTML bình thường, nút "Xuất PDF" gọi `window.print()`, còn khối `@media print` trong `index.css` lo khổ A4, lề, chống cắt ngang khối.
+- **Tại sao:** trình duyệt vốn in PDF rất tốt (chữ chọn được, tiếng Việt chuẩn, nét vector), lại không thêm 300 KB thư viện.
+- Bẫy gặp phải: đang ở giao diện Tối mà in thì lề trang bị đen, vì `theme.ts` đặt `color-scheme: dark` **inline** trên `<html>`, đè lên CSS in. Phải dùng `!important` trong `@media print`.
+
+**Bảng nháp `Alt + D`.**
+- Nét vẽ lưu dạng **vector** (danh sách điểm), không phải ảnh. Nhờ vậy hoàn tác và tẩy được theo từng nét, lưu localStorage chỉ vài KB (đi qua Zod khi đọc lại).
+- Màu lưu theo **vai trò** (`ink`, `accent`...), không lưu mã màu, nên đổi Sáng/Tối là nét tự đổi màu.
+- Nét đang vẽ giữ trong `useRef` và vẽ bằng `requestAnimationFrame`, không `setState` ở mỗi lần di chuột, nên không re-render 60 lần/giây.
+- Lỗi thật: rê cục tẩy nhanh thì "nhảy cóc" qua nét, vì chuột báo vị trí cách nhau vài chục px. Sửa bằng `samplesBetween`: lấy điểm cách đều trên cả đoạn đã quét. Có test tái hiện đúng tình huống này.
+
+> **Nếu phỏng vấn hỏi** *"Sao không dùng thư viện vẽ / thư viện PDF?"*: "Vì nhu cầu hẹp: canvas 2D và CSS in đủ dùng. Mỗi thư viện thêm vào là thêm dung lượng tải, thêm rủi ro bảo mật, thêm thứ phải nâng cấp."
+
+## 19. Lint bằng Oxlint (và vì sao không phải ESLint)
+
+**Lộ trình yêu cầu:** CI chạy `lint → typecheck → test → build`.
+
+**Vấn đề:** ESLint đọc TypeScript qua `typescript-eslint`, nhưng gói này chỉ hỗ trợ TypeScript **dưới 6.1**. Dự án dùng TypeScript 7 (bản trình biên dịch viết lại bằng Go, chưa có API JavaScript ổn định). Ép cài bằng `--force` sẽ cho ra một linter "chạy được" nhưng có thể hiểu sai code mà không báo.
+
+**Quyết định:** dùng **Oxlint**, linter viết bằng Rust, có parser TypeScript riêng nên không phụ thuộc gói `typescript`. Nó có sẵn các luật cần thiết (`react-hooks`, `no-explicit-any`, luật Vitest...) và chạy toàn bộ dự án dưới 1 giây.
+
+**Lần chạy đầu bắt được lỗi thật:**
+
+| Chỗ | Lỗi | Sửa |
+| :--- | :--- | :--- |
+| `NoteEditor.tsx` | Ghi `ref.current = onSave` ngay trong lúc render. React có thể render nháp rồi bỏ, nên ref có thể trỏ nhầm. | Chuyển vào `useLayoutEffect` |
+| `MistakesPage.tsx` | `mistakes.data ?? []` tạo mảng **mới** mỗi lần render, nên các `useMemo` phía sau tính lại liên tục | Bọc `useMemo` |
+| `wikiLinks.ts` | Regex có ký tự escape thừa | Bỏ escape |
+
+**Những luật đã tắt, và tại sao:** nhóm luật của *React Compiler* (`purity`, `set-state-in-effect`...). Dự án không dùng compiler, và các chỗ bị báo đều có chủ đích (ví dụ đọc `?page=` trên URL rồi xóa đi). Những chỗ cố ý vi phạm một luật còn bật thì có chú thích `oxlint-disable-next-line ... -- lý do` ngay tại dòng đó.
+
+## 20. Error Boundary + Sentry opt-in
+
+**Error Boundary (lỗ hổng có thật).**
+- Trước đây chỉ cần một component ném lỗi khi render là **cả app thành màn hình trắng**, kể cả Focus Dock đang phát nhạc.
+- Giờ có 2 lớp:
+  - **Cấp trang** bọc `<Outlet/>` trong AppShell. Trang lỗi chỉ thay vùng giữa bằng thông báo "Trang này gặp lỗi"; thanh bên và Focus Dock vẫn chạy. AppShell đặt `key` theo đường dẫn, nên chuyển sang trang khác là boundary tự làm mới.
+  - **Cấp gốc** trong `main.tsx`, lưới an toàn cuối cùng (nút "Tải lại ứng dụng").
+- React chỉ hỗ trợ Error Boundary bằng **class component**; chưa có hook tương đương.
+- Error Boundary **không** bắt lỗi trong event handler, `setTimeout` hay Promise. Những lỗi đó Sentry tự bắt qua `window.onerror` / `unhandledrejection`.
+
+**Sentry: chỉ bật khi bạn muốn.**
+- Không có `VITE_SENTRY_DSN` thì thư viện Sentry **không nằm trong bản build**, và app không gửi gì. Điều kiện `if (!import.meta.env.VITE_SENTRY_DSN) return` được Vite thay bằng hằng số lúc build, nên Rollup bỏ hẳn nhánh `import()`.
+- Có DSN thì Sentry được tải động thành chunk riêng, không làm chậm lần mở đầu.
+- **Quyền riêng tư (2 lớp):**
+  1. Cấu hình `dataCollection` của Sentry tắt user, cookie, header, body, query string.
+  2. Hàm thuần `scrubEvent` (có 6 unit test) xóa email/IP, bỏ `?note=...` trên URL, cắt ngắn log console (có thể chứa nội dung ghi chú).
+- **DSN là khóa công khai:** nó chỉ cho phép *gửi* lỗi vào project, không đọc được gì, nên được phép nằm ở Frontend. Khác hẳn `service_role` của Supabase.
+- Đã kiểm tra thật: build với DSN giả, giả lập một trang lỗi, chặn request tới sentry.io để xem nội dung. Lỗi được gửi đúng, không có email/IP, `release = studyos@0.6.0`.
+
+## 21. Kiểm tra lại các tính năng cũ: 12 luồng E2E mới
+
+Bạn dặn "làm cái mới thì kiểm tra lại cái cũ". Thay vì bấm tay một lần rồi quên, mình viết thành **test tự động chạy trên CI mỗi lần push**, nên lần sau sửa gì làm hỏng tính năng cũ là CI báo đỏ ngay.
+
+| File | Kiểm tra |
+| :--- | :--- |
+| `all-pages.spec.ts` | Đi qua **mọi trang** ở thanh bên + `/report` + trang 404: tiêu đề hiện, **0 lỗi console**, **không có request nào ra ngoài localhost**. `Ctrl+K` điều hướng; Sáng/Tối nhớ qua tải lại |
+| `learning-flows.spec.ts` | Ôn thẻ SM-2 (chấm "Tốt" → tải lại thì bớt 1 thẻ đến hạn); thêm môn + "+1 chương"; Kho lỗi sai "Đã khắc phục"; sửa ghi chú có `[[wiki]]`; thêm bài thuật toán + tìm không dấu. Tất cả **còn sau khi tải lại trang** |
+| `backup-restore.spec.ts` | Tải file sao lưu → thêm môn → khôi phục → môn mới biến mất, dữ liệu cũ còn; file hỏng bị từ chối |
+| `insights-and-tools.spec.ts` | Radar, ảnh tổng kết tuần, báo cáo học kỳ, bảng nháp (vẽ, hoàn tác, tự lưu); **Error Boundary**: giả lập trang Đồ thị bị lỗi → chỉ vùng giữa báo lỗi, Focus Dock vẫn còn, chuyển trang là hồi phục |
+
+**Cộng 3 luồng cũ thành 15 luồng.** Chạy lặp 3 lần liên tiếp: 45/45 qua.
+
+**E2E tìm ra một lỗi giao diện thật:** trang Kho lỗi sai hiện "0 chưa khắc phục · 0 đã khắc phục" trong lúc đang tải, trông như mất hết dữ liệu. Test đọc trúng con số đó nên thỉnh thoảng hỏng. Sửa: chỉ hiện bộ đếm khi dữ liệu đã có, trước đó hiện khung xám nhấp nháy.
+
+**Cách giả lập trang lỗi:** `page.route` trả về một file JS chỉ có `throw new Error(...)` thay cho chunk `GraphPage-*.js`. Phải chặn Service Worker trong test này, vì Service Worker phục vụ file từ cache sẽ đi vòng qua `page.route`.
+
+## 22. Làm lần tải đầu nhẹ hơn (có số đo)
+
+**Phát hiện:** bundle chính nặng 895 kB. Đọc sourcemap thì thấy cả bộ `@supabase/*` (auth, realtime, storage, postgrest) nằm trong đó, dù Demo Mode không gọi Supabase dòng nào.
+
+**Sửa:** `lib/supabaseClient.ts` chuyển sang `import()` động:
+- `loadSupabase()`: AuthProvider gọi khi `.env.local` có cấu hình Cloud. Chưa cấu hình thì không bao giờ tải.
+- `peekSupabase()`: lấy client đã tải, dùng khi tạo Cloud Repository. An toàn vì Cloud Repository chỉ được tạo **sau khi đăng nhập**, lúc đó client chắc chắn đã có.
+- Bấm "Đăng nhập Google" khi chunk chưa tải xong thì hàm đăng nhập tự chờ.
+
+**Kết quả:** bundle chính 895 → 676 kB (gzip **265 → 208 kB**). Thêm vào đó, precache của PWA giảm từ 4,40 → 3,95 MB nhờ bỏ chunk Sentry khi không dùng.
+
+> **Nếu phỏng vấn hỏi** *"Bạn tối ưu hiệu năng thế nào?"*: "Đo trước bằng sourcemap để biết cái gì nặng, rồi mới sửa. Thư viện backend chỉ cần cho người đăng nhập nên chuyển thành dynamic import; Demo Mode bớt khoảng 56 kB gzip. Có E2E kiểm tra Demo không gửi request nào ra ngoài."
+
+## 23. Benchmark tái lập được
+
+Con số trong README phải có nguồn gốc, nên mình viết thành lệnh ai cũng chạy lại được:
+
+- **`npm run bench`**: logic lõi, dùng `tinybench` (thư viện Vitest dùng bên dưới, vì Vitest 5 đã bỏ API `bench()` cũ). Dữ liệu sinh bằng PRNG có seed nên lần nào cũng cùng đầu vào.
+- **`npm run bench:demo`**: build bản production, mở 5 lượt với hồ sơ trình duyệt trống, đo FCP, thời gian từ lúc bấm "Trải nghiệm Demo" tới khi có dữ liệu, và dung lượng JS tải lần đầu. Lấy trung vị.
+
+| Chỉ số (máy dev) | Kết quả |
+| :--- | ---: |
+| FCP màn hình chào | ~170 ms |
+| Bấm Demo → có dữ liệu | ~190 ms |
+| JS lần đầu (gzip) | ~205 kB |
+| Bố cục đồ thị 150 nút / 300 nút | ~18 ms / ~67 ms |
+| Tìm không dấu 2.000 mục | ~4,6 ms |
+| SM-2 chấm 10.000 thẻ | ~14 ms |
+
+Benchmark **không** chạy trên CI, vì máy CI nhanh chậm thất thường; một con số lệch không có nghĩa là code tệ đi.
+
+## 24. Sẵn sàng đưa lên mạng + tài liệu việc cần làm
+
+- **`vercel.json`**:
+  - Mọi đường dẫn đều trả về `index.html`, nên mở thẳng link `/review` không bị 404.
+  - `sw.js` không cache, để người dùng luôn nhận bản mới.
+  - `/assets/*` cache 1 năm (tên file có hash nên an toàn).
+- **`public/_redirects`**: rewrite tương tự cho Netlify / Cloudflare Pages.
+- **[`docs/VIEC_CAN_LAM.md`](VIEC_CAN_LAM.md)**: mọi việc **chỉ bạn làm được**, viết từng bước, có thời gian ước tính và lý do:
+  1. Checklist tự kiểm tra Demo.
+  2. Tạo Supabase và chạy SQL, kèm câu lệnh kiểm tra cả 13 bảng đều bật RLS.
+  3. Google OAuth.
+  4. `.env.local`.
+  5. Deploy Edge Function.
+  6. Vercel.
+  7. Sentry.
+  8. Ghim Taskbar.
+  9. Câu hỏi phỏng vấn để tự luyện.
+
+## 25. Lỗi thật gặp trong đợt này + commit
+
+| Lỗi | Nguyên nhân | Cách sửa |
+| :--- | :--- | :--- |
+| Cài `typescript-eslint` thất bại | Chỉ hỗ trợ TS < 6.1 | Dùng Oxlint |
+| `sendDefaultPii` không tồn tại | Sentry v11 đổi sang `dataCollection` | Dùng `dataCollection` |
+| `__APP_VERSION__` ra "dev" | `npm_package_version` chỉ có khi chạy qua `npm run` | Đọc thẳng `package.json` trong `vite.config.ts` |
+| Bỏ `?? {}` theo gợi ý lint thì TypeScript báo lỗi | TS không cho spread kiểu có thể `null` | Giữ `?? {}`, tắt luật đó |
+| Script benchmark để lại `vite preview` chạy ngầm | `taskkill` bất đồng bộ, script thoát trước | `spawnSync` |
+| `mergeConfig` chạy cả 357 unit test khi bench | Nó **nối** mảng `include` | Viết config bench độc lập |
+| Kho lỗi sai nháy "0 chưa khắc phục" | Hiện bộ đếm khi dữ liệu chưa tải | Chỉ hiện khi có dữ liệu |
+
+| Commit | Nội dung |
+| :--- | :--- |
+| `750ed4f` | Bản đồ điểm yếu (radar SVG) |
+| `f9a786f` | Báo cáo tổng kết học kỳ (PDF) |
+| `712a31b` | Bảng nháp Canvas `Alt + D` |
+| `21bda81` | Oxlint + bước lint trên CI, sửa lỗi lint |
+| `535c39c` | Error Boundary + Sentry opt-in |
+| `d964d8c` | 12 luồng E2E hồi quy + sửa bộ đếm Kho lỗi sai |
+| `d7af7d6` | Tải `supabase-js` động |
+| `d78844b` | Benchmark + bỏ chunk Sentry khỏi precache |
+| *(commit tài liệu)* | Phần 3 của file này, `docs/VIEC_CAN_LAM.md`, `vercel.json`, README, `PROGRESS.md`, `07_CURRENT_STATE.md`, phiên bản `0.6.0` |

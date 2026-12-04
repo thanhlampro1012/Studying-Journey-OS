@@ -1,8 +1,10 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **04/12/2026** · Phiên bản: `0.5.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **04/12/2026** · Phiên bản: `0.6.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
-> Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5 (phần 1 và phần 2): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
+> Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5 (phần 1, 2, 3): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
+>
+> **Việc bạn cần tự làm (tài khoản, khóa, triển khai), từng bước:** [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
 >
 > File này dành cho người muốn biết nhanh **app đang dùng được gì**. Chi tiết kỹ thuật bàn giao giữa các phiên làm việc nằm ở [`_BLUEPRINT/07_CURRENT_STATE.md`](_BLUEPRINT/07_CURRENT_STATE.md); lộ trình đầy đủ ở [`_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md`](_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md).
 
@@ -17,9 +19,9 @@
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟡 **~70%** — phần chạy trên máy đã xong; còn Google Drive (cần Supabase) |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
 | **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | ⚪ Chưa bắt đầu |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **~85%** — Thống kê + Readiness, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Playwright E2E + CI, README xong; còn báo cáo học kỳ PDF, Sentry (cần tài khoản) |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 15 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
 
-**Ước lượng tổng thể:** ~4,5/6 chặng (≈ 75% khối lượng tới v2.0). Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
+**Ước lượng tổng thể:** ~5/6 chặng (≈ 80% khối lượng tới v2.0); còn Chặng 4. Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
 
 ---
 
@@ -74,7 +76,19 @@
 - **Lịch học 12 tháng** kiểu GitHub: mỗi ô một ngày, đậm hơn là học lâu hơn; rê chuột xem số phút. **Chuỗi ngày học** hiện tại và dài nhất.
 - **Độ sẵn sàng đi thi (Readiness Score)** từng môn: 0,35 × độ phủ chương + 0,40 × điểm thi thử (bài gần đây nặng hơn) + 0,25 × độ vững thẻ ôn. Thiếu dữ liệu thì nói rõ, kèm **lời khuyên cụ thể** cho phần đang kéo điểm xuống.
 - **Tuần này so với tuần trước:** phút học, thẻ đã ôn, lượt thi, lỗi sai mới, bài AC. **Thẻ đến hạn 7 ngày tới.** **Điểm yếu** theo chương.
+- **Bản đồ điểm yếu** (radar): mỗi môn một trục, 3 lớp *độ phủ chương / điểm thi thử / độ vững thẻ*; môn nào "lõm" vào là chỗ cần học thêm, kèm câu gợi ý điểm yếu nhất.
 - **Ảnh "Tổng kết tuần"** (nút ở đầu trang, hoặc `Ctrl + K` → "tong ket tuan"): ảnh 1200×675 gồm giờ tập trung, biểu đồ 7 ngày, môn học nhiều nhất, **khung giờ học hiệu quả nhất**, số ngày có học... Chọn tuần này/tuần trước, nền Tối/Sáng; **Tải PNG** hoặc **Chép ảnh** để dán vào Messenger/LinkedIn.
+
+### Báo cáo học kỳ (`/report`)
+
+- Nút **"Báo cáo học kỳ"** trên trang Thống kê (hoặc `Ctrl + K` → "bao cao"). Chọn **Học kỳ này / 90 ngày / Toàn bộ**.
+- Gồm tổng giờ học, phút theo tháng, Readiness từng môn, thẻ đã thuộc, kết quả thi thử, lỗi sai theo nguyên nhân, bài thuật toán.
+- **Xuất PDF** bằng chính trình duyệt (chọn "Lưu dưới dạng PDF"): khổ A4, luôn nền trắng dễ in kể cả khi đang dùng giao diện Tối. File mẫu: `docs/samples/bao-cao-hoc-ky-demo.pdf`.
+
+### Bảng nháp `Alt + D`
+
+- Ngăn kéo bên phải để **vẽ nhanh** khi giải bài: bút, đường thẳng, mũi tên, nút tròn (vẽ đồ thị/cây), tẩy; 4 màu. Phím tắt `P L A O E`, `Ctrl + Z` / `Ctrl + Y`, `Esc` đóng.
+- **Tự lưu** trên máy; **Chép ảnh** / **Tải PNG** để dán vào ghi chú. Đổi Sáng/Tối là nét tự đổi màu cho hợp nền.
 
 ### 🕸️ Đồ thị tri thức (`/graph`)
 
@@ -114,8 +128,8 @@
 | Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
 | Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
 | Ghi dữ liệu khi mất mạng ở Cloud Mode rồi tự đồng bộ; tìm kiếm FTS trên PostgreSQL | Chặng 4 |
-| Xuất báo cáo học kỳ (PDF); theo dõi lỗi bằng Sentry | Chặng 5 — phần còn lại |
-| Bản online (Vercel/Netlify) — hiện chỉ chạy trên máy (`localhost`) | Sau khi có Supabase |
+| Theo dõi lỗi bằng Sentry — code xong, tắt mặc định | Khi bạn tạo tài khoản Sentry (xem `docs/VIEC_CAN_LAM.md` bước 7) |
+| Bản online (Vercel/Netlify) — đã có sẵn `vercel.json` + `_redirects`, chỉ cần bạn bấm Import | Bất cứ lúc nào (Demo không cần Supabase) — `docs/VIEC_CAN_LAM.md` bước 6 |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 
 ---
@@ -136,7 +150,11 @@
 - **Recruiter Tour là máy trạng thái thuần:** mỗi bước tự hoàn thành khi app nhận "tín hiệu" (gõ trong `Ctrl+K`, đồng hồ chạy, vào trang); trạng thái lưu localStorage qua Zod; có unit test.
 - **Ảnh Tổng kết tuần vẽ bằng Canvas 2D** thay vì chụp DOM (html2canvas): không thêm thư viện, ảnh cố định 1200×675 nét gấp 2; phần tính số liệu là hàm thuần có test (khung 2 giờ hiệu quả bằng cửa sổ trượt, cắt chữ bằng tìm kiếm nhị phân).
 - **Sao lưu an toàn:** file JSON validate bằng chính schema Zod của app, khôi phục trong **một transaction** IndexedDB (lỗi giữa chừng tự hoàn tác).
-- **CI GitHub Actions, 2 job song song:** `verify` (typecheck → unit test → build) và `e2e` (**Playwright** chạy 3 luồng chính trên bản build production: vào Demo + Tour, nộp bài thi → câu sai vào Kho lỗi sai, chuyển trang không ngắt Focus Dock); hỏng thì tải lên báo cáo + trace.
+- **CI GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (**Playwright 15 luồng** trên bản build production: mọi trang không lỗi console và không gửi request ra ngoài, Tour, ôn thẻ, ghi chú, sao lưu/khôi phục, thi thử → Kho lỗi sai, Focus Dock không ngắt, Error Boundary); hỏng thì tải lên báo cáo + trace.
+- **Error Boundary cấp trang + Sentry opt-in:** trang lỗi không làm trắng app, Focus Dock vẫn chạy. Sentry chỉ có trong bản build khi đặt `VITE_SENTRY_DSN`; trước khi gửi xóa email/IP/query string.
+- **Tối ưu lần tải đầu có số đo:** `supabase-js` tải động chỉ khi cấu hình Cloud (−56 kB gzip), Sentry bị loại khỏi build khi không dùng; vào Demo ~190 ms, JS lần đầu ~205 kB gzip (`npm run bench:demo`).
+- **Bảng nháp vector:** nét lưu dạng điểm (không phải ảnh) nên hoàn tác/tẩy theo nét, lưu vài KB qua Zod; cục tẩy lấy mẫu cả đoạn chuột quét để không bỏ sót nét khi rê nhanh.
+- **Oxlint thay ESLint:** `typescript-eslint` chưa hỗ trợ TypeScript 7; Oxlint có parser TS riêng. Lần chạy đầu bắt được ghi ref trong lúc render, `useMemo` tính lại mỗi lần render, regex thừa ký tự escape.
 - **Bảo mật:** RLS bật trên mọi bảng; client chỉ dùng anon key; trigger tạo hồ sơ dùng `SECURITY DEFINER` + `search_path = ''`; Refresh Token Google sẽ chỉ nằm phía server (AES-256-GCM).
 
 ---
@@ -146,11 +164,13 @@
 | Chỉ số | Hiện tại |
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
-| Unit test (Vitest) | **330/330 pass** trong 40 file · chạy lại trên **GitHub Actions** mỗi lần push |
-| E2E (Playwright) | **3 luồng** pass (đã chạy lặp 3 lần, không chập chờn) · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
-| Build production | ✅ gói chính ~250 KB gzip, các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
+| Lint (Oxlint) | **0 lỗi, 0 cảnh báo** (`npm run lint`, chạy trên CI trước typecheck) |
+| Unit test (Vitest) | **357/357 pass** trong 44 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| E2E (Playwright) | **15 luồng** pass (chạy lặp 3 lần liên tiếp: 45/45, không chập chờn) · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
+| Build production | ✅ gói chính ~208 KB gzip (trước tối ưu 265 KB), các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
 | Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
-| Quy mô | ~12.900 dòng TypeScript/TSX trong 137 file (`src/`) |
+| Hiệu năng | Vào Demo ~190 ms; bố cục đồ thị 150 nút ~18 ms; tìm 2.000 mục ~4,6 ms (`npm run bench`, `npm run bench:demo`) |
+| Quy mô | ~14.200 dòng TypeScript/TSX trong 148 file (`src/`) |
 
 **Phân bổ test:**
 
@@ -158,6 +178,10 @@
 | :--- | :--- | ---: |
 | `demoSeedLatex.test.ts` | LaTeX trong dữ liệu mẫu không bị hỏng ký tự `\` | 19 |
 | `search.test.ts` | Bỏ dấu tiếng Việt, xếp hạng, viết tắt, lệnh "pomodoro 50p" | 18 |
+| `sketch.test.ts` | Bảng nháp: khoảng cách tới đoạn, tẩy chạm viền nút, tẩy quét nhanh, lưu/đọc Zod, hoàn tác | 10 |
+| `semesterReport.test.ts` | Ranh giới học kỳ, khoảng 90 ngày, gom theo tháng, thẻ đã thuộc | 7 |
+| `sentryConfig.test.ts` | Opt-in theo DSN, xóa email/IP/query string, cắt breadcrumb, không sửa object gốc | 6 |
+| `radar.test.ts` | Tọa độ cực, đa giác radar, chọn điểm yếu nhất | 4 |
 | `recruiterTour.test.ts` | Tín hiệu → bước, làm theo thứ tự bất kỳ, đo thời gian, localStorage hỏng | 8 |
 | `wrapupCard.test.ts` | Số liệu tuần theo ngày địa phương, tuần trước, khung giờ hiệu quả, cắt chữ | 8 |
 | `sm2.test.ts` | Thuật toán SM-2: EF, khoảng ôn, trần, định dạng | 17 |
@@ -191,6 +215,14 @@
 
 | Commit | Nội dung |
 | :--- | :--- |
+| `d78844b` | Benchmark tái lập được (`npm run bench`, `bench:demo`), bỏ chunk Sentry khỏi precache |
+| `d7af7d6` | Tải `supabase-js` động — bundle chính 265 → 208 kB gzip |
+| `d964d8c` | 12 luồng E2E hồi quy + sửa bộ đếm Kho lỗi sai nháy số 0 |
+| `535c39c` | Error Boundary + Sentry opt-in |
+| `21bda81` | Oxlint + bước lint trên CI, sửa lỗi lint |
+| `712a31b` | Bảng nháp Canvas (`Alt + D`) |
+| `f9a786f` | Báo cáo tổng kết học kỳ (PDF) |
+| `750ed4f` | Bản đồ điểm yếu (radar SVG) |
 | `f4ecb95` | Playwright E2E 3 luồng + job `e2e` trên CI |
 | `8455213` | Chặng 5 — Ảnh Tổng kết tuần (PNG, Canvas 2D) |
 | `f105512` | Chặng 5 — Recruiter Tour 30 giây |
@@ -290,8 +322,11 @@ Mở app StudyOS → menu `···` ở góc trên cửa sổ app → **Gỡ cài
 npm run dev         # chế độ phát triển, tự tải lại khi sửa code: http://localhost:5173
 npm test            # chạy toàn bộ unit test (Vitest)
 npm run typecheck   # kiểm tra TypeScript
+npm run lint        # Oxlint (0 lỗi, 0 cảnh báo)
+npm run e2e         # build + 15 luồng Playwright
+npm run bench       # benchmark logic lõi · npm run bench:demo: đo thời gian vào Demo
 npm run build       # build production vào thư mục dist/
 npm run app         # build + mở bản cài được (PWA) ở http://localhost:4173
 ```
 
-Người xem lần đầu chỉ cần bấm **"Trải nghiệm Demo"**, không cần cấu hình gì thêm. Muốn dùng Cloud Mode: tạo project Supabase, chạy lần lượt `database/001_initial_schema.sql` → `002_auto_create_profile.sql` → `003_algo_wrong_attempts.sql`, rồi tạo `.env.local` từ `.env.example` (chỉ `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` — không bao giờ đưa `service_role` vào app). Chi tiết ở `_BLUEPRINT/07_CURRENT_STATE.md`.
+Người xem lần đầu chỉ cần bấm **"Trải nghiệm Demo"**, không cần cấu hình gì thêm. Muốn dùng Cloud Mode: tạo project Supabase, chạy lần lượt `database/001_initial_schema.sql` → `002_auto_create_profile.sql` → `003_algo_wrong_attempts.sql`, rồi tạo `.env.local` từ `.env.example` (chỉ `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` — không bao giờ đưa `service_role` vào app). Từng bước chi tiết (kèm Google OAuth, Edge Function, Vercel, Sentry): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).

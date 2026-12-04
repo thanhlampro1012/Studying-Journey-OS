@@ -1,24 +1,26 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.5.0`
+- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.6.0`
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.
-  - Quy ước: chỉ commit khi typecheck + test + build đều qua, rồi **push ngay** lên `origin` (`gh` đã đăng nhập).
+  - Quy ước: chỉ commit khi lint + typecheck + test + build (+ E2E nếu đụng UI) đều qua, rồi **push ngay** lên `origin` (`gh` đã đăng nhập).
   - CI GitHub Actions chạy cho mọi push (2 job: `verify` + `e2e`).
-- **Chặng đang thực hiện:** **CHẶNG 5 — phần cục bộ gần xong** (Analytics + Readiness ✅, Knowledge Graph ✅, CI ✅, Recruiter Tour ✅, Weekly Wrap-up PNG ✅, Playwright E2E ✅, README ✅; còn báo cáo học kỳ PDF, Sentry).
+- **Chặng đang thực hiện:** **CHẶNG 5 — CODE XONG** (Analytics + Readiness, Weakness Radar, Knowledge Graph, Recruiter Tour, Weekly Wrap-up PNG, Báo cáo học kỳ PDF, Scratchpad `Alt+D`, Error Boundary + Sentry opt-in, Oxlint, 15 luồng E2E + CI, benchmark, README). Chỉ còn chủ dự án tạo tài khoản Sentry nếu muốn bật.
+  - **Bước tiếp theo:** Chặng 4 — cần chủ dự án làm xong `docs/VIEC_CAN_LAM.md` bước 2–5 (Supabase thật) trước.
   - Chặng 0–3 đã code xong. Phần cần Supabase **đã viết code nhưng chưa chạy thử**: Cloud Mode thật, Edge Function `codeforces-sync`, Google Drive của Chặng 2.
   - Chủ dự án chủ động hoãn tạo Supabase tới trước Chặng 4.
-- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2 ngày 04/12: mục 12–17).
+- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: mục 12–17, phần 3: mục 18–25).
+- **Việc chủ dự án tự làm, từng bước:** [`docs/VIEC_CAN_LAM.md`](../docs/VIEC_CAN_LAM.md) (Demo checklist, Supabase + RLS check, Google OAuth, `.env.local`, Edge Function, Vercel, Sentry, Taskbar).
 - **Sở thích toàn cục của chủ dự án** nằm ở `~/.claude/CLAUDE.md`: bảng màu GitHub Dark Dimmed (tối) + GitHub Light (sáng) cho MỌI dự án.
 
 ## Môi trường
 
 - Node.js 26.14 LTS + npm 11 (cài qua winget). Nếu terminal báo `node: command not found` -> mở lại VS Code để nhận PATH mới.
 - Phiên bản thư viện chính: React 19.3, Vite 8, TypeScript 7, Tailwind 4, TanStack Query 5, Zustand 5, Zod 4, Dexie 4, React Router 8, Vitest 5, vite-plugin-pwa 2, pdfjs-dist 6, shiki 4, katex.
-- Lệnh: `npm run dev` · `npm run typecheck` · `npm test` · `npm run app` (build + preview cổng cố định 4173) · `npm run e2e` (vite build + Playwright, preview cổng 4174 `--bypass-lock`, trên máy dùng Edge `channel: msedge`).
+- Lệnh: `npm run dev` · `npm run lint` (Oxlint) · `npm run typecheck` · `npm test` · `npm run bench` (tinybench, `vitest.bench.config.ts`) · `npm run bench:demo` (`scripts/bench-demo.mjs`, preview cổng 4175) · `npm run app` (build + preview cổng cố định 4173) · `npm run e2e` (vite build + Playwright, preview cổng 4174 `--bypass-lock`, trên máy dùng Edge `channel: msedge`).
 - **Vitest trên máy này:** phải `cd /d/StudyOS/StudyOS` (ổ `D:` chữ hoa) trước khi chạy; nếu cwd là `d:\` chữ thường, mọi suite lỗi "reading 'config'" (nạp 2 bản runner). Không phải lỗi code.
-- CI: `.github/workflows/ci.yml` (Node 24, quyền `contents: read`). Job `verify`: `npm ci` → typecheck → test → `vite build`. Job `e2e`: `npx playwright install --with-deps chromium` → `vite build` → `playwright test`; hỏng thì upload `playwright-report/` + `test-results/`.
+- CI: `.github/workflows/ci.yml` (Node 24, quyền `contents: read`). Job `verify`: `npm ci` → lint → typecheck → test → `vite build`. Job `e2e`: `npx playwright install --with-deps chromium` → `vite build` → `playwright test`; hỏng thì upload `playwright-report/` + `test-results/`.
 
 ## Đã hoàn thành
 
@@ -79,7 +81,20 @@
   - `WrapupDialog.tsx`: tuần này/trước, Tối/Sáng, Tải PNG, Chép ảnh (`ClipboardItem`). Mở bằng `/analytics?wrapup=1` (lệnh `wrapup` trong `Ctrl+K`).
 - **Playwright E2E** (`f4ecb95`): `playwright.config.ts`, `tests/e2e/{helpers,guest-tour,exam-submission,focus-dock-navigation}`. `enterDemo` tắt sẵn tour qua `addInitScript` (trừ test tour). Mỗi test assert không có `pageerror`.
   - Kèm UX: `SelfGradeStep` chấm sẵn "Chưa đúng" cho câu tự luận bỏ trống; gỡ 2 emoji còn sót trong Thi thử.
-- **Kiểm chứng:**
+- **Chặng 5 — Weakness Radar** (`750ed4f`): `analytics/lib/radar.ts` thuần (`polar`, `radarPolygon`, `RADAR_SERIES`, `weakestSpot`); `WeaknessRadar.tsx` SVG 400×320, trục sắp theo mã môn, 3 lớp màu `--violet` (độ phủ) / `--primary` (thi thử) / `--success` (độ vững).
+- **Chặng 5 — Báo cáo học kỳ** (`f9a786f`): `report/lib/semesterReport.ts` (`currentSemester` HK1 1/8–31/1, HK2 1/2–31/7; `lastDays`, `monthsInRange`, `buildSemesterReport`, `MATURE_INTERVAL_DAYS=21`); route lazy `/report`; in bằng `window.print()` + `@media print` trong `index.css` (A4, ép bảng màu sáng bằng `!important` vì `theme.ts` đặt `color-scheme` inline). Mẫu: `docs/samples/bao-cao-hoc-ky-demo.pdf`.
+- **Chặng 5 — Scratchpad** (`712a31b`): `scratchpad/lib/sketch.ts` (Zod `SketchSchema` v1, `hitStroke`, `eraseAt` trả CHÍNH mảng cũ nếu không xóa, `samplesBetween` cho tẩy quét nhanh, `arrowHead`, `appendPoint`); `scratchpadStore.ts` (undo/redo 50, lưu trễ 400ms khóa `studyos:scratchpad`); `ScratchpadDrawer.tsx` (nét nháp trong ref + rAF, màu theo vai trò đọc từ biến CSS). Mở bằng `Alt+D` / nút sidebar / `Ctrl+K`.
+- **Oxlint** (`21bda81`): `.oxlintrc.json`; typescript-eslint KHÔNG hỗ trợ TS 7 (peer `<6.1`) nên không dùng ESLint. Đã tắt nhóm luật kiểu React Compiler (`purity`, `set-state-in-effect`...) vì dự án không dùng compiler; chỗ cố ý vi phạm có `oxlint-disable-next-line` kèm lý do.
+- **Error Boundary + Sentry** (`535c39c`, `d78844b`): `app/ErrorBoundary.tsx` (scope `page` bọc `<Outlet/>` trong AppShell — key theo pathname nên chuyển trang tự hồi phục; scope `root` trong `main.tsx`). `lib/monitoring/sentryConfig.ts` thuần (`readSentryConfig`, `scrubEvent`, `stripUrl`) + `monitoring.ts` (`initMonitoring`, `reportError` có hàng đợi 10). Sentry v11 dùng `dataCollection` (không còn `sendDefaultPii`). `__APP_VERSION__` từ `package.json` qua `define` (vite + vitest).
+- **Tải động supabase-js** (`d7af7d6`): `lib/supabaseClient.ts` → `loadSupabase()` (AuthProvider gọi khi `isCloudConfigured`) + `peekSupabase()` (đồng bộ, dùng ở `createRepository('cloud')` và `useAlgo` — chỉ chạy sau khi đăng nhập nên client chắc chắn đã có).
+- **E2E hồi quy** (`d964d8c`): `tests/e2e/{all-pages,learning-flows,backup-restore,insights-and-tools}.spec.ts` — 15 luồng tổng. Error Boundary test bằng `page.route` trả JS ném lỗi cho chunk `GraphPage-*.js` (cần `serviceWorkers: 'block'`).
+- **Triển khai:** `vercel.json` (rewrite SPA, `sw.js` no-cache, `/assets` immutable) + `public/_redirects` (Netlify/Cloudflare Pages).
+- **Kiểm chứng đợt 04/12 (phần 3):**
+  - Oxlint 0/0 · `tsc` sạch · Vitest **357/357** (44 file) · E2E **15/15** (lặp 3 lần 45/45) · build OK · CI xanh.
+  - Bundle chính 676 kB (gzip 208 kB, trước 265 kB); precache 81 mục 3,95 MB.
+  - Benchmark (máy dev): vào Demo ~190 ms, FCP ~170 ms; đồ thị 150 nút ~18 ms, 300 nút ~67 ms; tìm 2.000 mục ~4,6 ms; SM-2 10.000 thẻ ~14 ms.
+  - Build CÓ DSN giả: lỗi từ Error Boundary được gửi (request tới sentry.io bị chặn trong script), không có email/IP, `release = studyos@<version>`.
+- **Kiểm chứng (phần 2):**
   - `tsc` sạch · Vitest **330/330** (40 file) · E2E **3/3** (lặp 3 lần 9/9; CI xanh lần đầu) · build OK.
   - Smoke test Edge headless: Tour (đủ 4 bước, tải lại giữ trạng thái, mở lại, gõ tay trong Ctrl+K), ảnh tổng kết (mở từ Ctrl+K, pixel nền đúng 2 chế độ, Tải PNG) — 0 lỗi console.
 - **Kiểm chứng đợt 03/12:**
@@ -89,18 +104,11 @@
 
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
+- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo) → 2–5 (Supabase + RLS check + Google OAuth + `.env.local` + `npx supabase functions deploy codeforces-sync`) → 6 (Vercel) → 7 (Sentry, tùy chọn) → 8 (Taskbar).
 - [ ] **Không cần Supabase, làm tiếp được ngay:**
-  - Xuất **báo cáo học kỳ PDF** (Chặng 5) — có thể vẽ bằng Canvas giống ảnh tổng kết rồi `jsPDF`, hoặc trang in `@media print` (không thêm thư viện).
-  - Scratchpad Canvas trong Split Reader (Chặng 5 nhắc tới trong tour).
   - README tiếng Anh (bản song ngữ cho nhà tuyển dụng nước ngoài).
-  - Sentry: cần chủ dự án tạo tài khoản + DSN (DSN là công khai, được phép để ở frontend).
-- [ ] **(Chủ dự án tự làm, đã hoãn có chủ đích)** Tạo project Supabase:
-  1. SQL Editor chạy **theo thứ tự** `database/001_initial_schema.sql` → `002_auto_create_profile.sql` → `003_algo_wrong_attempts.sql`.
-  2. Bật Google provider.
-  3. Tạo `.env.local` chỉ gồm `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (TUYỆT ĐỐI không đưa `service_role`).
-  4. Thử Cloud Mode toàn bộ tính năng.
-  5. `supabase functions deploy codeforces-sync`.
-- [ ] **(Chủ dự án)** Dùng thử toàn bộ app (Demo), ghi lại chỗ chưa ưng để sửa theo đợt.
+  - Sửa các điểm chủ dự án ghi lại từ checklist Demo.
+- [ ] **Chặng 4 (sau khi Supabase chạy thật):** Offline Sync Queue, FTS tiếng Việt trên PostgreSQL, Realtime.
 - [ ] **Viết code trước, chạy thử khi có Supabase:**
   - Chặng 2 Google Drive Picker (scope `drive.file`).
   - Edge Functions `/google-oauth-exchange` & `/google-drive-token` (Refresh Token AES-256-GCM chỉ ở `user_oauth_tokens`).
@@ -131,6 +139,12 @@
 - PDF trên máy là dữ liệu của thiết bị (queryKey `['device', ...]`), không đồng bộ cloud và không nằm trong bản sao lưu.
 - pdf.js 6 bỏ `isEvalSupported`; worker nạp qua `pdfjs-dist/build/pdf.worker.min.mjs?url`. katex ép một phiên bản qua `overrides`.
 - **`npm audit` (04/12):** cảnh báo *moderate* ở `glob`/`minimatch` qua `vite-plugin-pwa` → `workbox-build` (chỉ lúc build). `npm audit fix --force` sẽ hạ vite-plugin-pwa (breaking) → KHÔNG làm, chờ workbox.
+- **Lint: không dùng typescript-eslint** (chưa hỗ trợ TS 7) → Oxlint. Khi thêm chỗ cố ý vi phạm luật, dùng `// oxlint-disable-next-line <rule> -- lý do`.
+- **Không có `VITE_SENTRY_DSN` lúc build thì chunk Sentry không tồn tại** (`if (!import.meta.env.VITE_SENTRY_DSN) return` trước `import()` để Rollup loại nhánh chết). Đổi DSN trên Vercel phải Redeploy.
+- **Cloud Repository dùng `peekSupabase()`** — chỉ hợp lệ vì ModeGate chỉ dựng `RepositoryProvider` cloud khi `status === 'signed-in'`. Nếu sau này cho vào Cloud Mode trước khi đăng nhập thì phải đổi sang chờ `loadSupabase()`.
+- **Kho lỗi sai** chỉ hiện bộ đếm khi `mistakes.data` đã có (trước đó nháy "0 chưa khắc phục" làm E2E chập chờn).
+- **Benchmark:** Vitest 5 bỏ API `bench()` cũ → dùng `tinybench` trực tiếp trong `tests/bench/*.bench.ts`, chạy bằng config riêng (`mergeConfig` sẽ NỐI mảng `include` nên không dùng). Vitest 5 ẩn console khi test qua → script `bench` có `--silent=false`.
+- **Script spawn `vite preview` với `shell: true` trên Windows:** phải `taskkill /T /F` bằng `spawnSync` (bất đồng bộ thì script thoát trước, server còn chiếm cổng).
 - **`canvas.toBlob()` trả `undefined`** → không dùng `?? reject(...)` để bắt "không có canvas" (từng làm hỏng nút Tải PNG).
 - Smoke test:
   - Script CDP trong scratchpad: header = 34 dòng đầu `smoke16.mjs`; smoke13 = đồ thị, smoke15 = sao lưu, smoke16 = ảnh README, smoke17 = tour, smoke18 = ảnh tổng kết.

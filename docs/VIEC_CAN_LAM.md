@@ -1,0 +1,237 @@
+# Việc bạn cần tự làm — từng bước
+
+> Viết cho: chủ dự án StudyOS. Cập nhật: 04/12/2026 (phiên bản 0.6.0).
+>
+> Phần code của Chặng 0–3 và Chặng 5 đã xong và có test. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
+> Mình (Claude) không được giữ khóa hay mật khẩu của bạn. **Đừng dán khóa vào khung chat.**
+
+Thứ tự khuyên làm:
+
+| # | Việc | Bắt buộc? | Thời gian |
+| :-: | :--- | :--- | :--- |
+| 1 | [Tự kiểm tra bản Demo](#1-tự-kiểm-tra-bản-demo-15-phút) | Nên làm | 15 phút |
+| 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | Cần cho Cloud Mode | 20 phút |
+| 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | Cần cho Cloud Mode | 25 phút |
+| 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | Cần cho Cloud Mode | 10 phút |
+| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
+| 6 | [Đưa app lên mạng (Vercel)](#6-đưa-app-lên-mạng-vercel-20-phút) | Nên làm (để gửi link cho nhà tuyển dụng) | 20 phút |
+| 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | Tùy chọn | 15 phút |
+| 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | Nên làm | 5 phút |
+| 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | Nên làm | tùy bạn |
+
+---
+
+## 1. Tự kiểm tra bản Demo (15 phút)
+
+Máy tự kiểm tra 15 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
+
+1. Mở terminal ở thư mục `d:\StudyOS\StudyOS`, chạy:
+   ```bash
+   npm install
+   npm run app
+   ```
+   Trình duyệt mở `http://localhost:4173`.
+2. Bấm **"Trải nghiệm Demo"**. Dữ liệu mẫu phải hiện trong khoảng 1 giây.
+3. Làm theo thẻ **Tour 30 giây** ở góc phải dưới (4 bước). Cuối tour phải hiện "Xong cả 4 điểm nhấn trong ... giây".
+4. Đi qua từng mục trong checklist, đánh dấu chỗ nào thấy lạ:
+   - [ ] **Môn học**: bấm "+ 1 chương" → thanh tiến độ tăng; bấm bút chì → sửa được.
+   - [ ] **Focus Dock** (thanh dưới cùng): bấm Bắt đầu, bật tai nghe, rồi chuyển qua 3–4 trang → nhạc và đồng hồ **không** bị ngắt.
+   - [ ] **Split Reader**: bấm "Thêm PDF" chọn một file PDF bất kỳ trên máy → đọc được; bôi đen một đoạn rồi `Alt + N` → tạo thẻ ôn.
+   - [ ] **Ôn thẻ**: `Space` lật thẻ, phím `1`–`4` chấm điểm.
+   - [ ] **Thi thử**: làm một đề, nộp bài → câu sai tự vào Kho lỗi sai.
+   - [ ] **Thống kê**: có radar "Bản đồ điểm yếu", bấm "Ảnh tổng kết tuần" → tải được PNG.
+   - [ ] **Báo cáo học kỳ** (nút trên trang Thống kê) → "Xuất PDF" → chọn máy in **"Lưu dưới dạng PDF"**, bật **"Đồ họa nền"** → file PDF nền trắng, dễ đọc.
+   - [ ] **Bảng nháp**: `Alt + D` → vẽ thử, `Ctrl + Z` hoàn tác, `Esc` đóng; mở lại vẫn còn hình.
+   - [ ] **`Ctrl + K`**: gõ "mmt" → ra "Mạng máy tính".
+   - [ ] **Giao diện**: đổi Sáng ↔ Tối ở góc trái dưới, xem mọi trang đều dễ đọc.
+   - [ ] **Sao lưu** (thanh trên cùng): tải file `.json` về, cất vào chỗ an toàn.
+5. Thấy lỗi thì ghi lại: trang nào, bấm gì, thấy gì (chụp màn hình càng tốt), rồi gửi mình sửa.
+
+---
+
+## 2. Tạo project Supabase + chạy SQL (20 phút)
+
+**Tại sao:** Guest Mode lưu dữ liệu trong trình duyệt của một máy. Cloud Mode lưu lên PostgreSQL để dùng nhiều máy. Mỗi bảng đều bật **Row Level Security**, nên người này không bao giờ đọc được dữ liệu của người khác, kể cả khi ai đó lấy được anon key (anon key vốn công khai).
+
+1. Vào <https://supabase.com> → **Start your project** → đăng nhập bằng GitHub.
+2. **New project**:
+   - *Name*: `studyos`.
+   - *Database Password*: bấm **Generate**, rồi **lưu vào trình quản lý mật khẩu** (không lưu vào file trong dự án, không gửi cho ai).
+   - *Region*: **Southeast Asia (Singapore)** cho nhanh nhất từ Việt Nam.
+   - Gói **Free**.
+3. Chờ khoảng 2 phút cho project khởi tạo xong.
+4. Menu trái → **SQL Editor** → **New query**. Chạy **lần lượt** 3 file, mỗi file một lần:
+   1. Mở `database/001_initial_schema.sql` trong VS Code → `Ctrl + A`, `Ctrl + C` → dán vào SQL Editor → **Run**. Phải thấy "Success. No rows returned".
+   2. Làm tương tự với `database/002_auto_create_profile.sql`.
+   3. Rồi `database/003_algo_wrong_attempts.sql`.
+
+   Nếu báo lỗi: chụp màn hình lỗi gửi mình. **Không** sửa SQL theo kiểu "tắt RLS cho chạy được".
+5. **Kiểm tra RLS** (quan trọng). Chạy câu này trong SQL Editor:
+   ```sql
+   select tablename, rowsecurity
+   from pg_tables
+   where schemaname = 'public'
+   order by tablename;
+   ```
+   Kết quả phải có **13 bảng**, cột `rowsecurity` đều là **true**. Có bảng nào `false` thì dừng lại và báo mình.
+
+---
+
+## 3. Bật đăng nhập Google (25 phút)
+
+**Tại sao:** Supabase Auth lo phần đăng nhập. Google chỉ xác nhận "người này là ai" rồi trả về Supabase. App không bao giờ thấy mật khẩu Google của bạn.
+
+### 3.1. Lấy địa chỉ callback của Supabase
+
+Supabase → **Authentication** → **Sign In / Providers** → **Google** → copy dòng **Callback URL**, dạng:
+```
+https://<mã-project>.supabase.co/auth/v1/callback
+```
+
+### 3.2. Tạo OAuth Client trên Google Cloud
+
+1. Vào <https://console.cloud.google.com> → tạo project mới tên `StudyOS`.
+2. **APIs & Services** → **OAuth consent screen** (hoặc **Google Auth Platform**):
+   - *User type*: **External**.
+   - Điền tên app `StudyOS`, email hỗ trợ, email liên hệ.
+   - *Scopes*: để mặc định (`email`, `profile`, `openid`). Quyền Google Drive để Chặng 4.
+   - *Test users*: thêm email Google của bạn (khi app còn ở chế độ Testing thì chỉ email trong danh sách này đăng nhập được).
+3. **Credentials** → **Create credentials** → **OAuth client ID**:
+   - *Application type*: **Web application**.
+   - *Authorized JavaScript origins*: `http://localhost:4173`, `http://localhost:5173` (thêm địa chỉ Vercel ở bước 6).
+   - *Authorized redirect URIs*: dán **Callback URL** của Supabase ở 3.1.
+   - **Create** → copy **Client ID** và **Client Secret**.
+
+### 3.3. Dán vào Supabase
+
+1. Supabase → **Authentication** → **Sign In / Providers** → **Google** → bật **Enable**.
+2. Dán **Client ID** và **Client Secret** → **Save**.
+   - Client Secret chỉ nằm trên Supabase (phía server). **Không** đưa vào `.env.local` hay code.
+3. **Authentication** → **URL Configuration**:
+   - *Site URL*: tạm để `http://localhost:4173` (đổi sang địa chỉ Vercel ở bước 6).
+   - *Redirect URLs*: thêm `http://localhost:4173` và `http://localhost:5173`.
+
+---
+
+## 4. Tạo `.env.local` và thử Cloud Mode (10 phút)
+
+1. Supabase → **Project Settings** → **API** (hoặc **Data API**): copy **Project URL** và khóa **anon / public**.
+   - **Không** copy khóa `service_role`. Khóa đó có toàn quyền, bỏ qua RLS, và không bao giờ được nằm ở Frontend.
+2. Trong thư mục dự án, tạo file `.env.local` (cùng chỗ với `.env.example`) với **đúng 2 dòng**:
+   ```env
+   VITE_SUPABASE_URL=https://<mã-project>.supabase.co
+   VITE_SUPABASE_ANON_KEY=<anon key vừa copy>
+   ```
+   `.env.local` đã có trong `.gitignore`, sẽ không bị đẩy lên GitHub. Kiểm tra bằng `git status`: file này **không** được hiện ra.
+3. Chạy lại `npm run app` → màn hình chào có nút **"Đăng nhập Google (Cloud Mode)"** bấm được → đăng nhập.
+4. Kiểm tra: thêm một môn học → vào Supabase → **Table Editor** → bảng `subjects` → thấy dòng mới.
+5. Kiểm tra RLS bằng tay: đăng nhập tài khoản Google thứ hai (nhớ thêm vào Test users) → **không** thấy môn học của tài khoản thứ nhất.
+
+---
+
+## 5. Deploy Edge Function `codeforces-sync` (15 phút)
+
+**Tại sao:** Codeforces chặn nếu gọi API quá dày. Function này cache kết quả 30 phút phía server, dùng chung cho mọi thiết bị. Function chạy bằng JWT của người đăng nhập nên RLS vẫn áp dụng, không cần `service_role`.
+
+1. Cài Supabase CLI qua npx (không cần cài toàn cục), đăng nhập:
+   ```bash
+   npx supabase login
+   ```
+   Trình duyệt mở ra → xác nhận.
+2. Liên kết với project (mã project là phần `<mã-project>` trong URL):
+   ```bash
+   npx supabase link --project-ref <mã-project>
+   ```
+   Nếu được hỏi mật khẩu database: dùng mật khẩu đã lưu ở bước 2.
+3. Deploy:
+   ```bash
+   npx supabase functions deploy codeforces-sync
+   ```
+   Function chỉ dùng `SUPABASE_URL` và `SUPABASE_ANON_KEY`, là 2 biến Supabase tự cấp. **Không cần** đặt secret nào.
+4. Thử: trong app (Cloud Mode) → **Thuật toán** → ô "Đồng bộ Codeforces" → nhập handle của bạn → **Đồng bộ**. Bài đã AC hiện ra.
+
+---
+
+## 6. Đưa app lên mạng (Vercel) (20 phút)
+
+**Tại sao:** nhà tuyển dụng chỉ cần bấm link, không phải `npm install`. Dự án đã có sẵn `vercel.json`: mọi đường dẫn (ví dụ `/review`) đều trả về app thay vì báo 404, và `sw.js` không bị cache để người dùng luôn nhận bản mới.
+
+1. Vào <https://vercel.com> → đăng nhập bằng GitHub.
+2. **Add New** → **Project** → chọn repo **Studying-Journey-OS** → **Import**.
+3. *Framework Preset*: **Vite**. Build Command và Output Directory để Vercel đọc từ `vercel.json`.
+4. **Environment Variables** (bỏ qua nếu chỉ muốn đăng bản Demo):
+   - `VITE_SUPABASE_URL` = như trong `.env.local`.
+   - `VITE_SUPABASE_ANON_KEY` = như trong `.env.local`.
+   - `VITE_SENTRY_DSN` = (nếu làm bước 7).
+   - Biến `VITE_*` được gắn vào lúc **build**: đổi biến xong phải **Redeploy** mới có hiệu lực.
+5. **Deploy** → nhận địa chỉ dạng `https://studying-journey-os.vercel.app`.
+6. Nếu dùng Cloud Mode, cập nhật địa chỉ mới ở 2 nơi:
+   - Google Cloud → OAuth client → thêm vào *Authorized JavaScript origins*.
+   - Supabase → **Authentication** → **URL Configuration** → *Site URL* = địa chỉ Vercel; thêm nó vào *Redirect URLs*.
+7. Mở link trên điện thoại hoặc máy khác → bấm "Trải nghiệm Demo" → chạy được.
+8. Thêm link vào đầu `README.md` (dòng "Xem thử...") và vào CV.
+
+Từ giờ mỗi lần push lên `main`, Vercel tự build lại. CI trên GitHub vẫn kiểm tra lint → typecheck → test → build → E2E.
+
+---
+
+## 7. Bật Sentry (tùy chọn) (15 phút)
+
+**Tại sao:** khi app đã lên mạng, người khác gặp lỗi mà bạn không biết. Sentry gom lỗi (kèm vị trí trong code) về một chỗ.
+
+- **Mặc định tắt.** Không có DSN thì thư viện Sentry không nằm trong bản build và không gửi gì.
+- **DSN là khóa công khai.** Nó chỉ cho phép *gửi* lỗi vào project, không đọc được gì, nên được phép nằm ở Frontend.
+- **Quyền riêng tư.** Trước khi gửi, app đã xóa email, IP và query string trên URL, đồng thời cắt ngắn log. Nội dung ghi chú của bạn không bị gửi đi.
+
+1. Vào <https://sentry.io> → đăng ký gói **Developer (Free)**.
+2. **Create Project** → platform **React** → đặt tên `studyos` → **Create**.
+3. Copy **DSN**, dạng `https://<khóa>@o<số>.ingest.<vùng>.sentry.io/<số>`.
+4. Thêm vào `.env.local` (một dòng mới):
+   ```env
+   VITE_SENTRY_DSN=<DSN vừa copy>
+   ```
+   Nếu đã deploy: thêm cùng biến đó vào Vercel → **Redeploy**.
+5. Thử: chạy `npm run app` → mở DevTools (`F12`) → tab **Console** → gõ:
+   ```js
+   setTimeout(() => { throw new Error('Thử Sentry') })
+   ```
+   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@0.6.0`.
+6. Khuyên bật thêm trong Sentry → **Project Settings**:
+   - **Security & Privacy** → bật **Data Scrubber** và **Use Default Scrubbers** (lớp chặn thứ hai).
+   - **Inbound Filters** → bật lọc lỗi từ extension trình duyệt và localhost (đỡ nhiễu).
+   - **Allowed Domains**: chỉ để địa chỉ Vercel của bạn.
+
+---
+
+## 8. Cài app lên Taskbar Windows (5 phút)
+
+1. Mở app trong **Microsoft Edge**: địa chỉ Vercel, hoặc `http://localhost:4173` nếu chạy trên máy.
+2. Thanh địa chỉ → biểu tượng **"Cài đặt ứng dụng"** (hình màn hình có dấu +), hoặc menu `...` → **Ứng dụng** → **Cài đặt StudyOS**.
+3. Sau khi cài: chuột phải biểu tượng StudyOS trên Taskbar → **Ghim vào thanh tác vụ**.
+4. App mở thành cửa sổ riêng, chạy cả khi mất mạng. Có bản mới thì app tự tải ngầm và dùng bản mới từ lần mở sau (không cần cài lại).
+
+Chi tiết (sao lưu, gỡ cài đặt): `PROGRESS.md` mục 7.
+
+---
+
+## 9. Chuẩn bị cho CV / phỏng vấn
+
+1. Đọc `docs/NHAT_KY_PHAT_TRIEN.md`. Mỗi quyết định kỹ thuật đều có phần **"Tại sao"**, đó chính là câu trả lời phỏng vấn.
+2. Tự trả lời thành tiếng (không nhìn tài liệu) các câu hay bị hỏi:
+   - Repository Pattern giúp gì khi có 2 chế độ Guest/Cloud?
+   - RLS là gì? Vì sao anon key công khai mà dữ liệu vẫn an toàn?
+   - SM-2 hoạt động thế nào? EF sàn 1.3 để làm gì?
+   - Vì sao đọc PDF và tính bố cục đồ thị phải chạy trong Web Worker?
+   - Vì sao Focus Dock không bị ngắt khi chuyển trang?
+   - Error Boundary bắt được lỗi gì và **không** bắt được lỗi gì? (Gợi ý: lỗi trong event handler và trong `setTimeout` thì không bắt được.)
+   - Vì sao chọn Oxlint thay ESLint ở dự án này?
+   - Làm thế nào để Demo Mode không tải Supabase/Sentry? (dynamic `import()` + điều kiện tính được lúc build)
+3. Chạy lại số liệu hiệu năng trên máy bạn: `npm run bench` và `npm run bench:demo`. Nhớ vài con số chính (ví dụ "vào Demo dưới 200 ms, JS lần đầu khoảng 205 kB gzip").
+4. Quay một video ngắn (1–2 phút) đi hết Tour 30 giây, gắn link vào README.
+
+---
+
+## Việc còn lại của lộ trình (mình sẽ làm khi bạn sẵn sàng)
+
+- **Chặng 4**: Offline Sync Queue (ghi khi mất mạng, tự đẩy lên khi có mạng), tìm kiếm toàn văn tiếng Việt trên PostgreSQL, đồng bộ Google Drive (Refresh Token chỉ nằm phía server, mã hóa AES-256-GCM), Realtime.
+- Chặng 4 cần bước 2–5 ở trên chạy được trước, vì phải thử trên Supabase thật.

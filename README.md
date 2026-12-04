@@ -1,9 +1,9 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.5.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-330%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-Playwright-2f8f5b)
+![Version](https://img.shields.io/badge/version-0.6.0-3b6ea8)
+![Unit tests](https://img.shields.io/badge/unit%20tests-357%20passing-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-15%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 **Hệ điều hành học tập cá nhân cho sinh viên CNTT**, cài được lên Taskbar Windows (PWA) và chạy được khi không có mạng. StudyOS gom vào một chỗ:
@@ -13,8 +13,9 @@
 - Ôn thẻ theo lặp ngắt quãng (SM-2).
 - Phòng thi thử và kho lỗi sai.
 - Theo dõi bài thuật toán (đồng bộ Codeforces).
-- Thống kê độ sẵn sàng đi thi.
+- Thống kê độ sẵn sàng đi thi, bản đồ điểm yếu, báo cáo học kỳ in ra PDF.
 - Đồ thị tri thức.
+- Bảng nháp vẽ tay (`Alt + D`).
 - Góc tập trung có nhạc nền tự tổng hợp.
 
 > *A personal learning OS for CS students — React 19 + TypeScript + IndexedDB/Supabase, offline-first PWA.*
@@ -45,11 +46,13 @@ Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 | **Thi thử** | 4 loại câu, chế độ **Boss Fight** (toàn màn hình, đếm rời tab), phân tích sau thi (chậm mà sai, vội mà sai...), nhập/xuất bộ đề JSON |
 | **Kho lỗi sai** | Ghi nguyên nhân gốc, thống kê điểm yếu, biến lỗi thành thẻ ôn hoặc "đề diệt lỗi sai" 15 phút |
 | **Thuật toán** | Đồng bộ **Codeforces** (throttle + cache), Snippet Vault, biểu đồ theo rating, lên lịch giải lại bằng SM-2 |
-| **Thống kê** | Heatmap 12 tháng, **Readiness Score** từng môn, tổng kết tuần, dự báo thẻ đến hạn, điểm yếu theo chương; **ảnh "Tổng kết tuần" PNG** để chia sẻ |
+| **Thống kê** | Heatmap 12 tháng, **Readiness Score** từng môn, tổng kết tuần, dự báo thẻ đến hạn, điểm yếu theo chương; **Bản đồ điểm yếu** (radar SVG: độ phủ / thi thử / độ vững thẻ theo môn); **ảnh "Tổng kết tuần" PNG** để chia sẻ |
+| **Báo cáo học kỳ** | Trang `/report` tổng hợp học kỳ / 90 ngày / toàn bộ; **xuất PDF** bằng chính trình duyệt (CSS in ấn A4, luôn nền trắng kể cả khi đang ở giao diện tối) |
 | **Đồ thị tri thức** | Môn học, ghi chú, lỗi sai thành một mạng lưới; thấy liên kết chéo môn, ghi chú mồ côi, chủ đề chưa viết |
 | **Focus Dock** | Pomodoro/Flowtime **không bao giờ bị ngắt** khi chuyển trang; âm thanh Binaural/noise tự tổng hợp bằng Web Audio |
+| **Bảng nháp `Alt + D`** | Canvas vẽ nhanh đồ thị, cây, sơ đồ khi giải bài: bút, đường, mũi tên, nút tròn, tẩy; hoàn tác/làm lại; chép/tải PNG; tự lưu |
 | **`Ctrl + K`** | Bảng lệnh tìm **không dấu**, viết tắt (`mmt` → *Mạng máy tính*), tìm trong nội dung ghi chú |
-| **Dữ liệu** | Guest Mode (IndexedDB) hoặc Cloud Mode (Supabase); **sao lưu/khôi phục JSON**; giao diện Sáng/Tối |
+| **Dữ liệu** | Guest Mode (IndexedDB) hoặc Cloud Mode (Supabase); **sao lưu/khôi phục JSON**; giao diện Sáng/Tối; theo dõi lỗi **Sentry tùy chọn** (tắt mặc định) |
 | **Demo cho nhà tuyển dụng** | **Tour 30 giây** tự nhận biết từng bước đã làm (không phải bấm "Tiếp"), có nút "Làm giúp tôi" |
 
 ---
@@ -87,6 +90,9 @@ flowchart LR
   - Edge Function dùng JWT người dùng nên RLS vẫn áp dụng, không cần `service_role`.
 - **Migration IndexedDB có test.** Dexie v1 → v7, cộng cơ chế *seed bổ sung*: máy đã dùng bản cũ chỉ được **thêm** dữ liệu mẫu mới, không mất dữ liệu đã nhập.
 - **Ảnh tổng kết tuần vẽ bằng Canvas 2D**, không chụp DOM: không thêm thư viện, ảnh cố định 1200×675 nét gấp 2. Phần số liệu (khung 2 giờ hiệu quả bằng cửa sổ trượt, cắt chữ bằng tìm kiếm nhị phân) là hàm thuần có test.
+- **Bảng nháp lưu nét vẽ dạng vector** (không phải ảnh): hoàn tác/tẩy theo từng nét, lưu localStorage vài KB qua Zod, màu lưu theo *vai trò* nên đổi Sáng/Tối là nét tự đổi màu. Cục tẩy lấy mẫu cả đoạn chuột quét qua để không "nhảy cóc" qua nét khi rê nhanh.
+- **Error Boundary cấp trang**: một trang lỗi chỉ thay vùng nội dung bằng thông báo, thanh bên và Focus Dock vẫn chạy.
+- **Sentry opt-in, tôn trọng quyền riêng tư**: không có `VITE_SENTRY_DSN` thì SDK không có trong bản build; có DSN thì tải động và trước khi gửi xóa email/IP/query string, cắt ngắn breadcrumb.
 - **Recruiter Tour là máy trạng thái thuần** nhận "tín hiệu" từ các store sẵn có (từ khóa `Ctrl+K`, đồng hồ, đường dẫn), lưu tiến độ qua Zod.
 - **Sao lưu an toàn.** File JSON được validate bằng chính schema của app, khôi phục trong **một transaction** (lỗi giữa chừng thì tự hoàn tác).
 - **Giao diện.**
@@ -100,17 +106,38 @@ flowchart LR
 ## Chất lượng
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
-- **330 unit test** (Vitest) cho logic thuần.
-- **E2E Playwright** cho 3 luồng chính, chạy trên bản build production:
-  - vào Demo + đi hết Tour;
-  - nộp bài thi → câu sai tự vào Kho lỗi sai;
-  - chuyển 4 trang mà đồng hồ Pomodoro và âm thanh không bị ngắt.
-- **GitHub Actions, 2 job song song:** `verify` (typecheck → unit test → build) và `e2e` (lưu báo cáo + trace khi hỏng).
+- **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
+- **357 unit test** (Vitest) cho logic thuần.
+- **15 luồng E2E Playwright**, chạy trên bản build production:
+  - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
+  - ôn thẻ SM-2, thêm môn, kho lỗi sai, sửa ghi chú `[[wiki]]`, thêm bài thuật toán: dữ liệu còn sau khi tải lại;
+  - sao lưu JSON → khôi phục; nộp bài thi → câu sai vào Kho lỗi sai;
+  - Focus Dock không ngắt khi chuyển trang, kể cả khi một trang bị lỗi (Error Boundary).
+- **GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (lưu báo cáo + trace khi hỏng).
 - Smoke test giao diện trên Edge headless cho từng tính năng. Trang nặng được lazy-load.
+
+## Hiệu năng
+
+Đo trên máy dev (Windows, Edge, không giới hạn mạng/CPU), bản build production. Tự đo lại: `npm run bench` và `npm run bench:demo`.
+
+| Chỉ số | Kết quả |
+| :--- | ---: |
+| Màn hình chào hiện chữ đầu tiên (FCP) | ~170 ms |
+| Bấm "Trải nghiệm Demo" → có dữ liệu mẫu (gồm ghi IndexedDB) | ~190 ms |
+| JS tải lần đầu (nén gzip) | ~205 kB |
+| Bố cục đồ thị 150 nút / 298 cạnh, 300 vòng (trong Web Worker) | ~18 ms |
+| Bố cục đồ thị 300 nút / 598 cạnh, 300 vòng | ~67 ms |
+| Tìm `Ctrl+K` không dấu trên 2.000 mục | ~4,6 ms |
+| SM-2: chấm 10.000 thẻ | ~14 ms |
+
+Những gì giữ cho lần tải đầu nhẹ:
+- pdf.js, KaTeX, shiki chỉ tải khi mở trang cần (lazy route);
+- `supabase-js` chỉ tải khi đã cấu hình Cloud: Demo Mode bớt ~56 kB gzip;
+- Sentry bị loại hẳn khỏi bản build khi không cấu hình DSN.
 
 ## Công nghệ
 
-React 19 · Vite 8 · TypeScript 7 · Tailwind CSS 4 · TanStack Query 5 · Zustand 5 · Zod 4 · Dexie 4 (IndexedDB) · React Router 8 · Supabase (PostgreSQL, Auth, Edge Functions) · pdf.js · shiki · KaTeX · vite-plugin-pwa · Vitest · Playwright
+React 19 · Vite 8 · TypeScript 7 · Tailwind CSS 4 · TanStack Query 5 · Zustand 5 · Zod 4 · Dexie 4 (IndexedDB) · React Router 8 · Supabase (PostgreSQL, Auth, Edge Functions) · pdf.js · shiki · KaTeX · vite-plugin-pwa · Vitest · Playwright · Oxlint · Sentry (tùy chọn)
 
 ## Chạy trên máy
 
@@ -123,6 +150,9 @@ npm run dev         # chế độ phát triển (http://localhost:5173)
 npm test            # unit test
 npm run e2e         # build + Playwright E2E (trên Windows dùng Edge có sẵn)
 npm run typecheck   # kiểm tra TypeScript
+npm run lint        # Oxlint
+npm run bench       # benchmark logic lõi
+npm run bench:demo  # đo thời gian vào Demo trên bản build thật
 ```
 
 Không cần cấu hình gì để dùng Demo. Muốn bật **Cloud Mode**:
@@ -131,6 +161,8 @@ Không cần cấu hình gì để dùng Demo. Muốn bật **Cloud Mode**:
 2. Chạy lần lượt `database/001` → `002` → `003`.
 3. Tạo `.env.local` từ `.env.example`, chỉ gồm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
 
+Hướng dẫn chi tiết từng bước (Supabase, Google OAuth, Edge Function, Sentry, đưa lên mạng): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
+
 ## Cấu trúc thư mục
 
 ```text
@@ -138,12 +170,14 @@ src/
 ├── app/            # AppShell (layout gốc + Focus Dock), router, theme, session
 ├── features/       # Mỗi tính năng một thư mục: UI + hook + lib/ (logic thuần)
 │   ├── subjects/  reader/  review/  exam/  mistakes/  algo/
-│   ├── analytics/  graph/  focus-studio/  command-palette/  demo-tour/
+│   ├── analytics/  graph/  report/  scratchpad/  focus-studio/  command-palette/  demo-tour/
 ├── repositories/   # IRepository + LocalGuestRepository (Dexie) + SupabaseRepository
-├── lib/            # sm2, readiness, search (bỏ dấu), wikiLinks, backup, theme, audio...
+├── lib/            # sm2, readiness, search (bỏ dấu), wikiLinks, backup, theme, audio, monitoring...
 └── types/          # Schema Zod cho mọi entity
 tests/unit/         # Vitest
-tests/e2e/          # Playwright: guest-tour, exam-submission, focus-dock-navigation
+tests/e2e/          # Playwright: 15 luồng (tour, mọi trang, học tập, sao lưu, Error Boundary...)
+tests/bench/        # Benchmark logic lõi (tinybench)
+scripts/            # bench-demo.mjs: đo thời gian vào Demo
 database/           # SQL schema, RLS, migration
 supabase/functions/ # Edge Functions (Deno)
 contracts/          # Dữ liệu demo + định dạng bộ đề (JSON Schema)
@@ -153,6 +187,7 @@ docs/               # Nhật ký phát triển, ảnh chụp màn hình
 
 ## Tài liệu
 
+- [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md): **việc chủ dự án cần tự làm**, từng bước (tài khoản, khóa, triển khai).
 - [`PROGRESS.md`](PROGRESS.md): app đang làm được gì, tiến độ theo lộ trình, hướng dẫn cài lên Windows.
 - [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md): giải thích từng quyết định kỹ thuật của đợt gần nhất.
 - [`_BLUEPRINT/`](_BLUEPRINT/): tầm nhìn sản phẩm, kiến trúc, schema + RLS, các bài toán backend khó, lộ trình 6 chặng.
@@ -164,4 +199,4 @@ docs/               # Nhật ký phát triển, ảnh chụp màn hình
 | :--- | :--- |
 | 0–3 · Nền tảng, Focus Dock, Split Reader, SM-2, Thi thử, Kho lỗi sai, Thuật toán | Code xong; phần Cloud chờ chạy trên Supabase thật |
 | 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Chưa bắt đầu |
-| 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, E2E + CI ✅ · Báo cáo học kỳ PDF, Sentry | Gần xong |
+| 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, Bản đồ điểm yếu, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry, Oxlint, E2E + CI, benchmark | Xong phần code; Sentry chờ bạn tạo tài khoản |

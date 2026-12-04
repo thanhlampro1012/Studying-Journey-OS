@@ -1,10 +1,12 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.6.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-357%20passing-2f8f5b)
+![Version](https://img.shields.io/badge/version-0.8.0-3b6ea8)
+![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-15%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+
+**Tiếng Việt** · [English](README.en.md)
 
 **Hệ điều hành học tập cá nhân cho sinh viên CNTT**, cài được lên Taskbar Windows (PWA) và chạy được khi không có mạng. StudyOS gom vào một chỗ:
 
@@ -51,8 +53,8 @@ Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 | **Đồ thị tri thức** | Môn học, ghi chú, lỗi sai thành một mạng lưới; thấy liên kết chéo môn, ghi chú mồ côi, chủ đề chưa viết |
 | **Focus Dock** | Pomodoro/Flowtime **không bao giờ bị ngắt** khi chuyển trang; âm thanh Binaural/noise tự tổng hợp bằng Web Audio |
 | **Bảng nháp `Alt + D`** | Canvas vẽ nhanh đồ thị, cây, sơ đồ khi giải bài: bút, đường, mũi tên, nút tròn, tẩy; hoàn tác/làm lại; chép/tải PNG; tự lưu |
-| **`Ctrl + K`** | Bảng lệnh tìm **không dấu**, viết tắt (`mmt` → *Mạng máy tính*), tìm trong nội dung ghi chú |
-| **Dữ liệu** | Guest Mode (IndexedDB) hoặc Cloud Mode (Supabase); **sao lưu/khôi phục JSON**; giao diện Sáng/Tối; theo dõi lỗi **Sentry tùy chọn** (tắt mặc định) |
+| **`Ctrl + K`** | Bảng lệnh tìm **không dấu**, viết tắt (`mmt` → *Mạng máy tính*); **tìm toàn văn** trong ghi chú, lỗi sai, thẻ ôn (Demo: trên IndexedDB; Cloud: Full-Text Search của PostgreSQL) |
+| **Dữ liệu** | Guest Mode (IndexedDB) hoặc Cloud Mode (Supabase) có **hàng đợi offline** tự đồng bộ; **sao lưu/khôi phục JSON**; giao diện Sáng/Tối; theo dõi lỗi **Sentry tùy chọn** (tắt mặc định) |
 | **Demo cho nhà tuyển dụng** | **Tour 30 giây** tự nhận biết từng bước đã làm (không phải bấm "Tiếp"), có nút "Làm giúp tôi" |
 
 ---
@@ -63,7 +65,8 @@ Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 flowchart LR
   UI["React 19 UI<br/>(features/*)"] -->|TanStack Query| REPO{{"IRepository"}}
   REPO --> GUEST["LocalGuestRepository<br/>Dexie · IndexedDB"]
-  REPO --> CLOUD["SupabaseRepository<br/>PostgreSQL + RLS"]
+  REPO --> OFFLINE["OfflineRepository<br/>hàng đợi · Sync Engine"]
+  OFFLINE --> CLOUD["SupabaseRepository<br/>PostgreSQL + RLS + FTS"]
   CLOUD --> EDGE["Edge Functions<br/>codeforces-sync"]
   UI -.->|postMessage| WORKERS["Web Workers<br/>pdf.js · deck parser · graph layout"]
   UI --- DOCK["Focus Dock<br/>Zustand + Web Audio (ngoài Router)"]
@@ -78,6 +81,8 @@ flowchart LR
 
 ## Điểm kỹ thuật đáng chú ý
 
+- **Offline Sync Engine tự viết.** Ghi vào hàng đợi IndexedDB trước, gửi lên server theo thứ tự khi có mạng; gộp các lần sửa cùng bản ghi; thử lại theo backoff 2 s → 60 s; ghi idempotent (UUID do client tạo + upsert); ghi chú bị sửa ở hai nơi thì giữ cả hai bản ("Conflict Copy") thay vì ghi đè.
+- **Tìm kiếm toàn văn tiếng Việt trên PostgreSQL** (`database/004`). Cột `tsvector` sinh tự động + chỉ mục GIN, bỏ dấu bằng `unaccent` nên `dinh tuyen` khớp *Định tuyến*; truy vấn tiền tố để gõ dở vẫn ra; `pg_trgm` bắt lỗi gõ sai tiêu đề. Hàm chạy `SECURITY INVOKER` nên RLS vẫn áp dụng; đã chạy thử trên Postgres thật (PGlite) với 2 người dùng.
 - **SM-2 viết tay.** EF sàn 1.3, chuỗi khoảng 1 → 6 → I·EF, trần 10 năm. Phiên ôn là một reducer thuần.
 - **Readiness Score** = 0,35 · độ phủ chương + 0,40 · điểm thi thử **có trọng số bán rã 10 ngày** + 0,25 · độ vững thẻ SM-2. Thiếu dữ liệu thì tính 0 và báo rõ, không "làm đẹp" con số.
 - **Knowledge Graph.**
@@ -107,7 +112,7 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
 - **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
-- **357 unit test** (Vitest) cho logic thuần.
+- **392 unit test** (Vitest) cho logic thuần, gồm Sync Engine và tìm kiếm.
 - **15 luồng E2E Playwright**, chạy trên bản build production:
   - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
   - ôn thẻ SM-2, thêm môn, kho lỗi sai, sửa ghi chú `[[wiki]]`, thêm bài thuật toán: dữ liệu còn sau khi tải lại;
@@ -158,7 +163,7 @@ npm run bench:demo  # đo thời gian vào Demo trên bản build thật
 Không cần cấu hình gì để dùng Demo. Muốn bật **Cloud Mode**:
 
 1. Tạo project Supabase.
-2. Chạy lần lượt `database/001` → `002` → `003`.
+2. Chạy lần lượt `database/001` → `002` → `003` → `004`.
 3. Tạo `.env.local` từ `.env.example`, chỉ gồm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
 
 Hướng dẫn chi tiết từng bước (Supabase, Google OAuth, Edge Function, Sentry, đưa lên mạng): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
@@ -198,5 +203,5 @@ docs/               # Nhật ký phát triển, ảnh chụp màn hình
 | Chặng | Trạng thái |
 | :--- | :--- |
 | 0–3 · Nền tảng, Focus Dock, Split Reader, SM-2, Thi thử, Kho lỗi sai, Thuật toán | Code xong; phần Cloud chờ chạy trên Supabase thật |
-| 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Chưa bắt đầu |
+| 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Xong Offline Sync + FTS tiếng Việt; còn Drive, Realtime |
 | 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, Bản đồ điểm yếu, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry, Oxlint, E2E + CI, benchmark | Xong phần code; Sentry chờ bạn tạo tài khoản |

@@ -12,6 +12,8 @@ import { createSupabaseApplier } from './supabaseApplier'
 import { SyncEngine, type ApplyResult, type SyncSnapshot } from './syncEngine'
 import type { QueuedMutation } from './lib/mutation'
 import type { SyncQueue } from './offline/readCache'
+import { createLocalSearch } from '@/repositories/localSearch'
+import { RemoteError, isRetryableError } from '@/repositories/supabase/unwrap'
 
 export class OfflineRepository implements IRepository {
   readonly mode: DataMode = 'cloud'
@@ -23,6 +25,7 @@ export class OfflineRepository implements IRepository {
   readonly focusSessions: IRepository['focusSessions']
   readonly cards: IRepository['cards']
   readonly mistakes: IRepository['mistakes']
+  readonly search: IRepository['search']
   /** `updated_at` của server theo id ghi chú (mốc phát hiện xung đột). */
   private readonly noteStamps = new Map<string, string>()
 
@@ -35,6 +38,7 @@ export class OfflineRepository implements IRepository {
     this.focusSessions = createOfflineFocusSessions(inner.focusSessions, queue)
     this.cards = createOfflineCards(inner.cards, queue)
     this.mistakes = createOfflineMistakes(inner.mistakes, queue)
+    this.search = createOfflineSearch(inner.search, createLocalSearch(this))
   }
 
   /** Engine báo một mutation đã lên server: cập nhật mốc để lần sửa sau không bị coi là xung đột. */
@@ -42,6 +46,25 @@ export class OfflineRepository implements IRepository {
     if (m.entity !== 'notes') return
     if (r.kind === 'applied' && r.serverUpdatedAt) this.noteStamps.set(m.recordId, r.serverUpdatedAt)
     else if (r.kind !== 'applied' || m.op === 'delete') this.noteStamps.delete(m.recordId)
+  }
+}
+
+/**
+ * Online: tìm trên server (toàn văn, mọi dữ liệu). Mất mạng / server lỗi tạm thời: tìm trên bản đệm
+ * cục bộ (ghi chú đã đọc + thay đổi đang chờ gửi) để Ctrl+K không bao giờ trống trơn.
+ * 404 = database chưa chạy 004 (chưa có RPC): cũng tìm cục bộ thay vì mất hẳn kết quả nội dung.
+ */
+export function createOfflineSearch(remote: IRepository['search'], local: IRepository['search']): IRepository['search'] {
+  return {
+    query: async (text, limit) => {
+      try {
+        return await remote.query(text, limit)
+      } catch (e) {
+        const missingRpc = e instanceof RemoteError && e.status === 404
+        if (!isRetryableError(e) && !missingRpc) throw e
+        return local.query(text, limit)
+      }
+    },
   }
 }
 

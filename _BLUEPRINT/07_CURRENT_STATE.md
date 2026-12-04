@@ -1,16 +1,18 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.7.0`
+- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.8.0`
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.
   - Quy ước: chỉ commit khi lint + typecheck + test + build (+ E2E nếu đụng UI) đều qua, rồi **push ngay** lên `origin` (`gh` đã đăng nhập).
   - CI GitHub Actions chạy cho mọi push (2 job: `verify` + `e2e`).
-- **Chặng đang thực hiện:** **CHẶNG 4 — ĐANG LÀM.** Xong: **Offline Sync Engine** (hàng đợi IndexedDB, backoff, phát hiện xung đột ghi chú, ô trạng thái đồng bộ). Còn: FTS tiếng Việt (`database/004` + `Ctrl+K` Cloud), Realtime Pomodoro, Drive Delta.
+- **Chặng đang thực hiện:** **CHẶNG 4 — ĐANG LÀM.** Xong: **Offline Sync Engine** (hàng đợi IndexedDB, backoff, phát hiện xung đột ghi chú, ô trạng thái đồng bộ) và **FTS tiếng Việt** (`database/004` + `repo.search` + `Ctrl+K`). Còn: Realtime Pomodoro, Drive Delta.
+  - **FTS:** `database/004_fulltext_search.sql` (cột `search_tsv` sinh tự động + GIN trên notes/mistake_vault/sm2_cards, `vi_prefix_query`, `vi_excerpt`, `search_workspace` viết lại bằng `LANGUAGE sql` SECURITY INVOKER, trả `excerpt`). Đã chạy thử 001→004 trên PGlite (`scratchpad/pg/test004.mjs`, không nằm trong repo). Client: `IRepository.search` (`types/search.ts`, `lib/workspaceSearch.ts`, `repositories/localSearch.ts`, `repositories/supabase/supabaseSearch.ts`, `createOfflineSearch` dự phòng khi retryable hoặc 404). Palette: `CommandItem.ranked` = không lọc lại; nhóm mới "Lỗi sai", "Thẻ ôn". Chủ dự án **chưa chạy 004**.
+  - `README.en.md`: README tiếng Anh, liên kết qua lại với `README.md`.
   - Chặng 5 đã code xong; app chạy trên GitHub Pages: <https://thanhlampro1012.github.io/Studying-Journey-OS/> (job `deploy` của CI).
   - **Supabase đã tạo (04/12):** chủ dự án chạy xong SQL 001–003, bật Google OAuth, tạo GitHub Variables `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (anon). Job `deploy` truyền 2 biến (+ `VITE_SENTRY_DSN` nếu có) vào build; verify/e2e vẫn build Demo thuần. Đã kiểm: bản live chuyển sang form đăng nhập Google, callback đúng, không lỗi console.
   - Phần cần Supabase **đã viết code nhưng chưa chạy thử với server thật**: Cloud Mode, Offline Sync, Edge Function `codeforces-sync`, Google Drive (Chặng 2). Chủ dự án làm `docs/VIEC_CAN_LAM.md` bước 2–5 rồi thử.
-- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: mục 12–17, phần 3: mục 18–25, phần 4: mục 26–30).
+- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: mục 12–17, phần 3: mục 18–25, phần 4: mục 26–30, phần 5: mục 31–34).
 - **Việc chủ dự án tự làm, từng bước:** [`docs/VIEC_CAN_LAM.md`](../docs/VIEC_CAN_LAM.md) (Demo checklist, Supabase + RLS check, Google OAuth, `.env.local`, Edge Function, Vercel, Sentry, Taskbar).
 - **Sở thích toàn cục của chủ dự án** nằm ở `~/.claude/CLAUDE.md`: bảng màu GitHub Dark Dimmed (tối) + GitHub Light (sáng) cho MỌI dự án.
 

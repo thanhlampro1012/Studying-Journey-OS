@@ -1,6 +1,6 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **04/12/2026** · Phiên bản: `0.6.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **04/12/2026** · Phiên bản: `0.8.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
 > Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5 (phần 1, 2, 3): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
@@ -18,7 +18,7 @@
 | **1** | Focus Dock bất tử, Web Audio, Micro-Log, `Ctrl + K` | 🟢 **Code xong** — chờ dùng thật vài buổi để tinh chỉnh |
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟡 **~70%** — phần chạy trên máy đã xong; còn Google Drive (cần Supabase) |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
-| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟡 **Đang làm** — Offline Sync xong (hàng đợi, tự gửi lại, xử lý xung đột ghi chú); còn FTS, Realtime, Drive Delta |
+| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟡 **Đang làm** — xong Offline Sync (hàng đợi, tự gửi lại, xử lý xung đột ghi chú) và tìm kiếm toàn văn tiếng Việt (`database/004` + `Ctrl+K`); còn Realtime, Drive Delta |
 | **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 15 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
 
 **Ước lượng tổng thể:** ~5/6 chặng (≈ 80% khối lượng tới v2.0); còn Chặng 4. Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
@@ -127,7 +127,7 @@
 | Cloud Mode chạy thật (đăng nhập Google, dữ liệu trên PostgreSQL) — code đã có, chưa thử | Khi tạo Supabase |
 | Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
 | Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
-| Tìm kiếm FTS tiếng Việt trên PostgreSQL, Realtime Pomodoro, Drive Delta | Chặng 4 (Offline Sync đã xong, chờ thử với Supabase thật) |
+| Realtime Pomodoro, Drive Delta | Chặng 4 (Offline Sync + FTS đã xong, chờ thử với Supabase thật) |
 | Theo dõi lỗi bằng Sentry — code xong, tắt mặc định | Khi bạn tạo tài khoản Sentry (xem `docs/VIEC_CAN_LAM.md` bước 7) |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 

@@ -19,7 +19,8 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
+import { createLocalSearch } from './localSearch'
 import type { BackupData } from '@/lib/backup/backupFormat'
 import { createGuestAlgo } from './guest/guestAlgo'
 import { exportGuestData, restoreGuestData } from './guest/guestBackup'
@@ -224,6 +225,8 @@ export class LocalGuestRepository implements IRepository {
   readonly mistakes: MistakeRepository
 
   readonly algoProblems: AlgoProblemRepository
+
+  readonly search: SearchRepository = createLocalSearch(this)
 
   readonly focusSessions = {
     create: async (input: NewFocusSession): Promise<FocusSession> => {

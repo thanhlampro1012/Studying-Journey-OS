@@ -19,7 +19,7 @@ import {
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
 import {
   FOCUS_SESSION_COLUMNS,
   FocusSessionRowSchema,
@@ -34,6 +34,7 @@ import { createSupabaseCards } from './supabase/supabaseCards'
 import { createSupabaseExams } from './supabase/supabaseExams'
 import { createSupabaseMistakes } from './supabase/supabaseMistakes'
 import { createSupabaseNotes } from './supabase/supabaseNotes'
+import { createSupabaseSearch } from './supabase/supabaseSearch'
 import { unwrap } from './supabase/unwrap'
 
 const SUBJECT_COLUMNS =
@@ -49,6 +50,7 @@ export class SupabaseRepository implements IRepository {
     this.mistakes = createSupabaseMistakes(client, () => this.requireUserId())
     this.exams = createSupabaseExams(client, () => this.requireUserId())
     this.algoProblems = createSupabaseAlgo(client, () => this.requireUserId())
+    this.search = createSupabaseSearch(client)
   }
 
   /**
@@ -124,6 +126,7 @@ export class SupabaseRepository implements IRepository {
   readonly mistakes: MistakeRepository
 
   readonly algoProblems: AlgoProblemRepository
+  readonly search: SearchRepository
 
   readonly focusSessions = {
     create: async (input: NewFocusSession): Promise<FocusSession> => {

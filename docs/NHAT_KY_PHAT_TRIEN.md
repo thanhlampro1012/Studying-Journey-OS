@@ -942,3 +942,42 @@ App đã lên GitHub Pages, nên bước tiếp theo hợp lý là làm cho **Cl
 | E2E trắng trang toàn bộ | Build không có `VITE_BASE` nhưng test chạy ở subpath | Build cùng `VITE_BASE=/Studying-Journey-OS/` (CI đã đặt sẵn) |
 
 **Câu hỏi phỏng vấn tự luyện:** Vì sao dừng cả hàng đợi khi một mutation lỗi mạng, mà không dừng khi lỗi 403? · Idempotency là gì, và vì sao UUID do client tạo giải quyết được nó? · So sánh optimistic concurrency (`updated_at`) với CRDT: khi nào cần CRDT?
+
+---
+
+# Phần 5 — Đợt 04/12/2026 (tiếp): Chặng 4 — Tìm kiếm toàn văn tiếng Việt + README tiếng Anh
+
+## 31. Vì sao cần Full-Text Search trên server
+
+**TẠI SAO:** ở Demo, `Ctrl+K` lọc ghi chú ngay trong trình duyệt vì mọi thứ đã nằm trong IndexedDB. Ở Cloud Mode, làm vậy nghĩa là tải **toàn bộ** ghi chú, lỗi sai, thẻ ôn về máy mỗi lần tìm: chậm và tốn mạng khi dữ liệu lớn. PostgreSQL có sẵn Full-Text Search với chỉ mục GIN, tìm trong vài ms mà chỉ trả về 20 kết quả.
+
+- `database/004_fulltext_search.sql` thêm cột `search_tsv` **sinh tự động** (`GENERATED ALWAYS AS ... STORED`) cho `notes`, `mistake_vault`, `sm2_cards`, kèm chỉ mục GIN. Postgres tự cập nhật cột khi ghi, app không phải làm gì.
+- Trọng số: A = tiêu đề / mặt trước thẻ, B = thân bài, C = tag / chương. `ts_rank_cd` dùng trọng số này nên khớp tiêu đề xếp trên khớp thân bài.
+- **Không dấu:** chữ đi qua `unaccent` trước khi tách từ, nên `dinh tuyen` khớp *Định tuyến*. `unaccent` gốc chỉ là STABLE, không dùng được trong cột sinh tự động, nên dùng hàm bọc `immutable_unaccent` đã có từ `001`.
+- **Cấu hình `simple`, không stemming:** tiếng Việt là ngôn ngữ đơn lập (từ không biến đổi theo ngữ pháp), stemmer tiếng Anh chỉ làm hỏng từ.
+- **Gõ dở vẫn ra:** `vi_prefix_query` biến `Định tuyến OSP` thành `'dinh':* & 'tuyen':* & 'osp':*`. Hàm **chỉ giữ chữ và số**, nên người dùng gõ `'; drop table` hay `&|!` cũng không chèn được cú pháp tsquery (đã thử).
+- **Gõ sai nhẹ:** tiêu đề còn được so bằng `word_similarity` của `pg_trgm` (so với *từng đoạn* của tiêu đề). Lúc đầu mình dùng `similarity` (so cả câu) thì `dinh tuyn` không ra vì tiêu đề dài; đổi sang `word_similarity` thì ra. Chỉ mục trigram trên tiêu đề có sẵn từ `001` dùng được cho toán tử `<%`.
+- **Đoạn trích:** `vi_excerpt` tìm vị trí trên chuỗi không dấu rồi cắt trên chuỗi gốc có dấu (chữ Việt dựng sẵn giữ nguyên số ký tự khi bỏ dấu). Client cắt gọn lại bằng `findSnippet` có sẵn.
+
+## 32. Bảo mật và hai lỗi của bản cũ
+
+- Hàm `search_workspace` chạy `SECURITY INVOKER` (quyền người gọi) + lọc `user_id = auth.uid()`: RLS vẫn áp dụng, không ai tìm thấy dữ liệu của người khác. `SET search_path` cố định để không bị đánh tráo hàm qua schema khác. Chỉ vai trò `authenticated` được gọi.
+- Bản `search_workspace` trong `001` có lỗi: viết bằng plpgsql với cột trả về tên `rank_score`, nhưng `ORDER BY rank_score` bên trong trỏ vào **biến OUT** cùng tên chứ không phải cột (cột con tên `score`), nên sắp xếp sai hoặc báo "ambiguous". Bản mới viết bằng `LANGUAGE sql`, không có biến nên không còn nhập nhằng. Kiểu trả về đổi (thêm `excerpt`) nên phải `DROP FUNCTION` trước khi tạo lại.
+- **Kiểm thử SQL thật trước khi đưa bạn chạy:** mình chạy `001 → 004` (004 chạy hai lần để chắc chạy lại không lỗi) trên **PGlite** (PostgreSQL thật biên dịch sang WebAssembly, có `unaccent` + `pg_trgm`), giả lập `auth.uid()`, tạo 2 người dùng A và B. Kết quả: A tìm `dinh tuyen` ra 2 ghi chú của A, **không** ra ghi chú "Định tuyến của B".
+
+## 33. Phía app: một interface, ba cách tìm
+
+- `IRepository` có thêm `search.query(text, limit)` trả `SearchHit[]` (schema Zod `types/search.ts`).
+  - **Guest:** `createLocalSearch` đọc qua chính các repository khác rồi xếp hạng bằng `lib/workspaceSearch.ts` (hàm thuần, cùng quy tắc với SQL: khớp tiêu đề trên, khớp thân bài dưới, kèm đoạn trích).
+  - **Cloud:** `supabaseSearch.ts` gọi RPC, kiểm tra từng hàng bằng Zod; loại kết quả lạ (server mới hơn client) bị bỏ qua thay vì làm hỏng cả danh sách.
+  - **Cloud mất mạng** (hoặc 5xx), hoặc **chưa chạy 004** (RPC trả 404): `OfflineRepository` tự chuyển sang tìm cục bộ trên bản đệm, `Ctrl+K` không bao giờ trống. Lỗi khác như 403 vẫn báo lên.
+- `Ctrl+K` giờ tìm thêm **lỗi sai** (mở `/mistakes?q=`) và **thẻ ôn** (mở trang Ôn thẻ), ở cả Demo.
+- Cloud Mode chờ 200 ms sau phím cuối mới gọi server (debounce), và giữ kết quả cũ trong lúc chờ (`keepPreviousData`) để danh sách không nháy trống.
+- Kết quả nội dung đã xếp hạng ở tầng tìm kiếm nên được đánh dấu `ranked`: palette không lọc lại theo nhãn nữa. Trước đây palette lọc theo tiêu đề nên một ghi chú chỉ khớp ở thân bài phải nhét cả thân bài vào `keywords`.
+- 10 unit test mới (`tests/unit/workspaceSearch.test.ts`): xếp hạng, đoạn trích có dấu, thẻ, môn lưu trữ, giới hạn, đổi hàng RPC, các nhánh dự phòng offline / 404 / 403.
+
+## 34. README tiếng Anh
+
+`README.en.md` là bản tiếng Anh đầy đủ (tính năng, kiến trúc, điểm kỹ thuật, chất lượng, hiệu năng) cho nhà tuyển dụng không đọc tiếng Việt; hai bản liên kết qua lại ở đầu trang. Bản tiếng Anh nói rõ giao diện app là tiếng Việt.
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao chỉ mục GIN hợp với tsvector hơn B-tree? · `SECURITY INVOKER` khác `SECURITY DEFINER` thế nào, khi nào dùng cái nào? · Vì sao không ghép chuỗi người dùng gõ thẳng vào `to_tsquery`?

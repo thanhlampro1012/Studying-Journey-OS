@@ -1,6 +1,6 @@
 /**
  * Command Palette (Ctrl + K): điều hướng + điều khiển Focus Dock hoàn toàn bằng bàn phím.
- * Tìm kiếm tiếng Việt không dấu bằng `rankItems` (src/lib/search.ts).
+ * Tìm kiếm tiếng Việt không dấu bằng `rankItems` (src/lib/search.ts); nội dung qua `repo.search` (useContentCommands).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
@@ -43,10 +43,12 @@ function PaletteDialog({ initialQuery, onClose }: { initialQuery: string; onClos
   const contentCommands = useContentCommands(query)
   const commands = useMemo(() => [...baseCommands, ...contentCommands], [baseCommands, contentCommands])
 
-  const results = useMemo(
-    () => rankItems(commands, query, (c) => [c.label, ...(c.keywords ?? [])]).slice(0, MAX_RESULTS),
-    [commands, query],
-  )
+  // Lệnh + tài liệu: lọc/xếp hạng không dấu tại chỗ. Ghi chú/lỗi sai/thẻ: đã xếp hạng sẵn, nối phía sau.
+  const results = useMemo(() => {
+    const ranked = commands.filter((c) => c.ranked)
+    const local = rankItems(commands.filter((c) => !c.ranked), query, (c) => [c.label, ...(c.keywords ?? [])])
+    return [...local, ...ranked].slice(0, MAX_RESULTS)
+  }, [commands, query])
   const safeCursor = Math.min(cursor, Math.max(0, results.length - 1))
 
   useEffect(() => {

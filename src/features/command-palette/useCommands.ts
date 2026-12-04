@@ -42,11 +42,13 @@ import { THEME_OPTIONS } from '@/lib/theme'
 
 export interface CommandItem {
   id: string
-  group: 'Lệnh nhanh' | 'Điều hướng' | 'Focus Dock' | 'Preset' | 'Âm thanh' | 'Môn học' | 'Ghi chú' | 'Tài liệu' | 'Giao diện'
+  group: 'Lệnh nhanh' | 'Điều hướng' | 'Focus Dock' | 'Preset' | 'Âm thanh' | 'Môn học' | 'Ghi chú' | 'Lỗi sai' | 'Thẻ ôn' | 'Tài liệu' | 'Giao diện'
   label: string
   hint?: string
   keywords?: string[]
   icon: LucideIcon
+  /** Đã xếp hạng ở tầng tìm kiếm (khớp cả thân bài): palette hiện nguyên, không lọc lại theo nhãn. */
+  ranked?: boolean
   run: () => void
 }
 

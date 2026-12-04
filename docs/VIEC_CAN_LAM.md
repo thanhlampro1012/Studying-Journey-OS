@@ -57,10 +57,11 @@ Máy tự kiểm tra 15 luồng E2E mỗi lần push, nhưng mắt người vẫ
    - *Region*: **Southeast Asia (Singapore)** cho nhanh nhất từ Việt Nam.
    - Gói **Free**.
 3. Chờ khoảng 2 phút cho project khởi tạo xong.
-4. Menu trái → **SQL Editor** → **New query**. Chạy **lần lượt** 3 file, mỗi file một lần:
+4. Menu trái → **SQL Editor** → **New query**. Chạy **lần lượt** 4 file, mỗi file một lần:
    1. Mở `database/001_initial_schema.sql` trong VS Code → `Ctrl + A`, `Ctrl + C` → dán vào SQL Editor → **Run**. Phải thấy "Success. No rows returned".
    2. Làm tương tự với `database/002_auto_create_profile.sql`.
    3. Rồi `database/003_algo_wrong_attempts.sql`.
+   4. Rồi `database/004_fulltext_search.sql` (tìm kiếm toàn văn tiếng Việt cho `Ctrl+K`). **Bạn đã chạy 001–003 rồi thì chỉ cần chạy thêm file này**, chạy lại nhiều lần cũng không sao.
 
    Nếu báo lỗi: chụp màn hình lỗi gửi mình. **Không** sửa SQL theo kiểu "tắt RLS cho chạy được".
 5. **Kiểm tra RLS** (quan trọng). Chạy câu này trong SQL Editor:
@@ -131,6 +132,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
    4. Đổi lại **No throttling** → trong vài giây ô trạng thái về **"Đã đồng bộ"**. Vào Supabase → Table Editor → `notes` → thấy nội dung mới.
    5. **Thử xung đột:** mở app ở 2 tab. Tab A chuyển Offline và sửa ghi chú X. Tab B (còn mạng) sửa ghi chú X rồi lưu. Cho tab A online lại → phải hiện thông báo và có thêm ghi chú **"X (Conflict Copy)"**, chứa bản của tab A.
    6. Có gì lạ (kẹt ở "Đang gửi", thông báo lỗi đỏ, mất dữ liệu) thì chụp màn hình gửi mình.
+7. **Thử tìm kiếm toàn văn** (cần đã chạy `004`): ở Cloud Mode nhấn `Ctrl+K`, gõ **không dấu** một từ nằm *trong thân* một ghi chú (không phải tiêu đề), ví dụ `dinh tuyen`. Phải ra ghi chú đó kèm một dòng trích có dấu. Gõ dở (`dinh tuy`) hoặc sai nhẹ tiêu đề (`mo hinh osj`) vẫn ra. Chưa chạy `004` thì `Ctrl+K` vẫn tìm được, nhưng trên dữ liệu đã tải về máy.
 
 ---
 
@@ -243,5 +245,5 @@ Chi tiết (sao lưu, gỡ cài đặt): `PROGRESS.md` mục 7.
 
 ## Việc còn lại của lộ trình (mình sẽ làm khi bạn sẵn sàng)
 
-- **Chặng 4 (đã xong Offline Sync)**: còn tìm kiếm toàn văn tiếng Việt trên PostgreSQL (`Ctrl+K` ở Cloud Mode), đồng bộ Google Drive (Refresh Token chỉ nằm phía server, mã hóa AES-256-GCM) và Realtime Pomodoro.
+- **Chặng 4 (đã xong Offline Sync + tìm kiếm toàn văn tiếng Việt)**: còn đồng bộ Google Drive (Refresh Token chỉ nằm phía server, mã hóa AES-256-GCM) và Realtime Pomodoro.
 - Các phần Chặng 4 còn lại cần bước 2–5 ở trên chạy được trước, vì phải thử trên Supabase thật.

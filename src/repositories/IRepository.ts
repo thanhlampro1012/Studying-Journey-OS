@@ -25,6 +25,7 @@ import type {
 } from '@/types/domain'
 import type { NewReviewCard, ReviewCard, ReviewResult } from '@/types/cards'
 import type { ExamAttempt, ExamBank, NewExamAttempt, NewExamBank } from '@/types/exam'
+import type { SearchHit } from '@/types/search'
 
 export type DataMode = 'guest' | 'cloud'
 
@@ -101,6 +102,11 @@ export interface ExamRepository {
   listAttempts(filter?: { bankId?: string; subjectId?: string; limit?: number }): Promise<ExamAttempt[]>
 }
 
+export interface SearchRepository {
+  /** Tìm toàn workspace (ghi chú, lỗi sai, thẻ, môn) cho Ctrl+K, điểm cao trước. */
+  query(text: string, limit?: number): Promise<SearchHit[]>
+}
+
 export interface IRepository {
   readonly mode: DataMode
   readonly profile: ProfileRepository
@@ -111,6 +117,7 @@ export interface IRepository {
   readonly focusSessions: FocusSessionRepository
   readonly cards: CardRepository
   readonly exams: ExamRepository
+  readonly search: SearchRepository
 }
 
 /**

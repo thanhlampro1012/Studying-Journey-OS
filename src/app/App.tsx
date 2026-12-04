@@ -22,6 +22,7 @@ const ReportPage = lazy(() => import('@/features/report/ReportPage'))
 const ExamListPage = lazy(() => import('@/features/exam/ExamListPage'))
 const ExamRunPage = lazy(() => import('@/features/exam/ExamRunPage'))
 const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
+const DriveCallbackPage = lazy(() => import('@/features/drive/DriveCallbackPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -92,6 +93,7 @@ function ModeGate() {
           <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
           <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
           <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />
+          <Route path="drive-callback" element={<Lazy><DriveCallbackPage /></Lazy>} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

@@ -1,7 +1,10 @@
-/** Thanh trên cùng của Reader: chọn tài liệu, thêm PDF, gắn môn, xóa. */
-import { useRef, useState } from 'react'
-import { FileUp, Trash2 } from 'lucide-react'
+/** Thanh trên cùng của Reader: chọn tài liệu, thêm PDF, gắn môn, xóa; Cloud Mode: mở Google Drive. */
+import { lazy, Suspense, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { FileUp, HardDrive, Trash2 } from 'lucide-react'
+import { useRepository } from '@/app/RepositoryProvider'
 import { useSubjects } from '@/features/subjects/useSubjects'
+import { googleClientId } from '@/lib/env'
 import type { LocalDocument } from './lib/localDocuments'
 import { formatBytes, readingProgressPct } from './lib/pdfFile'
 import { useDocumentActions, useLocalDocuments } from './useReaderData'
@@ -13,7 +16,22 @@ interface Props {
 
 const selectClass = 'min-w-0 rounded-md border border-border bg-background px-2 py-1 text-sm'
 
+// Chỉ Cloud Mode dùng tới -> tách chunk, Demo không tải
+const DriveDialog = lazy(() => import('@/features/drive/DriveDialog').then((m) => ({ default: m.DriveDialog })))
+
 export function DocumentBar({ current, onSelect }: Props) {
+  const repo = useRepository()
+  const driveEnabled = repo.mode === 'cloud' && googleClientId !== null
+  const [params, setParams] = useSearchParams()
+  // Vừa kết nối xong (/reader?drive=1 từ trang callback) -> mở sẵn danh sách Drive
+  const [showDrive, setShowDrive] = useState(() => driveEnabled && params.has('drive'))
+  const closeDrive = () => {
+    setShowDrive(false)
+    if (params.has('drive')) {
+      params.delete('drive')
+      setParams(params, { replace: true })
+    }
+  }
   const docs = useLocalDocuments()
   const subjects = useSubjects()
   const actions = useDocumentActions()
@@ -73,11 +91,26 @@ export function DocumentBar({ current, onSelect }: Props) {
         </>
       )}
 
+      {driveEnabled && (
+        <button
+          type="button"
+          onClick={() => setShowDrive(true)}
+          className="pressable ml-auto flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-sm hover:bg-secondary"
+        >
+          <HardDrive className="size-4" aria-hidden /> Google Drive
+        </button>
+      )}
+      {showDrive && (
+        <Suspense fallback={null}>
+          <DriveDialog onClose={closeDrive} onOpened={onSelect} />
+        </Suspense>
+      )}
+
       <button
         type="button"
         onClick={() => fileInput.current?.click()}
         disabled={actions.add.isPending}
-        className="ml-auto flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+        className={`${driveEnabled ? '' : 'ml-auto '}flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60`}
       >
         <FileUp className="size-4" aria-hidden /> {actions.add.isPending ? 'Đang thêm…' : 'Thêm PDF'}
       </button>

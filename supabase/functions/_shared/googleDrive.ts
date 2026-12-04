@@ -1,0 +1,195 @@
+/**
+ * Gọi Google OAuth + Drive API và Delta Sync (Bài toán 1 + 2, _BLUEPRINT/04).
+ * `fetch` được truyền vào -> unit test chạy bằng fetch giả, không gọi Google thật.
+ * Mọi phản hồi từ Google đều validate bằng Zod trước khi dùng.
+ *
+ * Delta Sync: lần đầu liệt kê toàn bộ PDF (files.list) và lấy `startPageToken`; từ đó trở đi chỉ hỏi
+ * `changes.list(pageToken)` = "có gì thay đổi kể từ lần trước", rồi lưu `newStartPageToken` cho lần sau.
+ */
+import { z } from 'zod'
+
+export type Fetch = (input: string, init?: RequestInit) => Promise<Response>
+
+const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token'
+const OAUTH_REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
+const DRIVE = 'https://www.googleapis.com/drive/v3'
+export const PDF_MIME = 'application/pdf'
+/** Chặn vòng lặp phân trang vô hạn nếu Google trả token lạ: 50 trang × 1000 = 50.000 file. */
+const MAX_PAGES = 50
+
+export class GoogleApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** `invalid_grant` = người dùng đã thu hồi quyền / token hết hạn hẳn -> phải kết nối lại. */
+    readonly code: string,
+  ) {
+    super(message)
+    this.name = 'GoogleApiError'
+  }
+}
+
+async function readJson<T>(res: Response, schema: z.ZodType<T>): Promise<T> {
+  const body: unknown = await res.json().catch(() => null)
+  if (!res.ok) {
+    const err = z.object({ error: z.union([z.string(), z.object({ message: z.string() })]) }).safeParse(body)
+    const code = err.success ? (typeof err.data.error === 'string' ? err.data.error : 'api_error') : 'http_error'
+    const message = err.success && typeof err.data.error !== 'string' ? err.data.error.message : `Google API ${res.status}`
+    throw new GoogleApiError(message, res.status, code)
+  }
+  return schema.parse(body)
+}
+
+const TokenResponseSchema = z.object({
+  access_token: z.string().min(1),
+  expires_in: z.number().int().positive(),
+  refresh_token: z.string().min(1).optional(),
+  scope: z.string().default(''),
+})
+export type TokenResponse = z.infer<typeof TokenResponseSchema>
+
+export interface OAuthClient {
+  clientId: string
+  clientSecret: string
+}
+
+export async function exchangeCode(f: Fetch, client: OAuthClient, code: string, redirectUri: string): Promise<TokenResponse> {
+  const res = await f(OAUTH_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      code,
+      client_id: client.clientId,
+      client_secret: client.clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: 'authorization_code',
+    }).toString(),
+  })
+  return readJson(res, TokenResponseSchema)
+}
+
+export async function refreshAccessToken(f: Fetch, client: OAuthClient, refreshToken: string): Promise<TokenResponse> {
+  const res = await f(OAUTH_TOKEN_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      refresh_token: refreshToken,
+      client_id: client.clientId,
+      client_secret: client.clientSecret,
+      grant_type: 'refresh_token',
+    }).toString(),
+  })
+  return readJson(res, TokenResponseSchema)
+}
+
+/** Thu hồi quyền phía Google khi người dùng bấm "Ngắt kết nối" (lỗi thì bỏ qua: vẫn xóa token ở DB). */
+export async function revokeToken(f: Fetch, token: string): Promise<void> {
+  await f(OAUTH_REVOKE_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ token }).toString(),
+  }).catch(() => undefined)
+}
+
+export const DriveFileSchema = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  mimeType: z.string(),
+  size: z.string().regex(/^\d+$/).optional(), // Drive trả số byte dạng chuỗi
+  modifiedTime: z.string().optional(),
+  trashed: z.boolean().optional(),
+})
+export type DriveFile = z.infer<typeof DriveFileSchema>
+
+const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,trashed'
+
+const FileListSchema = z.object({ files: z.array(DriveFileSchema).default([]), nextPageToken: z.string().optional() })
+
+const ChangeSchema = z.object({ fileId: z.string().min(1), removed: z.boolean().optional(), file: DriveFileSchema.optional() })
+export type DriveChange = z.infer<typeof ChangeSchema>
+const ChangeListSchema = z.object({
+  changes: z.array(ChangeSchema).default([]),
+  nextPageToken: z.string().optional(),
+  newStartPageToken: z.string().optional(),
+})
+
+const auth = (accessToken: string) => ({ headers: { Authorization: `Bearer ${accessToken}` } })
+
+export async function getStartPageToken(f: Fetch, accessToken: string): Promise<string> {
+  const res = await f(`${DRIVE}/changes/startPageToken`, auth(accessToken))
+  return (await readJson(res, z.object({ startPageToken: z.string().min(1) }))).startPageToken
+}
+
+/** Lần đồng bộ đầu tiên: mọi PDF chưa vào thùng rác. */
+export async function listAllPdfs(f: Fetch, accessToken: string): Promise<DriveFile[]> {
+  const files: DriveFile[] = []
+  let pageToken: string | undefined
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const params = new URLSearchParams({
+      q: `mimeType='${PDF_MIME}' and trashed=false`,
+      fields: `nextPageToken,files(${FILE_FIELDS})`,
+      pageSize: '1000',
+      spaces: 'drive',
+    })
+    if (pageToken) params.set('pageToken', pageToken)
+    const res = await f(`${DRIVE}/files?${params.toString()}`, auth(accessToken))
+    const data = await readJson(res, FileListSchema)
+    files.push(...data.files)
+    if (!data.nextPageToken) break
+    pageToken = data.nextPageToken
+  }
+  return files
+}
+
+/** Các lần sau: chỉ những thay đổi kể từ `pageToken`; trả kèm token cho lần đồng bộ tiếp theo. */
+export async function listChangesSince(f: Fetch, accessToken: string, startToken: string): Promise<{ changes: DriveChange[]; nextStartToken: string }> {
+  const changes: DriveChange[] = []
+  let pageToken = startToken
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const params = new URLSearchParams({
+      pageToken,
+      fields: `nextPageToken,newStartPageToken,changes(fileId,removed,file(${FILE_FIELDS}))`,
+      pageSize: '1000',
+      spaces: 'drive',
+    })
+    const res = await f(`${DRIVE}/changes?${params.toString()}`, auth(accessToken))
+    const data = await readJson(res, ChangeListSchema)
+    changes.push(...data.changes)
+    if (data.newStartPageToken) return { changes, nextStartToken: data.newStartPageToken }
+    if (!data.nextPageToken) break
+    pageToken = data.nextPageToken
+  }
+  // Hết trang mà không có newStartPageToken (hiếm): đồng bộ lại từ token cuối, không mất thay đổi
+  return { changes, nextStartToken: pageToken }
+}
+
+export const isLivePdf = (file: DriveFile | undefined): file is DriveFile => !!file && file.mimeType === PDF_MIME && !file.trashed
+
+/**
+ * Gộp danh sách thay đổi thành việc cần làm với bảng `drive_resources`. Một file có thể đổi nhiều lần
+ * trong cùng đợt: chỉ thay đổi CUỐI CÙNG có giá trị. Bị xóa, vào thùng rác hoặc không còn là PDF -> đánh dấu xóa.
+ */
+export function planDriveChanges(changes: DriveChange[]): { upserts: DriveFile[]; removedIds: string[] } {
+  const last = new Map<string, DriveChange>()
+  for (const c of changes) last.set(c.fileId, c)
+  const upserts: DriveFile[] = []
+  const removedIds: string[] = []
+  for (const c of last.values()) {
+    if (!c.removed && isLivePdf(c.file)) upserts.push(c.file)
+    else removedIds.push(c.fileId)
+  }
+  return { upserts, removedIds }
+}
+
+/** File Drive -> hàng `drive_resources` (không đụng tiến độ đọc / môn học người dùng đã đặt). */
+export function toResourceRow(userId: string, file: DriveFile) {
+  return {
+    user_id: userId,
+    drive_file_id: file.id,
+    file_name: file.name.slice(0, 300),
+    mime_type: file.mimeType,
+    file_size_bytes: file.size ? Number(file.size) : null,
+    drive_modified_at: file.modifiedTime ?? null,
+    is_deleted: false,
+  }
+}

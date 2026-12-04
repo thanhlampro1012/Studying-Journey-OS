@@ -19,6 +19,8 @@ export const LocalDocumentSchema = z.object({
   lastPage: z.number().int().positive(),
   addedAt: z.iso.datetime(),
   lastOpenedAt: z.iso.datetime().nullable(),
+  /** Bản ghim offline của một file Google Drive (không có = file người dùng tự thêm từ máy). */
+  driveFileId: z.string().min(1).optional(),
 })
 export type LocalDocument = z.infer<typeof LocalDocumentSchema>
 
@@ -57,7 +59,16 @@ export class LocalDocumentStore {
   }
 
   /** Validate (chữ ký %PDF, dung lượng) rồi lưu metadata + nhị phân trong MỘT transaction. */
-  async add(file: { name: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> }, subjectId: string | null): Promise<LocalDocument> {
+  /** Bản ghim của file Drive này (nếu đã tải về trước đó) -> mở lại không tải lại. */
+  async findByDriveFileId(driveFileId: string): Promise<LocalDocument | undefined> {
+    return (await this.db.documents.toArray()).find((d) => d.driveFileId === driveFileId)
+  }
+
+  async add(
+    file: { name: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> },
+    subjectId: string | null,
+    origin: { driveFileId?: string } = {},
+  ): Promise<LocalDocument> {
     const data = await file.arrayBuffer()
     const check = checkPdf(file.name, file.size, new Uint8Array(data, 0, Math.min(data.byteLength, 1100)))
     if (!check.ok) throw new Error(check.reason)
@@ -71,6 +82,7 @@ export class LocalDocumentStore {
       lastPage: 1,
       addedAt: this.now().toISOString(),
       lastOpenedAt: null,
+      ...(origin.driveFileId ? { driveFileId: origin.driveFileId } : {}),
     })
     await this.db.transaction('rw', this.db.documents, this.db.blobs, async () => {
       await this.db.documents.add(doc)

@@ -76,6 +76,14 @@ describe('LocalDocumentStore', () => {
     expect((await store.list({ subjectId: 'sub_dsa' })).map((d) => d.id)).toEqual([b.id])
   })
 
+  it('ghim file Google Drive: tìm lại được theo driveFileId; file tự thêm không bị nhầm', async () => {
+    const store = setup()
+    await store.add(fakeFile('local.pdf', '%PDF-l'), null)
+    const pinned = await store.add(fakeFile('Giao trinh.pdf', '%PDF-d'), 'sub_net', { driveFileId: 'drive-123' })
+    expect(await store.findByDriveFileId('drive-123')).toMatchObject({ id: pinned.id, subjectId: 'sub_net' })
+    expect(await store.findByDriveFileId('khac')).toBeUndefined()
+  })
+
   it('xóa tài liệu xóa luôn nhị phân; đếm tổng dung lượng', async () => {
     const store = setup()
     const a = await store.add(fakeFile('a.pdf', '%PDF-aaaa'), null)

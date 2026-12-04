@@ -115,6 +115,8 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          # Google Drive (tùy chọn): Client ID công khai. Client Secret chỉ nằm trong secret của Edge Function.
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
 
       # GitHub Pages không có "mọi đường dẫn trả về index.html": mở thẳng /review sẽ ra 404.html,
       # nên cho 404.html chính là index.html để router của app tự xử lý.

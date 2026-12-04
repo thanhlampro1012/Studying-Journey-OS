@@ -25,3 +25,13 @@ export function readSupabaseConfig(env: Record<string, unknown>): SupabaseConfig
 
 export const supabaseConfig = readSupabaseConfig(import.meta.env)
 export const isCloudConfigured = supabaseConfig !== null
+
+/** OAuth Client ID của Google (công khai). Thiếu hoặc còn giá trị mẫu -> tính năng Google Drive tự ẩn. */
+const GoogleClientIdSchema = z.string().regex(/^[\w-]+\.apps\.googleusercontent\.com$/).refine((v) => !v.startsWith('your-'))
+
+export function readGoogleClientId(env: Record<string, unknown>): string | null {
+  const parsed = GoogleClientIdSchema.safeParse(env.VITE_GOOGLE_CLIENT_ID)
+  return parsed.success ? parsed.data : null
+}
+
+export const googleClientId = readGoogleClientId(import.meta.env)

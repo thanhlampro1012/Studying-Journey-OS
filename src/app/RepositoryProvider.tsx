@@ -2,15 +2,57 @@
  * Cấp `IRepository` cho cây component theo chế độ hiện tại.
  * Hook dữ liệu (TanStack Query) lấy repo qua `useRepository()` và đưa `repo.mode` vào queryKey,
  * nên cache của Guest Mode và Cloud Mode không bao giờ lẫn vào nhau khi chuyển chế độ.
+ *
+ * Cloud Mode: khởi động Sync Engine khi mount, dừng khi unmount (đăng xuất / đổi chế độ).
+ * Khi hàng đợi gửi xong một đợt -> làm mới đúng các query bị ảnh hưởng (lấy `updated_at` mới từ server).
  */
-import { createContext, use, useMemo, type ReactNode } from 'react'
+import { createContext, use, useEffect, useMemo, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { createRepository, type DataMode, type IRepository } from '@/repositories'
+import type { SyncEntity } from '@/sync/lib/mutation'
+import { useSyncStatusStore } from '@/sync/syncStatusStore'
 
 const RepositoryContext = createContext<IRepository | null>(null)
 
-export function RepositoryProvider({ mode, children }: { mode: DataMode; children: ReactNode }) {
-  const repository = useMemo(() => createRepository(mode), [mode])
-  return <RepositoryContext value={repository}>{children}</RepositoryContext>
+const QUERY_ROOT: Record<SyncEntity, string> = {
+  notes: 'notes',
+  focus_sessions: 'focusSessions',
+  sm2_cards: 'cards',
+  mistake_vault: 'mistakes',
+}
+
+export function RepositoryProvider({ mode, userId, children }: { mode: DataMode; userId: string | null; children: ReactNode }) {
+  const queryClient = useQueryClient()
+
+  const bundle = useMemo(() => {
+    const touched = new Set<SyncEntity>() // loại dữ liệu vừa được gửi lên, chờ làm mới query
+    return createRepository(mode, userId, {
+      onApplied: (m, r) => {
+        touched.add(m.entity)
+        if (r.kind === 'conflict-copy') useSyncStatusStore.getState().addConflict({ id: r.copyId, title: r.title })
+      },
+      onSnapshot: (s) => {
+        useSyncStatusStore.getState().setSnapshot(s)
+        if (s.state === 'syncing' || touched.size === 0) return
+        for (const entity of touched) void queryClient.invalidateQueries({ queryKey: ['cloud', QUERY_ROOT[entity]] })
+        touched.clear()
+      },
+    })
+  }, [mode, userId, queryClient])
+
+  useEffect(() => {
+    const engine = bundle.sync?.engine
+    if (!engine) return
+    const status = useSyncStatusStore.getState()
+    status.attach({ retry: () => void engine.retryFailed(), discard: () => void engine.discardFailed() })
+    const stop = engine.start()
+    return () => {
+      stop()
+      status.detach()
+    }
+  }, [bundle])
+
+  return <RepositoryContext value={bundle.repository}>{children}</RepositoryContext>
 }
 
 export function useRepository(): IRepository {

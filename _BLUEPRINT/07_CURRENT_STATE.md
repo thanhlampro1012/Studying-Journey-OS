@@ -1,16 +1,15 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.6.0`
+- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.7.0`
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.
   - Quy ước: chỉ commit khi lint + typecheck + test + build (+ E2E nếu đụng UI) đều qua, rồi **push ngay** lên `origin` (`gh` đã đăng nhập).
   - CI GitHub Actions chạy cho mọi push (2 job: `verify` + `e2e`).
-- **Chặng đang thực hiện:** **CHẶNG 5 — CODE XONG** (Analytics + Readiness, Weakness Radar, Knowledge Graph, Recruiter Tour, Weekly Wrap-up PNG, Báo cáo học kỳ PDF, Scratchpad `Alt+D`, Error Boundary + Sentry opt-in, Oxlint, 15 luồng E2E + CI, benchmark, README). Chỉ còn chủ dự án tạo tài khoản Sentry nếu muốn bật.
-  - **Bước tiếp theo:** Chặng 4 — cần chủ dự án làm xong `docs/VIEC_CAN_LAM.md` bước 2–5 (Supabase thật) trước.
-  - Chặng 0–3 đã code xong. Phần cần Supabase **đã viết code nhưng chưa chạy thử**: Cloud Mode thật, Edge Function `codeforces-sync`, Google Drive của Chặng 2.
-  - Chủ dự án chủ động hoãn tạo Supabase tới trước Chặng 4.
-- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: mục 12–17, phần 3: mục 18–25).
+- **Chặng đang thực hiện:** **CHẶNG 4 — ĐANG LÀM.** Xong: **Offline Sync Engine** (hàng đợi IndexedDB, backoff, phát hiện xung đột ghi chú, ô trạng thái đồng bộ). Còn: FTS tiếng Việt (`database/004` + `Ctrl+K` Cloud), Realtime Pomodoro, Drive Delta.
+  - Chặng 5 đã code xong; app chạy trên GitHub Pages: <https://thanhlampro1012.github.io/Studying-Journey-OS/> (job `deploy` của CI).
+  - Phần cần Supabase **đã viết code nhưng chưa chạy thử với server thật**: Cloud Mode, Offline Sync, Edge Function `codeforces-sync`, Google Drive (Chặng 2). Chủ dự án làm `docs/VIEC_CAN_LAM.md` bước 2–5 rồi thử.
+- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: mục 12–17, phần 3: mục 18–25, phần 4: mục 26–30).
 - **Việc chủ dự án tự làm, từng bước:** [`docs/VIEC_CAN_LAM.md`](../docs/VIEC_CAN_LAM.md) (Demo checklist, Supabase + RLS check, Google OAuth, `.env.local`, Edge Function, Vercel, Sentry, Taskbar).
 - **Sở thích toàn cục của chủ dự án** nằm ở `~/.claude/CLAUDE.md`: bảng màu GitHub Dark Dimmed (tối) + GitHub Light (sáng) cho MỌI dự án.
 
@@ -103,19 +102,34 @@
   - CI xanh cho mọi commit.
   - Smoke test Edge headless cho giao diện (2 chế độ), Thống kê, Đồ thị (hover/zoom/lọc/điều hướng/tạo từ ghost), Sao lưu (tải → xóa → khôi phục → file hỏng bị chặn) — 0 lỗi console.
 
+- **Chặng 4 — Offline Sync Engine** (`src/sync/`, phiên bản `0.7.0`):
+  - `lib/mutation.ts`: `QueuedMutation` (Zod), `coalesce` (insert+update→insert, update+update→update giữ `baseUpdatedAt` đầu, insert+delete→bỏ cả hai, update+delete→delete), `backoffDelay` 2s→60s + jitter 20%.
+  - `mutationStore.ts`: Dexie DB **riêng mỗi tài khoản** `studyos-sync-<userId>` (`++seq, id, recordId, status`); gộp trong 1 transaction, bỏ qua mutation đang gửi; `rebase` mốc `updated_at` sau khi update được nhận.
+  - `syncEngine.ts`: FIFO; lỗi thử lại được (status 0/408/429/5xx, `TypeError`) → backoff + DỪNG lượt; 4xx → `failed` (Thử lại / Bỏ); chạy khi `online`, tab hiện lại, mỗi 30s, sau mỗi lần ghi; `flush()` gộp các lần gọi chồng nhau.
+  - `supabaseApplier.ts`: insert idempotent (`upsert` id client + `ignoreDuplicates`); update ghi chú có điều kiện `.eq('updated_at', base)` khi sửa nội dung → 0 dòng = xung đột → lưu bản client thành "(Conflict Copy)" (id = id mutation, gửi lại không nhân đôi); thẻ/lỗi sai last-write-wins; `EntityNotFoundError` → `gone`.
+  - `offline/`: `offlineNotes` (tạo/sửa/xóa), `offlineStudy` (phiên tập trung, chấm thẻ + `countDue` trừ thẻ vừa chấm, cập nhật lỗi sai); đọc = server + `overlayPending`; `ReadCache` trả bản đọc gần nhất khi mất mạng (chỉ trong bộ nhớ).
+  - `offlineRepository.ts` bọc `SupabaseRepository`, không đổi `IRepository`. `createRepository(mode, userId, hooks)` trả `{ repository, sync }`; `RepositoryProvider` start/stop engine, làm mới query theo loại dữ liệu sau mỗi đợt gửi.
+  - `syncStatusStore` (Zustand) + `features/sync/SyncIndicator.tsx` (thanh bên, chỉ Cloud Mode) + `ConflictNotices`.
+  - `SupabaseRepository.requireUserId` dùng `getSession()` (cục bộ) thay `getUser()` (gọi mạng) — an toàn vì RLS kiểm tra JWT.
+  - `unwrap` ném `RemoteError` giữ `status` HTTP; `isRetryableError`.
+  - Test: `syncRules` (gộp, backoff, overlay, RemoteError), `syncEngine` (FIFO, offline, backoff, dead letter, gộp, không gộp mutation đang gửi, rebase, còn sau khi tải lại), `offlineNotes` (read-your-writes, mốc server, RLS không bị che, thẻ vừa chấm). Vitest **382/382**, E2E 15/15.
+
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
 - [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo) → 2–5 (Supabase + RLS check + Google OAuth + `.env.local` + `npx supabase functions deploy codeforces-sync`) → 6 (Vercel) → 7 (Sentry, tùy chọn) → 8 (Taskbar).
 - [ ] **Không cần Supabase, làm tiếp được ngay:**
   - README tiếng Anh (bản song ngữ cho nhà tuyển dụng nước ngoài).
   - Sửa các điểm chủ dự án ghi lại từ checklist Demo.
-- [ ] **Chặng 4 (sau khi Supabase chạy thật):** Offline Sync Queue, FTS tiếng Việt trên PostgreSQL, Realtime.
+- [ ] **Chặng 4 tiếp:** `database/004` FTS tiếng Việt (`unaccent` + `pg_trgm` + RPC `search_workspace`) nối vào `Ctrl+K` ở Cloud Mode → Realtime Pomodoro → Drive Delta. Thử Offline Sync với Supabase thật (DevTools → Network → Offline).
 - [ ] **Viết code trước, chạy thử khi có Supabase:**
   - Chặng 2 Google Drive Picker (scope `drive.file`).
   - Edge Functions `/google-oauth-exchange` & `/google-drive-token` (Refresh Token AES-256-GCM chỉ ở `user_oauth_tokens`).
   - Analytics bằng SQL RPC cho Cloud Mode (hiện tính ở client — đủ nhanh với dữ liệu cá nhân).
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
+
+- **Offline Sync — giới hạn có chủ đích:** bộ nhớ đọc gần nhất chỉ trong RAM (tải lại trang lúc offline thì cần mạng lần đầu); chỉ 4 nhóm ghi đi qua hàng đợi (ghi chú, phiên tập trung, chấm thẻ, cập nhật lỗi sai), thao tác hiếm (tạo môn, đề thi...) vẫn gọi thẳng server. Chấm thẻ/sửa lỗi sai chưa từng đọc → gửi thẳng.
+- **Hàng đợi tách theo tài khoản** (`studyos-sync-<userId>`): đăng xuất khi còn thay đổi chưa gửi, người khác đăng nhập cùng máy cũng không bao giờ gửi nhầm vào tài khoản của họ.
 
 - **Zod 4: `.partial()` VẪN điền `.default()`** cho key vắng mặt → patch chỉ đổi tiêu đề từng xóa sạch nội dung ghi chú (`2f16d99`).
   - Quy ước: mỗi entity có `xxxInputFields` không default; `NewX` thêm `.default()`; `XPatch = z.object(fields).partial()`.

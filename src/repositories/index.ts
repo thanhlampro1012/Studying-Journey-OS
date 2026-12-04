@@ -7,6 +7,7 @@ import { peekSupabase } from '@/lib/supabaseClient'
 import type { DataMode, IRepository } from './IRepository'
 import { LocalGuestRepository } from './LocalGuestRepository'
 import { SupabaseRepository } from './SupabaseRepository'
+import { createCloudSync, type CloudSync } from '@/sync/offlineRepository'
 
 export type { DataMode, IRepository } from './IRepository'
 export { LocalGuestRepository } from './LocalGuestRepository'
@@ -28,10 +29,19 @@ export function getGuestRepository(): LocalGuestRepository {
   return guestRepo
 }
 
-export function createRepository(mode: DataMode): IRepository {
-  if (mode === 'guest') return getGuestRepository()
+export interface RepositoryBundle {
+  repository: IRepository
+  /** Chỉ Cloud Mode: hàng đợi offline + Sync Engine (RepositoryProvider khởi động / dừng). */
+  sync: CloudSync | null
+}
+
+export function createRepository(mode: DataMode, userId: string | null, hooks?: Parameters<typeof createCloudSync>[4]): RepositoryBundle {
+  if (mode === 'guest') return { repository: getGuestRepository(), sync: null }
   // Cloud Mode chỉ tới đây sau khi đăng nhập (ModeGate) -> AuthProvider đã tải xong client
   const client = peekSupabase()
   if (!client) throw new Error('Cloud Mode chưa sẵn sàng (thiếu cấu hình Supabase hoặc chưa đăng nhập)')
-  return new SupabaseRepository(client)
+  if (!userId) throw new Error('Cloud Mode cần đăng nhập')
+  const inner = new SupabaseRepository(client)
+  const sync = createCloudSync(client, inner, userId, () => inner.requireUserId(), hooks)
+  return { repository: sync.repository, sync }
 }

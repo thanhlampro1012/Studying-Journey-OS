@@ -15,6 +15,8 @@ type AuthStatus = 'loading' | 'signed-in' | 'signed-out' | 'unavailable'
 interface AuthContextValue {
   status: AuthStatus
   email: string | null
+  /** Dùng để tách hàng đợi offline theo tài khoản (không gửi đi đâu cả). */
+  userId: string | null
   signInWithGoogle: () => Promise<void>
   signOut: () => Promise<void>
 }
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       email: session?.user.email ?? null,
+      userId: session?.user.id ?? null,
       signInWithGoogle: async () => {
         const client = supabase ?? (await loadSupabase()) // bấm đăng nhập khi chunk chưa tải xong -> chờ
         if (!client) throw new Error('Cloud Mode chưa được cấu hình')

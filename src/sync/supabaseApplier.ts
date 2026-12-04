@@ -1,0 +1,128 @@
+/**
+ * Gửi một mutation lên Supabase. Mọi thao tác đều IDEMPOTENT (gửi lại do mất phản hồi cũng không sai):
+ * - insert: id do client tạo + `upsert ... ignoreDuplicates` -> lần 2 không tạo bản trùng.
+ * - update ghi chú: chỉ ghi khi `updated_at` trên server vẫn bằng mốc client đã thấy (optimistic concurrency).
+ *   Server đã đổi (sửa ở thiết bị khác) -> KHÔNG ghi đè; lưu bản của client thành ghi chú "(Conflict Copy)".
+ *   Bản sao dùng id = id của mutation, nên gửi lại cũng không tạo 2 bản sao.
+ * - thẻ ôn / lỗi sai: last-write-wins (xung đột hiếm và vô hại: chỉ là lịch ôn / cờ "đã khắc phục").
+ */
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { z } from 'zod'
+import { extractWikiLinks } from '@/lib/wikiLinks'
+import { ReviewResultSchema } from '@/types/cards'
+import { FocusSessionSchema, MistakePatchSchema, NotePatchSchema, NoteSchema } from '@/types/domain'
+import { EntityNotFoundError, type IRepository } from '@/repositories/IRepository'
+import { newFocusSessionToRow } from '@/repositories/supabase/mappers'
+import { unwrap } from '@/repositories/supabase/unwrap'
+import type { QueuedMutation } from './lib/mutation'
+import type { Applier, ApplyResult } from './syncEngine'
+
+const NOTE_COLUMNS = 'id, subject_id, title, content_md, updated_at'
+const NoteServerRow = z.object({
+  id: z.string(),
+  subject_id: z.string().nullable(),
+  title: z.string(),
+  content_md: z.string(),
+  updated_at: z.string(),
+})
+
+export const CONFLICT_SUFFIX = ' (Conflict Copy)'
+
+function notePatchToRow(payload: Record<string, unknown>): Record<string, unknown> {
+  const p = NotePatchSchema.parse(payload)
+  const row: Record<string, unknown> = {}
+  if (p.subjectId !== undefined) row.subject_id = p.subjectId
+  if (p.title !== undefined) row.title = p.title
+  if (p.tags !== undefined) row.tags = p.tags
+  if (p.contentMd !== undefined) {
+    row.content_md = p.contentMd
+    row.wiki_links = extractWikiLinks(p.contentMd)
+  }
+  return row
+}
+
+export function createSupabaseApplier(client: SupabaseClient, inner: IRepository, requireUserId: () => Promise<string>): Applier {
+  async function applyNoteUpdate(m: QueuedMutation): Promise<ApplyResult> {
+    const row = notePatchToRow(m.payload)
+    const touchesContent = 'content_md' in row
+    let query = client.from('notes').update(row).eq('id', m.recordId)
+    // Chỉ kiểm tra xung đột khi sửa NỘI DUNG; đổi tiêu đề/tag/môn là trường ngắn -> last-write-wins
+    if (touchesContent && m.baseUpdatedAt) query = query.eq('updated_at', m.baseUpdatedAt)
+    const updated: unknown = unwrap(await query.select(NOTE_COLUMNS).maybeSingle())
+    if (updated !== null) return { kind: 'applied', serverUpdatedAt: NoteServerRow.parse(updated).updated_at }
+
+    const currentRaw: unknown = unwrap(await client.from('notes').select(NOTE_COLUMNS).eq('id', m.recordId).maybeSingle())
+    if (!touchesContent) return { kind: 'gone' } // không đụng nội dung mà không tìm thấy -> đã bị xóa ở nơi khác
+    const current = currentRaw === null ? null : NoteServerRow.parse(currentRaw)
+    const contentMd = String(row.content_md)
+    if (current && current.content_md === contentMd) {
+      // Thiết bị khác đã lưu đúng nội dung này -> chỉ còn các trường khác
+      const rest = { ...row }
+      delete rest.content_md
+      delete rest.wiki_links
+      if (Object.keys(rest).length) unwrap(await client.from('notes').update(rest).eq('id', m.recordId))
+      return { kind: 'applied' }
+    }
+    const title = `${String(row.title ?? current?.title ?? 'Ghi chú')}${CONFLICT_SUFFIX}`
+    unwrap(
+      await client.from('notes').upsert(
+        {
+          id: m.id,
+          user_id: await requireUserId(),
+          subject_id: row.subject_id ?? current?.subject_id ?? null,
+          title,
+          content_md: contentMd,
+          tags: row.tags ?? [],
+          wiki_links: extractWikiLinks(contentMd),
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      ),
+    )
+    return { kind: 'conflict-copy', copyId: m.id, title }
+  }
+
+  return async function apply(m) {
+    try {
+      switch (m.entity) {
+        case 'notes': {
+          if (m.op === 'delete') {
+            unwrap(await client.from('notes').delete().eq('id', m.recordId))
+            return { kind: 'applied' }
+          }
+          if (m.op === 'update') return await applyNoteUpdate(m)
+          const n = NoteSchema.omit({ updatedAt: true, wikiLinks: true }).parse(m.payload)
+          unwrap(
+            await client.from('notes').upsert(
+              {
+                id: n.id,
+                user_id: await requireUserId(),
+                subject_id: n.subjectId,
+                title: n.title,
+                content_md: n.contentMd,
+                tags: n.tags,
+                wiki_links: extractWikiLinks(n.contentMd),
+              },
+              { onConflict: 'id', ignoreDuplicates: true },
+            ),
+          )
+          return { kind: 'applied' }
+        }
+        case 'focus_sessions': {
+          const s = FocusSessionSchema.parse(m.payload)
+          const row = { ...newFocusSessionToRow(s, await requireUserId()), id: s.id }
+          unwrap(await client.from('focus_sessions').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
+          return { kind: 'applied' }
+        }
+        case 'sm2_cards':
+          await inner.cards.saveReview(m.recordId, ReviewResultSchema.parse(m.payload))
+          return { kind: 'applied' }
+        case 'mistake_vault':
+          await inner.mistakes.update(m.recordId, MistakePatchSchema.parse(m.payload))
+          return { kind: 'applied' }
+      }
+    } catch (error) {
+      if (error instanceof EntityNotFoundError) return { kind: 'gone' }
+      throw error
+    }
+  }
+}

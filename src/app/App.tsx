@@ -45,7 +45,7 @@ export function App() {
 /** Quyết định hiển thị màn hình chào hay ứng dụng, dựa trên chế độ + trạng thái đăng nhập. */
 function ModeGate() {
   const mode = useSessionStore((s) => s.mode)
-  const { status } = useAuth()
+  const { status, userId } = useAuth()
 
   if (mode === null) return <WelcomeScreen />
   if (mode === 'cloud') {
@@ -54,7 +54,7 @@ function ModeGate() {
   }
 
   return (
-    <RepositoryProvider key={mode} mode={mode}>
+    <RepositoryProvider key={`${mode}:${userId ?? ''}`} mode={mode} userId={userId}>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<SubjectsPage />} />

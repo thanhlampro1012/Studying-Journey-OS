@@ -28,6 +28,7 @@ import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
 import { useDueCount } from '@/features/review/useReview'
+import { ConflictNotices, SyncIndicator } from '@/features/sync/SyncIndicator'
 import { useRepository } from './RepositoryProvider'
 import { ThemeToggle } from './theme/ThemeToggle'
 
@@ -84,6 +85,7 @@ export function AppShell() {
             ))}
           </ul>
           <div className="mt-3 space-y-2 border-t border-border pt-3">
+            <SyncIndicator />
             <button
               type="button"
               onClick={togglePalette}
@@ -114,6 +116,7 @@ export function AppShell() {
         <FocusDock />
       </div>
       <MicroLogDialog />
+      <ConflictNotices />
       <CommandPalette />
       <ScratchpadDrawer />
       {isGuest && !zenMode && <RecruiterTour />}

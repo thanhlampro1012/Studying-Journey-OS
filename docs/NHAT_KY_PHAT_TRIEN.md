@@ -892,3 +892,53 @@ Benchmark **không** chạy trên CI, vì máy CI nhanh chậm thất thường;
 | `d7af7d6` | Tải `supabase-js` động |
 | `d78844b` | Benchmark + bỏ chunk Sentry khỏi precache |
 | *(commit tài liệu)* | Phần 3 của file này, `docs/VIEC_CAN_LAM.md`, `vercel.json`, README, `PROGRESS.md`, `07_CURRENT_STATE.md`, phiên bản `0.6.0` |
+
+---
+
+# Phần 4 — Đợt 04/12/2026 (tiếp): Chặng 4 — Offline Sync Engine
+
+App đã lên GitHub Pages, nên bước tiếp theo hợp lý là làm cho **Cloud Mode chịu được mất mạng**: ngồi thư viện Wi-Fi chập chờn vẫn ghi chú, chấm thẻ bình thường, có mạng lại thì tự đẩy lên.
+
+## 26. Ý tưởng chính: "Outbox-first"
+
+**TẠI SAO:** Nếu mỗi lần bấm Lưu là gọi thẳng server, mất mạng = mất thao tác (hoặc spinner treo). Thay vào đó, mọi thao tác ghi quan trọng đi vào một **hàng đợi trong IndexedDB** trước (bền qua tắt trình duyệt, mất điện), rồi một **Sync Engine** đẩy dần lên server. UI coi như đã lưu ngay (optimistic). Đây cũng là cách các app như Notion, Linear, Figma xử lý offline.
+
+- Mỗi thay đổi là một **mutation** `{ entity, op: insert|update|delete, recordId, payload, baseUpdatedAt, ... }`, validate bằng Zod khi đọc lại từ IndexedDB (bản hỏng bị bỏ qua thay vì làm kẹt cả hàng đợi).
+- **Gộp (coalesce):** sửa một ghi chú 10 lần lúc offline chỉ gửi 1 lần; tạo rồi xóa khi chưa gửi thì server không cần biết. Không gộp vào mutation **đang được gửi**, vì nếu gộp, phản hồi của lần gửi cũ về sau sẽ làm mất thay đổi mới (có test).
+- **Thứ tự:** gửi FIFO theo `seq` tự tăng. Lỗi mạng thì **dừng cả lượt** chứ không nhảy sang mutation sau, để không bao giờ "sửa" một ghi chú trước khi nó được "tạo".
+
+## 27. Khi mạng hỏng: thử lại thế nào cho đúng
+
+- Phân loại lỗi bằng mã HTTP mà `unwrap` giữ lại trong `RemoteError`: mất mạng (0), 408, 429, 5xx → **thử lại**; 4xx khác (dữ liệu sai, RLS chặn) → gửi lại bao nhiêu lần cũng vậy → đánh dấu `failed`, hiện ở thanh bên với nút **Thử lại / Bỏ** (gọi là *dead letter*).
+- **Exponential backoff** 2s → 4s → 8s … tối đa 60s, cộng jitter ngẫu nhiên tới 20% để nhiều tab không dồn vào server cùng một lúc.
+- Engine tự chạy khi: có mạng lại (`online`), tab hiện lại, mỗi 30 giây, và ngay sau mỗi lần ghi.
+- **Idempotent:** nếu request đã tới server nhưng phản hồi bị mất, engine sẽ gửi lại. Vì id do client tạo (UUID) và insert dùng `upsert ... ignoreDuplicates`, lần gửi thứ hai không tạo bản trùng.
+
+## 28. Xung đột: sửa cùng một ghi chú ở hai máy
+
+**TẠI SAO không dùng "ai lưu sau thắng" cho ghi chú:** laptop offline sửa ghi chú, điện thoại cũng sửa; laptop có mạng lại và ghi đè thì mất sạch phần sửa trên điện thoại mà không ai biết.
+
+- Mỗi mutation update mang `baseUpdatedAt` = `updated_at` **của server** lúc client đọc ghi chú (dùng giờ server nên máy lệch đồng hồ cũng không sai).
+- Applier chỉ ghi khi server vẫn còn đúng mốc đó: `update ... .eq('id', x).eq('updated_at', base)` (optimistic concurrency control). Nếu 0 dòng bị sửa thì có người đã sửa trước.
+- Khi đó **không ghi đè**: bản của bạn được lưu thành ghi chú mới "Tiêu đề (Conflict Copy)" và hiện thông báo. Bản sao dùng id của mutation, nên gửi lại cũng không sinh hai bản sao.
+- Sau khi một update được nhận, các update chờ sau của **chính mình** đổi sang mốc mới (`rebase`), để thay đổi kế tiếp không bị coi là xung đột với chính mình (có test).
+- Thẻ ôn và cờ "đã khắc phục" của lỗi sai dùng last-write-wins: xung đột hiếm và vô hại.
+
+## 29. Đọc thấy ngay thứ mình vừa ghi + bảo mật
+
+- **Read-your-writes:** khi đọc danh sách từ server, các mutation chưa gửi được **chồng lên** (thêm bản mới, áp phần sửa, bỏ bản đã xóa). Không có bước này, chỗ vừa sửa sẽ "biến mất" mỗi khi TanStack Query tải lại. Thẻ vừa chấm cũng rời khỏi danh sách đến hạn và bộ đếm giảm ngay.
+- Mất mạng thì trả **bản đọc gần nhất** (trong RAM). Lỗi khác như RLS chặn vẫn được báo, không bị che bằng dữ liệu cũ (có test).
+- **Hàng đợi riêng cho từng tài khoản** (`studyos-sync-<userId>`): nếu A đăng xuất khi còn thay đổi chưa gửi, B đăng nhập cùng máy sẽ không bao giờ gửi chúng vào tài khoản của B.
+- `requireUserId` chuyển từ `getUser()` (gọi mạng, offline là lỗi) sang `getSession()` (đọc phiên cục bộ). Vẫn an toàn vì quyền thật do RLS kiểm tra bằng JWT trên server: gửi `user_id` giả thì policy `WITH CHECK (auth.uid() = user_id)` chặn ngay.
+- UI và các hook **không đổi một dòng**: `OfflineRepository` bọc `SupabaseRepository` và vẫn là một `IRepository`. Đây chính là lợi ích của Repository Pattern đã chọn từ Chặng 0.
+
+## 30. Lỗi thật gặp trong đợt này
+
+| Lỗi | Nguyên nhân | Cách sửa |
+| :--- | :--- | :--- |
+| `await engine.flush()` xong mà chưa gửi hết | Gọi `flush` khi đang chạy trả về promise của lượt CŨ; lượt chạy lại không được chờ | Một promise bao cả vòng `do…while (again)` |
+| `getById` lúc offline báo lỗi dù ghi chú đang hiện trong danh sách | Bộ nhớ đọc theo khóa id chưa có | Mất mạng thì dùng bản đã biết từ danh sách + chồng hàng đợi |
+| Lint `react(refs)` ở `RepositoryProvider` | Đọc `ref.current` trong `useMemo` | Dùng `Set` cục bộ trong closure của `useMemo` |
+| E2E trắng trang toàn bộ | Build không có `VITE_BASE` nhưng test chạy ở subpath | Build cùng `VITE_BASE=/Studying-Journey-OS/` (CI đã đặt sẵn) |
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao dừng cả hàng đợi khi một mutation lỗi mạng, mà không dừng khi lỗi 403? · Idempotency là gì, và vì sao UUID do client tạo giải quyết được nó? · So sánh optimistic concurrency (`updated_at`) với CRDT: khi nào cần CRDT?

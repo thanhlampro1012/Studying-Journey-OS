@@ -5,7 +5,7 @@
  * client gửi truy vấn không có điều kiện user_id, Postgres vẫn chỉ trả về dữ liệu của chính họ.
  * `user_id` vẫn được gửi khi INSERT để thỏa `WITH CHECK` của policy.
  *
- * Chặng 4 sẽ bọc lớp này bằng Offline Mutation Queue (src/sync/) mà không đổi interface.
+ * Chặng 4: lớp này được bọc bởi OfflineRepository (src/sync/) — hàng đợi offline, interface không đổi.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
@@ -51,10 +51,15 @@ export class SupabaseRepository implements IRepository {
     this.algoProblems = createSupabaseAlgo(client, () => this.requireUserId())
   }
 
-  private async requireUserId(): Promise<string> {
-    const { data, error } = await this.client.auth.getUser()
-    if (error || !data.user) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại')
-    return data.user.id
+  /**
+   * Lấy user id từ phiên lưu cục bộ (getSession) thay vì hỏi server (getUser): chạy được khi offline
+   * (Sync Engine cần nó lúc dựng hàng đợi). An toàn vì quyền thật do RLS kiểm tra bằng JWT trên server:
+   * gửi user_id giả thì policy WITH CHECK (auth.uid() = user_id) chặn ngay.
+   */
+  async requireUserId(): Promise<string> {
+    const { data, error } = await this.client.auth.getSession()
+    if (error || !data.session) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại')
+    return data.session.user.id
   }
 
   readonly profile = {

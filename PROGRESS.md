@@ -18,7 +18,7 @@
 | **1** | Focus Dock bất tử, Web Audio, Micro-Log, `Ctrl + K` | 🟢 **Code xong** — chờ dùng thật vài buổi để tinh chỉnh |
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟡 **~70%** — phần chạy trên máy đã xong; còn Google Drive (cần Supabase) |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
-| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | ⚪ Chưa bắt đầu |
+| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟡 **Đang làm** — Offline Sync xong (hàng đợi, tự gửi lại, xử lý xung đột ghi chú); còn FTS, Realtime, Drive Delta |
 | **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 15 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
 
 **Ước lượng tổng thể:** ~5/6 chặng (≈ 80% khối lượng tới v2.0); còn Chặng 4. Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
@@ -127,7 +127,7 @@
 | Cloud Mode chạy thật (đăng nhập Google, dữ liệu trên PostgreSQL) — code đã có, chưa thử | Khi tạo Supabase |
 | Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
 | Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
-| Ghi dữ liệu khi mất mạng ở Cloud Mode rồi tự đồng bộ; tìm kiếm FTS trên PostgreSQL | Chặng 4 |
+| Tìm kiếm FTS tiếng Việt trên PostgreSQL, Realtime Pomodoro, Drive Delta | Chặng 4 (Offline Sync đã xong, chờ thử với Supabase thật) |
 | Theo dõi lỗi bằng Sentry — code xong, tắt mặc định | Khi bạn tạo tài khoản Sentry (xem `docs/VIEC_CAN_LAM.md` bước 7) |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 
@@ -135,6 +135,7 @@
 
 ## 4. Điểm kỹ thuật nổi bật (cho CV / phỏng vấn)
 
+- **Offline-first Sync Engine:** ghi vào hàng đợi IndexedDB trước (UI phản hồi ngay, mất mạng không mất dữ liệu), gộp nhiều lần sửa thành 1 lần gửi, gửi FIFO với exponential backoff, insert idempotent bằng UUID client; xung đột ghi chú phát hiện bằng `updated_at` của server (optimistic concurrency) và giữ bản của người dùng thành "(Conflict Copy)" thay vì ghi đè.
 - **Repository Pattern + Dual-Mode:** UI chỉ biết `IRepository`; Guest chạy trên IndexedDB (Dexie), Cloud chạy trên PostgreSQL (Supabase). Môn học, ghi chú, phiên tập trung, thẻ, lỗi sai, đề thi, bài thuật toán đều đi qua đây.
 - **SM-2 viết tay, thuần và có test:** EF sàn 1.3, chuỗi khoảng 1 → 6 → I·EF, trần 10 năm; phiên ôn là reducer thuần (thẻ quên quay lại cuối phiên).
 - **Exam engine:** câu hỏi là discriminated union (Zod), lượt thi lưu **snapshot bất biến** (sửa/xóa đề không làm sai lịch sử), thời gian từng câu đo theo mốc thời gian, post-mortem phát hiện "chậm mà sai / vội mà sai" so với trung vị.

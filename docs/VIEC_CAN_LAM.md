@@ -1,8 +1,10 @@
 # Việc bạn cần tự làm — từng bước
 
-> Viết cho: chủ dự án StudyOS. Cập nhật: 04/12/2026 (phiên bản 0.6.0).
+> Viết cho: chủ dự án StudyOS. Cập nhật: 04/12/2026 (phiên bản 0.7.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
 >
-> Phần code của Chặng 0–3 và Chặng 5 đã xong và có test. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
+> Địa chỉ app: **https://thanhlampro1012.github.io/Studying-Journey-OS/**
+>
+> Phần code của Chặng 0–3, Chặng 5 và Offline Sync (Chặng 4) đã xong và có test. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
 > Mình (Claude) không được giữ khóa hay mật khẩu của bạn. **Đừng dán khóa vào khung chat.**
 
 Thứ tự khuyên làm:
@@ -14,9 +16,9 @@ Thứ tự khuyên làm:
 | 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | Cần cho Cloud Mode | 25 phút |
 | 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | Cần cho Cloud Mode | 10 phút |
 | 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
-| 6 | [Đưa app lên mạng (Vercel)](#6-đưa-app-lên-mạng-vercel-20-phút) | Nên làm (để gửi link cho nhà tuyển dụng) | 20 phút |
+| 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | Đã tự động, chỉ cần đọc | 5 phút |
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | Tùy chọn | 15 phút |
-| 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | Nên làm | 5 phút |
+| 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | Nên làm (làm đầu tiên cũng được) | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | Nên làm | tùy bạn |
 
 ---
@@ -25,12 +27,7 @@ Thứ tự khuyên làm:
 
 Máy tự kiểm tra 15 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
 
-1. Mở terminal ở thư mục `d:\StudyOS\StudyOS`, chạy:
-   ```bash
-   npm install
-   npm run app
-   ```
-   Trình duyệt mở `http://localhost:4173`.
+1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** bằng Edge (hoặc app đã ghim ở bước 8). Không cần chạy terminal.
 2. Bấm **"Trải nghiệm Demo"**. Dữ liệu mẫu phải hiện trong khoảng 1 giây.
 3. Làm theo thẻ **Tour 30 giây** ở góc phải dưới (4 bước). Cuối tour phải hiện "Xong cả 4 điểm nhấn trong ... giây".
 4. Đi qua từng mục trong checklist, đánh dấu chỗ nào thấy lạ:
@@ -98,7 +95,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
    - *Test users*: thêm email Google của bạn (khi app còn ở chế độ Testing thì chỉ email trong danh sách này đăng nhập được).
 3. **Credentials** → **Create credentials** → **OAuth client ID**:
    - *Application type*: **Web application**.
-   - *Authorized JavaScript origins*: `http://localhost:4173`, `http://localhost:5173` (thêm địa chỉ Vercel ở bước 6).
+   - *Authorized JavaScript origins*: `https://thanhlampro1012.github.io` (chỉ phần tên miền, **không** có đường dẫn `/Studying-Journey-OS`) và `http://localhost:5173` (chỉ khi bạn dev trên máy).
    - *Authorized redirect URIs*: dán **Callback URL** của Supabase ở 3.1.
    - **Create** → copy **Client ID** và **Client Secret**.
 
@@ -108,8 +105,8 @@ https://<mã-project>.supabase.co/auth/v1/callback
 2. Dán **Client ID** và **Client Secret** → **Save**.
    - Client Secret chỉ nằm trên Supabase (phía server). **Không** đưa vào `.env.local` hay code.
 3. **Authentication** → **URL Configuration**:
-   - *Site URL*: tạm để `http://localhost:4173` (đổi sang địa chỉ Vercel ở bước 6).
-   - *Redirect URLs*: thêm `http://localhost:4173` và `http://localhost:5173`.
+   - *Site URL*: `https://thanhlampro1012.github.io/Studying-Journey-OS/`
+   - *Redirect URLs*: thêm `https://thanhlampro1012.github.io/Studying-Journey-OS/` (có dấu `/` ở cuối) và `http://localhost:5173` nếu dev trên máy.
 
 ---
 
@@ -117,15 +114,23 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 1. Supabase → **Project Settings** → **API** (hoặc **Data API**): copy **Project URL** và khóa **anon / public**.
    - **Không** copy khóa `service_role`. Khóa đó có toàn quyền, bỏ qua RLS, và không bao giờ được nằm ở Frontend.
-2. Trong thư mục dự án, tạo file `.env.local` (cùng chỗ với `.env.example`) với **đúng 2 dòng**:
-   ```env
-   VITE_SUPABASE_URL=https://<mã-project>.supabase.co
-   VITE_SUPABASE_ANON_KEY=<anon key vừa copy>
-   ```
-   `.env.local` đã có trong `.gitignore`, sẽ không bị đẩy lên GitHub. Kiểm tra bằng `git status`: file này **không** được hiện ra.
-3. Chạy lại `npm run app` → màn hình chào có nút **"Đăng nhập Google (Cloud Mode)"** bấm được → đăng nhập.
+2. Bản trên GitHub Pages được build bởi GitHub, nên 2 giá trị này đặt ở **GitHub** (không đặt trong file trên máy):
+   - Mở <https://github.com/thanhlampro1012/Studying-Journey-OS> → **Settings** → **Secrets and variables** → **Actions** → tab **Variables** → **New repository variable**.
+   - Tạo biến `VITE_SUPABASE_URL` = `https://<mã-project>.supabase.co`.
+   - Tạo biến `VITE_SUPABASE_ANON_KEY` = anon key vừa copy.
+   - Đây là khóa **công khai** (RLS bảo vệ dữ liệu), nên dùng Variables là đúng. **Không** dùng `service_role`.
+   - Nhắn mình "đã tạo biến Supabase": mình sửa workflow để truyền 2 biến vào bước build (hiện workflow chưa đọc chúng). Sau khi push, chờ job *deploy* xanh.
+   - Nếu chỉ dev trên máy: tạo `.env.local` với đúng 2 dòng `VITE_SUPABASE_URL=...` và `VITE_SUPABASE_ANON_KEY=...` (file đã nằm trong `.gitignore`).
+3. Mở lại **https://thanhlampro1012.github.io/Studying-Journey-OS/** → màn hình chào có nút **"Đăng nhập Google (Cloud Mode)"** bấm được → đăng nhập.
 4. Kiểm tra: thêm một môn học → vào Supabase → **Table Editor** → bảng `subjects` → thấy dòng mới.
 5. Kiểm tra RLS bằng tay: đăng nhập tài khoản Google thứ hai (nhớ thêm vào Test users) → **không** thấy môn học của tài khoản thứ nhất.
+6. **Thử Offline Sync** (tính năng mới của Chặng 4, chưa từng chạy với server thật nên rất cần bạn thử):
+   1. Ở Cloud Mode, mở Split Reader, mở một ghi chú, thấy ô trạng thái ở thanh bên ghi **"Đã đồng bộ"**.
+   2. Nhấn `F12` → tab **Network** → ô **No throttling** đổi thành **Offline**.
+   3. Sửa ghi chú, chấm vài thẻ ở trang Ôn thẻ. Ô trạng thái phải đổi thành **"Ngoại tuyến · N thay đổi chờ gửi"**, và chỗ vừa sửa vẫn hiện đúng.
+   4. Đổi lại **No throttling** → trong vài giây ô trạng thái về **"Đã đồng bộ"**. Vào Supabase → Table Editor → `notes` → thấy nội dung mới.
+   5. **Thử xung đột:** mở app ở 2 tab. Tab A chuyển Offline và sửa ghi chú X. Tab B (còn mạng) sửa ghi chú X rồi lưu. Cho tab A online lại → phải hiện thông báo và có thêm ghi chú **"X (Conflict Copy)"**, chứa bản của tab A.
+   6. Có gì lạ (kẹt ở "Đang gửi", thông báo lỗi đỏ, mất dữ liệu) thì chụp màn hình gửi mình.
 
 ---
 
@@ -161,7 +166,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 - Xem trạng thái đăng bản ở tab **Actions** của repo (job *deploy*).
 - Khi bật Cloud Mode: thêm `https://thanhlampro1012.github.io/Studying-Journey-OS` vào *Authorized JavaScript origins* (Google) và `https://thanhlampro1012.github.io/Studying-Journey-OS/` vào *Redirect URLs* (Supabase). Biến `VITE_*` đặt ở **Settings → Secrets and variables → Actions** rồi sửa bước build trong workflow.
 
-## 6b. (Tùy chọn) Đưa app lên mạng bằng Vercel (20 phút)
+## 6b. (Tùy chọn, có thể bỏ qua) Thêm một bản thứ hai trên Vercel (20 phút)
 
 **Tại sao:** nhà tuyển dụng chỉ cần bấm link, không phải `npm install`. Dự án đã có sẵn `vercel.json`: mọi đường dẫn (ví dụ `/review`) đều trả về app thay vì báo 404, và `sw.js` không bị cache để người dùng luôn nhận bản mới.
 
@@ -195,26 +200,22 @@ Từ giờ mỗi lần push lên `main`, Vercel tự build lại. CI trên GitHu
 1. Vào <https://sentry.io> → đăng ký gói **Developer (Free)**.
 2. **Create Project** → platform **React** → đặt tên `studyos` → **Create**.
 3. Copy **DSN**, dạng `https://<khóa>@o<số>.ingest.<vùng>.sentry.io/<số>`.
-4. Thêm vào `.env.local` (một dòng mới):
-   ```env
-   VITE_SENTRY_DSN=<DSN vừa copy>
-   ```
-   Nếu đã deploy: thêm cùng biến đó vào Vercel → **Redeploy**.
-5. Thử: chạy `npm run app` → mở DevTools (`F12`) → tab **Console** → gõ:
+4. Thêm biến `VITE_SENTRY_DSN` = DSN vừa copy vào GitHub: **Settings** → **Secrets and variables** → **Actions** → **Variables**. Rồi nhắn mình để nối biến vào bước build của workflow.
+5. Thử: mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** (sau khi job *deploy* chạy lại) → mở DevTools (`F12`) → tab **Console** → gõ:
    ```js
    setTimeout(() => { throw new Error('Thử Sentry') })
    ```
-   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@0.6.0`.
+   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@0.7.0`.
 6. Khuyên bật thêm trong Sentry → **Project Settings**:
    - **Security & Privacy** → bật **Data Scrubber** và **Use Default Scrubbers** (lớp chặn thứ hai).
    - **Inbound Filters** → bật lọc lỗi từ extension trình duyệt và localhost (đỡ nhiễu).
-   - **Allowed Domains**: chỉ để địa chỉ Vercel của bạn.
+   - **Allowed Domains**: chỉ để `thanhlampro1012.github.io`.
 
 ---
 
 ## 8. Cài app lên Taskbar Windows (5 phút)
 
-1. Mở app trong **Microsoft Edge**: địa chỉ Vercel, hoặc `http://localhost:4173` nếu chạy trên máy.
+1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** trong **Microsoft Edge**.
 2. Thanh địa chỉ → biểu tượng **"Cài đặt ứng dụng"** (hình màn hình có dấu +), hoặc menu `...` → **Ứng dụng** → **Cài đặt StudyOS**.
 3. Sau khi cài: chuột phải biểu tượng StudyOS trên Taskbar → **Ghim vào thanh tác vụ**.
 4. App mở thành cửa sổ riêng, chạy cả khi mất mạng. Có bản mới thì app tự tải ngầm và dùng bản mới từ lần mở sau (không cần cài lại).
@@ -242,5 +243,5 @@ Chi tiết (sao lưu, gỡ cài đặt): `PROGRESS.md` mục 7.
 
 ## Việc còn lại của lộ trình (mình sẽ làm khi bạn sẵn sàng)
 
-- **Chặng 4**: Offline Sync Queue (ghi khi mất mạng, tự đẩy lên khi có mạng), tìm kiếm toàn văn tiếng Việt trên PostgreSQL, đồng bộ Google Drive (Refresh Token chỉ nằm phía server, mã hóa AES-256-GCM), Realtime.
-- Chặng 4 cần bước 2–5 ở trên chạy được trước, vì phải thử trên Supabase thật.
+- **Chặng 4 (đã xong Offline Sync)**: còn tìm kiếm toàn văn tiếng Việt trên PostgreSQL (`Ctrl+K` ở Cloud Mode), đồng bộ Google Drive (Refresh Token chỉ nằm phía server, mã hóa AES-256-GCM) và Realtime Pomodoro.
+- Các phần Chặng 4 còn lại cần bước 2–5 ở trên chạy được trước, vì phải thử trên Supabase thật.

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
@@ -9,8 +10,14 @@ export const alias = {
   '@contracts': fileURLToPath(new URL('./contracts', import.meta.url)),
 }
 
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+
+/** Phiên bản app (từ package.json) — gắn vào báo cáo lỗi để biết lỗi thuộc bản nào. */
+export const define = { __APP_VERSION__: JSON.stringify(pkg.version) }
+
 export default defineConfig({
   resolve: { alias },
+  define,
   plugins: [
     react(),
     tailwindcss(),

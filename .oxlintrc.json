@@ -66,7 +66,15 @@
         "allowAsProps": true
       }
     ],
-    "unicorn/no-useless-fallback-in-spread": "off"
+    "unicorn/no-useless-fallback-in-spread": "off",
+    "no-underscore-dangle": [
+      "warn",
+      {
+        "allow": [
+          "__APP_VERSION__"
+        ]
+      }
+    ]
   },
   "ignorePatterns": [
     "dist/**",

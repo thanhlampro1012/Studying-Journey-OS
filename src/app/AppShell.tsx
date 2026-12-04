@@ -4,6 +4,7 @@
  * nên âm thanh và đồng hồ không bao giờ bị ngắt, kể cả khi AppShell remount.
  */
 import { NavLink, Outlet, useLocation, useMatch } from 'react-router'
+import { ErrorBoundary } from './ErrorBoundary'
 import {
   BarChart3,
   BookOpenText,
@@ -103,7 +104,9 @@ export function AppShell() {
         <main className={cn('min-w-0 flex-1 print:overflow-visible print:p-0', fullBleed ? 'overflow-hidden' : 'overflow-y-auto p-6')}>
           {/* key theo đường dẫn -> mỗi lần chuyển trang, nội dung trượt nhẹ lên (Focus Dock ở ngoài nên không bị ảnh hưởng) */}
           <div key={pathname} className={cn('animate-enter', fullBleed && 'h-full')}>
-            <Outlet />
+            <ErrorBoundary scope="page">
+              <Outlet />
+            </ErrorBoundary>
           </div>
         </main>
       </div>

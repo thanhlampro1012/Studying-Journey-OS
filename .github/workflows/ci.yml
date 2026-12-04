@@ -1,5 +1,5 @@
 # CI: mỗi lần push / mở Pull Request, GitHub tự kiểm tra code không lỗi.
-# Job verify: typecheck -> unit test -> build. Job e2e: Playwright 3 luồng chính. Bước nào hỏng thì báo đỏ trên GitHub.
+# Job verify: lint -> typecheck -> unit test -> build. Job e2e: Playwright 3 luồng chính. Bước nào hỏng thì báo đỏ trên GitHub.
 name: CI
 
 on:
@@ -29,6 +29,9 @@ jobs:
 
       - name: Cài thư viện (đúng phiên bản trong package-lock.json)
         run: npm ci
+
+      - name: Lint (Oxlint — bắt lỗi hooks, any, regex sai...)
+        run: npm run lint
 
       - name: Kiểm tra kiểu TypeScript
         run: npm run typecheck

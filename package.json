@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/favicon.svg",
     "app": "npm run build && vite preview --port 4173 --strictPort --open",
-    "e2e": "vite build && playwright test"
+    "e2e": "vite build && playwright test",
+    "lint": "oxlint --deny-warnings"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -43,6 +44,7 @@
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vitejs/plugin-react": "^6.3.1",
     "fake-indexeddb": "^6.2.8",
+    "oxlint": "^1.96.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

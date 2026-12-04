@@ -134,5 +134,6 @@ export function FocusDock() {
 
 function PresetGlyph({ id }: { id: string }) {
   const Icon = presetIcon(id)
+  // oxlint-disable-next-line react/static-components -- presetIcon trả về component có sẵn trong bảng tra, không tạo mới mỗi lần render
   return <Icon className="size-4" aria-hidden />
 }

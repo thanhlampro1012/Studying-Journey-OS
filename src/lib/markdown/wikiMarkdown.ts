@@ -4,7 +4,7 @@
  */
 
 const CODE_SEGMENT = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/g
-const WIKI_LINK = /\[\[([^\[\]\n]+?)\]\]/g
+const WIKI_LINK = /\[\[([^[\]\n]+?)\]\]/g
 export const WIKI_HREF_PREFIX = '#wiki:'
 
 export function wikiLinksToMarkdown(markdown: string): string {

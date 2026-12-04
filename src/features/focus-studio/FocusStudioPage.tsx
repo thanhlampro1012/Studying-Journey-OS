@@ -120,6 +120,7 @@ function PresetBadge({ id, active }: { id: string; active: boolean }) {
   const Icon = presetIcon(id)
   return (
     <span className={`grid size-9 place-items-center rounded-lg ${active ? 'bg-primary text-primary-foreground' : 'bg-secondary text-muted-foreground'}`}>
+      {/* oxlint-disable-next-line react/static-components -- presetIcon trả về component có sẵn trong bảng tra, không tạo mới mỗi lần render */}
       <Icon className="size-[18px]" aria-hidden />
     </span>
   )

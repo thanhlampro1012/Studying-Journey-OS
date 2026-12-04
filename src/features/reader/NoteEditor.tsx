@@ -2,7 +2,7 @@
  * Soạn ghi chú Markdown + LaTeX + code. Autosave sau 800ms ngừng gõ; khi đổi ghi chú hoặc
  * rời trang thì lưu ngay phần còn dở (không mất chữ). Phím Tab chèn 2 dấu cách (tiện viết code).
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useEffect, useRef, useState } from 'react'
 import { Eye, PenLine } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { cn } from '@/lib/cn'
@@ -26,7 +26,10 @@ export function NoteEditor({ note, onSave, onWikiLink }: Props) {
   const pending = useRef<NotePatch | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const saveRef = useRef(onSave)
-  saveRef.current = onSave
+  // Cập nhật ref sau khi render (không ghi ref ngay trong render — React có thể render nháp rồi bỏ)
+  useLayoutEffect(() => {
+    saveRef.current = onSave
+  })
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current)

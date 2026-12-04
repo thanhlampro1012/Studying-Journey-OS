@@ -33,8 +33,9 @@ export default function MistakesPage() {
     return () => window.clearTimeout(id)
   }, [notice])
 
-  const all = mistakes.data ?? []
-  const scoped = subjectId ? all.filter((m) => m.subjectId === subjectId) : all
+  // useMemo: `?? []` / `.filter` tạo mảng MỚI mỗi lần render -> các useMemo phía dưới sẽ tính lại vô ích
+  const all = useMemo(() => mistakes.data ?? [], [mistakes.data])
+  const scoped = useMemo(() => (subjectId ? all.filter((m) => m.subjectId === subjectId) : all), [all, subjectId])
   const summary = useMemo(() => summarizeMistakes(scoped), [scoped])
   const visible = useMemo(() => filterMistakes(all, { subjectId, cause, showMastered, query }), [all, subjectId, cause, showMastered, query])
   const subjectName = (id: string | null) => subjects.data?.find((s) => s.id === id)?.name ?? null

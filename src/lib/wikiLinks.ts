@@ -9,7 +9,7 @@
 
 const FENCED_CODE = /```[\s\S]*?```|~~~[\s\S]*?~~~/g
 const INLINE_CODE = /`[^`\n]*`/g
-const WIKI_LINK = /\[\[([^\[\]\n]+?)\]\]/g
+const WIKI_LINK = /\[\[([^[\]\n]+?)\]\]/g
 
 export function extractWikiLinks(markdown: string): string[] {
   const text = markdown.replace(FENCED_CODE, '').replace(INLINE_CODE, '')

@@ -28,6 +28,7 @@ describe('LaTeX trong dữ liệu demo', () => {
   })
 
   it.each(texts)('$id: không có ký tự điều khiển, mọi công thức render được', ({ md }) => {
+    // oxlint-disable-next-line no-control-regex -- cố ý: kiểm tra seed KHÔNG chứa ký tự điều khiển
     expect(md).not.toMatch(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/)
     for (const tex of extractMath(md)) {
       expect(() => katex.renderToString(tex, { throwOnError: true, strict: 'ignore' })).not.toThrow()

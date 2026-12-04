@@ -100,7 +100,8 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
     if (pdf.status === 'ready' && (doc.totalPages !== pdf.pdf.numPages || page !== doc.lastPage)) {
       void saveProgress(doc.id, Math.min(page, pdf.pdf.numPages), pdf.pdf.numPages)
     }
-  }, [pdf.status]) // chỉ chạy khi PDF vừa mở xong
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- cố ý chỉ chạy MỘT lần khi PDF vừa mở xong
+  }, [pdf.status])
 
   if (data.isError || pdf.status === 'error') {
     return <p className="p-6 text-sm text-destructive">Không mở được tài liệu: {pdf.status === 'error' ? pdf.message : 'lỗi đọc dữ liệu'}</p>

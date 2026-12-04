@@ -43,7 +43,7 @@ const dm = (d: Date) => `${String(d.getDate()).padStart(2, '0')}/${String(d.getM
 
 /** Khung `width` giờ liên tiếp có nhiều phút nhất (theo giờ bắt đầu phiên); hòa thì lấy khung sớm hơn. */
 export function peakHours(sessions: readonly Pick<FocusSession, 'startedAt' | 'actualMinutes'>[], width = 2): { from: number; to: number } | null {
-  const byHour = new Array<number>(24).fill(0)
+  const byHour = Array.from({ length: 24 }, () => 0)
   for (const s of sessions) {
     const h = new Date(s.startedAt).getHours()
     byHour[h] = (byHour[h] ?? 0) + s.actualMinutes

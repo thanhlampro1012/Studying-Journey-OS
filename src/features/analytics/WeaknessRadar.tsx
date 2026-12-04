@@ -35,7 +35,7 @@ export function WeaknessRadar({ items: input }: { items: SubjectReadiness[] }) {
       <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto w-full max-w-[26rem]" role="img" aria-label="Bản đồ điểm yếu theo môn học">
         {/* lưới 4 vòng 25/50/75/100% */}
         {[0.25, 0.5, 0.75, 1].map((k) => (
-          <polygon key={k} points={radarPolygon(new Array<number>(n).fill(k), R, CX, CY)} fill="none" stroke="var(--border)" strokeWidth={1} />
+          <polygon key={k} points={radarPolygon(Array.from({ length: n }, () => k), R, CX, CY)} fill="none" stroke="var(--border)" strokeWidth={1} />
         ))}
         {items.map((it, i) => {
           const end = polar(i, n, R, CX, CY)

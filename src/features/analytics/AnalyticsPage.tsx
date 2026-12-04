@@ -4,7 +4,8 @@
  */
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
-import { BarChart3, ImageDown } from 'lucide-react'
+import { Link } from 'react-router'
+import { BarChart3, FileText, ImageDown } from 'lucide-react'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { DueForecast, Panel, Weakness, WeeklyWrapUp } from './InsightCards'
 import { ReadinessPanel } from './ReadinessPanel'
@@ -79,6 +80,9 @@ export default function AnalyticsPage() {
           >
             <ImageDown className="size-4" aria-hidden /> Ảnh tổng kết tuần
           </button>
+          <Link to="/report" className="pressable flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary">
+            <FileText className="size-4" aria-hidden /> Báo cáo học kỳ
+          </Link>
         </div>
       </header>
 

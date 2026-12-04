@@ -336,3 +336,38 @@
   cursor: default;
   user-select: none;
 }
+
+/*
+ * In ấn (Báo cáo học kỳ -> "Lưu dưới dạng PDF"): khổ A4, luôn dùng bảng màu SÁNG kể cả khi
+ * đang ở chế độ tối (in nền tối vừa tốn mực vừa khó đọc), không cắt đôi một khối giữa 2 trang.
+ */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  /* !important: lib/theme.ts đặt color-scheme thẳng trên <html> (inline) -> lề trang sẽ bị in màu tối */
+  html,
+  html.dark {
+    color-scheme: light !important;
+    background: #ffffff;
+  }
+  html.dark {
+    --background: #ffffff;
+    --foreground: #1f2328;
+    --card: #ffffff;
+    --card-foreground: #1f2328;
+    --primary: #0969da;
+    --secondary: #eaeef2;
+    --muted: #eaeef2;
+    --muted-foreground: #59636e;
+    --border: #d1d9e0;
+  }
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .report-block {
+    break-inside: avoid;
+  }
+}

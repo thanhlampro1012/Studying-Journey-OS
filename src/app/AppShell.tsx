@@ -57,12 +57,17 @@ export function AppShell() {
   const isGuest = useRepository().mode === 'guest'
   const togglePalette = usePaletteStore((s) => s.toggle)
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
-      {!zenMode && <ModeBanner />}
-      <div className="flex min-h-0 flex-1">
+    // print:* -> khi in (Báo cáo học kỳ) chỉ còn nội dung trang, không còn khung app
+    <div className="flex h-dvh flex-col bg-background text-foreground print:block print:h-auto">
+      {!zenMode && (
+        <div className="print:hidden">
+          <ModeBanner />
+        </div>
+      )}
+      <div className="flex min-h-0 flex-1 print:block">
         <nav
           aria-label="Điều hướng chính"
-          className={cn('hidden w-56 shrink-0 flex-col border-r border-border bg-card/40 p-3', !zenMode && 'md:flex')}
+          className={cn('hidden w-56 shrink-0 flex-col border-r border-border bg-card/40 p-3 print:hidden', !zenMode && 'md:flex')}
         >
           <p className="mb-4 flex items-center gap-2 px-2 text-[15px] font-semibold tracking-tight">
             <img src="/favicon.svg" alt="" className="size-6" /> StudyOS
@@ -85,14 +90,16 @@ export function AppShell() {
             <ThemeToggle />
           </div>
         </nav>
-        <main className={cn('min-w-0 flex-1', fullBleed ? 'overflow-hidden' : 'overflow-y-auto p-6')}>
+        <main className={cn('min-w-0 flex-1 print:overflow-visible print:p-0', fullBleed ? 'overflow-hidden' : 'overflow-y-auto p-6')}>
           {/* key theo đường dẫn -> mỗi lần chuyển trang, nội dung trượt nhẹ lên (Focus Dock ở ngoài nên không bị ảnh hưởng) */}
           <div key={pathname} className={cn('animate-enter', fullBleed && 'h-full')}>
             <Outlet />
           </div>
         </main>
       </div>
-      <FocusDock />
+      <div className="print:hidden">
+        <FocusDock />
+      </div>
       <MicroLogDialog />
       <CommandPalette />
       {isGuest && !zenMode && <RecruiterTour />}

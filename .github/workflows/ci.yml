@@ -106,8 +106,15 @@ jobs:
 
       - run: npm ci
 
+      # Cloud Mode: URL + anon key lấy từ Settings -> Secrets and variables -> Actions -> Variables.
+      # Cả hai đều là giá trị CÔNG KHAI (dữ liệu được bảo vệ bằng RLS); KHÔNG BAO GIỜ đặt service_role ở đây.
+      # Chỉ bản deploy có Cloud Mode; verify/e2e vẫn build bản Demo thuần (không gọi Supabase thật).
       - name: Build production (đường dẫn con)
         run: npx vite build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
 
       # GitHub Pages không có "mọi đường dẫn trả về index.html": mở thẳng /review sẽ ra 404.html,
       # nên cho 404.html chính là index.html để router của app tự xử lý.

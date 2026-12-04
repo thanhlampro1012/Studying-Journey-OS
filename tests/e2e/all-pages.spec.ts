@@ -23,8 +23,14 @@ const PAGES: { link: string; url: RegExp; heading: string | RegExp }[] = [
   { link: 'Môn học', url: /\/$/, heading: 'Môn học học kỳ này' },
 ]
 
-test('mọi trang trong thanh bên đều mở được, không lỗi console', async ({ page }) => {
+test('mọi trang trong thanh bên đều mở được, không lỗi console, không gọi ra ngoài', async ({ page }) => {
   const errors = collectErrors(page)
+  // Demo Mode chạy 100% trên máy: không có request nào rời khỏi localhost (không Supabase, không Sentry, không CDN)
+  const external: string[] = []
+  page.on('request', (r) => {
+    const url = new URL(r.url())
+    if (url.protocol.startsWith('http') && url.hostname !== 'localhost') external.push(r.url())
+  })
   await enterDemo(page)
   const nav = page.getByRole('navigation')
 
@@ -49,6 +55,7 @@ test('mọi trang trong thanh bên đều mở được, không lỗi console', 
   await expect(page.getByText('Trang này chưa tồn tại.')).toBeVisible()
 
   expect(errors).toEqual([])
+  expect(external).toEqual([])
 })
 
 test('Ctrl+K điều hướng được và Giao diện Sáng/Tối được ghi nhớ sau khi tải lại', async ({ page }) => {

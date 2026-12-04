@@ -42,7 +42,7 @@ jobs:
       - name: Build production
         run: npx vite build
 
-  # E2E: 3 luồng chính chạy trên bản build production thật, trong Chromium headless
+  # E2E: các luồng chính chạy trên bản build production thật, trong Chromium headless
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 15

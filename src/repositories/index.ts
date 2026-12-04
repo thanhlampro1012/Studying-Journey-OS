@@ -3,7 +3,7 @@
  * biết đến cả hai implementation — phần còn lại chỉ thấy `IRepository`.
  */
 import { getGuestDb } from '@/lib/dexieDb'
-import { getSupabase } from '@/lib/supabaseClient'
+import { peekSupabase } from '@/lib/supabaseClient'
 import type { DataMode, IRepository } from './IRepository'
 import { LocalGuestRepository } from './LocalGuestRepository'
 import { SupabaseRepository } from './SupabaseRepository'
@@ -30,7 +30,8 @@ export function getGuestRepository(): LocalGuestRepository {
 
 export function createRepository(mode: DataMode): IRepository {
   if (mode === 'guest') return getGuestRepository()
-  const client = getSupabase()
-  if (!client) throw new Error('Cloud Mode chưa được cấu hình (thiếu VITE_SUPABASE_URL / ANON_KEY)')
+  // Cloud Mode chỉ tới đây sau khi đăng nhập (ModeGate) -> AuthProvider đã tải xong client
+  const client = peekSupabase()
+  if (!client) throw new Error('Cloud Mode chưa sẵn sàng (thiếu cấu hình Supabase hoặc chưa đăng nhập)')
   return new SupabaseRepository(client)
 }

@@ -10,7 +10,7 @@ import {
   syncCooldownMs,
   type CodeforcesSyncState,
 } from '@/lib/algo/codeforces'
-import { getSupabase } from '@/lib/supabaseClient'
+import { peekSupabase } from '@/lib/supabaseClient'
 import type { AlgoProblem, AlgoProblemPatch, NewAlgoProblem } from '@/types/domain'
 import { algoToCard } from './lib/algoStats'
 import { loadSubmissions } from './lib/codeforcesClient'
@@ -84,7 +84,7 @@ export function useCodeforcesSync() {
       const wait = syncCooldownMs(readState(repo.mode), handle, new Date())
       if (wait > 0) throw new CodeforcesError(`Vừa đồng bộ xong — thử lại sau ${Math.ceil(wait / 60_000)} phút để tránh bị Codeforces chặn`)
 
-      const batch = await loadSubmissions(repo.mode, handle, repo.mode === 'cloud' ? getSupabase() : null)
+      const batch = await loadSubmissions(repo.mode, handle, repo.mode === 'cloud' ? peekSupabase() : null)
       const result = batch.cached ? { added: 0, updated: 0 } : await repo.algoProblems.upsertMany(normalizeSubmissions(batch.submissions))
       save({ handle, lastSyncedAt: new Date().toISOString(), ...result })
       return { ...result, cached: batch.cached, stale: batch.stale }

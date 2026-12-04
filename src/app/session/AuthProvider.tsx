@@ -6,8 +6,9 @@
  * Refresh Token của Google Drive KHÔNG đi qua đây — Chặng 2 sẽ đổi code lấy token ở Edge Function.
  */
 import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { Session } from '@supabase/supabase-js'
-import { getSupabase } from '@/lib/supabaseClient'
+import type { Session, SupabaseClient } from '@supabase/supabase-js'
+import { isCloudConfigured } from '@/lib/env'
+import { loadSupabase } from '@/lib/supabaseClient'
 
 type AuthStatus = 'loading' | 'signed-in' | 'signed-out' | 'unavailable'
 
@@ -21,9 +22,21 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const supabase = getSupabase()
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null)
   const [session, setSession] = useState<Session | null>(null)
-  const [status, setStatus] = useState<AuthStatus>(supabase ? 'loading' : 'unavailable')
+  const [status, setStatus] = useState<AuthStatus>(isCloudConfigured ? 'loading' : 'unavailable')
+
+  // Tải supabase-js (chunk riêng) chỉ khi đã cấu hình Cloud
+  useEffect(() => {
+    if (!isCloudConfigured) return
+    let active = true
+    loadSupabase()
+      .then((client) => active && setSupabase(client))
+      .catch(() => active && setStatus('unavailable')) // mất mạng lúc tải chunk: Guest Mode vẫn dùng được
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     if (!supabase) return
@@ -48,8 +61,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       status,
       email: session?.user.email ?? null,
       signInWithGoogle: async () => {
-        if (!supabase) throw new Error('Cloud Mode chưa được cấu hình')
-        const { error } = await supabase.auth.signInWithOAuth({
+        const client = supabase ?? (await loadSupabase()) // bấm đăng nhập khi chunk chưa tải xong -> chờ
+        if (!client) throw new Error('Cloud Mode chưa được cấu hình')
+        const { error } = await client.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: window.location.origin },
         })

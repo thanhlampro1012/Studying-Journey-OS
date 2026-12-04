@@ -15,6 +15,9 @@ let sentry: SentryModule | null = null
 const queue: { error: unknown; extra?: Record<string, string> }[] = []
 
 export function initMonitoring(): void {
+  // Vite thay `import.meta.env.VITE_SENTRY_DSN` bằng hằng số lúc build -> build không có DSN thì Rollup
+  // bỏ hẳn nhánh import() bên dưới: chunk Sentry không được tạo, không nằm trong precache của PWA.
+  if (!import.meta.env.VITE_SENTRY_DSN) return
   if (!config) return
   void import('@sentry/react')
     .then((mod) => {

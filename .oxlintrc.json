@@ -92,6 +92,14 @@
       "rules": {
         "typescript/no-non-null-assertion": "off"
       }
+    },
+    {
+      "files": [
+        "scripts/**"
+      ],
+      "rules": {
+        "no-console": "off"
+      }
     }
   ]
 }

@@ -13,7 +13,9 @@
     "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/favicon.svg",
     "app": "npm run build && vite preview --port 4173 --strictPort --open",
     "e2e": "vite build && playwright test",
-    "lint": "oxlint --deny-warnings"
+    "lint": "oxlint --deny-warnings",
+    "bench": "vitest run --config vitest.bench.config.ts --silent=false",
+    "bench:demo": "vite build && node scripts/bench-demo.mjs"
   },
   "dependencies": {
     "@sentry/react": "^11.23.0",
@@ -47,6 +49,7 @@
     "fake-indexeddb": "^6.2.8",
     "oxlint": "^1.96.0",
     "tailwindcss": "^4.3.5",
+    "tinybench": "^6.2.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",

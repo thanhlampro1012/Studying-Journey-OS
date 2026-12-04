@@ -141,14 +141,20 @@ describe('SyncEngine', () => {
 
   it('không gộp vào mutation ĐANG gửi (tránh mất thay đổi khi phản hồi về sau)', async () => {
     let release: () => void = () => {}
+    let markStarted: () => void = () => {}
+    const started = new Promise<void>((r) => (markStarted = r))
     const sent: Record<string, unknown>[] = []
     const { engine } = setup(async (m) => {
-      if (sent.length === 0) await new Promise<void>((r) => (release = r))
+      if (sent.length === 0) {
+        const held = new Promise<void>((r) => (release = r))
+        markStarted()
+        await held
+      }
       sent.push(m.payload)
       return { kind: 'applied' }
     })
     await engine.enqueue({ entity: 'notes', op: 'update', recordId: 'a', payload: { title: 'v1' } })
-    await new Promise((r) => setTimeout(r, 0)) // để engine bắt đầu gửi v1
+    await started // engine ĐANG gửi v1
     await engine.enqueue({ entity: 'notes', op: 'update', recordId: 'a', payload: { title: 'v2' } })
     release()
     await engine.flush()
@@ -158,16 +164,21 @@ describe('SyncEngine', () => {
   it('update được server nhận -> các update chờ sau của cùng ghi chú đổi sang mốc updated_at mới', async () => {
     const bases: (string | null)[] = []
     let gate: () => void = () => {}
+    // Chờ đúng lúc mutation đầu ĐANG gửi (không đoán bằng setTimeout: máy bận thì đoán sai -> treo test)
+    let markStarted: () => void = () => {}
+    const started = new Promise<void>((r) => (markStarted = r))
     const { engine } = setup(async (m) => {
       bases.push(m.baseUpdatedAt)
       if (bases.length === 1) {
-        await new Promise<void>((r) => (gate = r))
+        const held = new Promise<void>((r) => (gate = r))
+        markStarted()
+        await held
         return { kind: 'applied', serverUpdatedAt: 'T2' }
       }
       return { kind: 'applied', serverUpdatedAt: 'T3' }
     })
     await engine.enqueue({ entity: 'notes', op: 'update', recordId: 'a', payload: { contentMd: '1' }, baseUpdatedAt: 'T1' })
-    await new Promise((r) => setTimeout(r, 0))
+    await started
     await engine.enqueue({ entity: 'notes', op: 'update', recordId: 'a', payload: { contentMd: '2' }, baseUpdatedAt: 'T1' })
     gate()
     await engine.flush()

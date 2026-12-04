@@ -15,7 +15,7 @@
  *  - `drive_resources` ghi bằng client mang JWT người dùng -> RLS vẫn áp dụng.
  *
  * Secret cần đặt (supabase secrets set ...): GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
- * TOKEN_ENCRYPTION_KEY (32 byte base64), ALLOWED_REDIRECT_URIS (danh sách cách nhau bởi dấu phẩy).
+ * TOKEN_ENCRYPTION_KEY (32 byte: hex 64 ký tự hoặc base64), ALLOWED_REDIRECT_URIS (danh sách cách nhau bởi dấu phẩy).
  * Deploy: supabase functions deploy google-drive
  */
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2'

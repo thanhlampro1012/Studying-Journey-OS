@@ -1,10 +1,10 @@
 # Việc bạn cần tự làm — từng bước
 
-> Viết cho: chủ dự án StudyOS. Cập nhật: 04/12/2026 (phiên bản 0.7.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
+> Viết cho: chủ dự án StudyOS. Cập nhật: 04/12/2026 (phiên bản 0.9.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
 >
 > Địa chỉ app: **https://thanhlampro1012.github.io/Studying-Journey-OS/**
 >
-> Phần code của Chặng 0–3, Chặng 5 và Offline Sync (Chặng 4) đã xong và có test. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
+> Phần code của **mọi chặng (0–5)** đã xong và có test, gồm cả Chặng 4: Offline Sync, tìm kiếm toàn văn, Realtime Pomodoro, Google Drive. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
 > Mình (Claude) không được giữ khóa hay mật khẩu của bạn. **Đừng dán khóa vào khung chat.**
 
 Thứ tự khuyên làm:
@@ -20,12 +20,16 @@ Thứ tự khuyên làm:
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | Tùy chọn | 15 phút |
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | Nên làm (làm đầu tiên cũng được) | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | Nên làm | tùy bạn |
+| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Cần cho Realtime (sau bước 2–4) | 10 phút |
+| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Cần cho Drive (sau bước 2–5) | 30 phút |
+
+> **Đã chạy xong 001–003 và đăng nhập Google rồi?** Bạn chỉ còn: chạy `004` + `005` (bước 2.4) → bước 4.6–4.7 (thử Offline Sync, tìm kiếm) → bước 10 → bước 11.
 
 ---
 
 ## 1. Tự kiểm tra bản Demo (15 phút)
 
-Máy tự kiểm tra 15 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
+Máy tự kiểm tra 16 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
 
 1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** bằng Edge (hoặc app đã ghim ở bước 8). Không cần chạy terminal.
 2. Bấm **"Trải nghiệm Demo"**. Dữ liệu mẫu phải hiện trong khoảng 1 giây.
@@ -42,6 +46,8 @@ Máy tự kiểm tra 15 luồng E2E mỗi lần push, nhưng mắt người vẫ
    - [ ] **`Ctrl + K`**: gõ "mmt" → ra "Mạng máy tính".
    - [ ] **Giao diện**: đổi Sáng ↔ Tối ở góc trái dưới, xem mọi trang đều dễ đọc.
    - [ ] **Sao lưu** (thanh trên cùng): tải file `.json` về, cất vào chỗ an toàn.
+   - [ ] **Điện thoại** (mới): mở link trên điện thoại → có thanh trên cùng với nút **Menu** (3 gạch) và **Tìm kiếm**. Bấm Menu → chọn trang → menu tự đóng. Thẻ Tour thu gọn thành nút nhỏ ở góc phải, không che nội dung.
+   - [ ] **Bàn phím** (mới): tải lại trang, nhấn `Tab` một lần → hiện nút **"Bỏ qua tới nội dung chính"** ở góc trái trên.
 5. Thấy lỗi thì ghi lại: trang nào, bấm gì, thấy gì (chụp màn hình càng tốt), rồi gửi mình sửa.
 
 ---
@@ -57,11 +63,14 @@ Máy tự kiểm tra 15 luồng E2E mỗi lần push, nhưng mắt người vẫ
    - *Region*: **Southeast Asia (Singapore)** cho nhanh nhất từ Việt Nam.
    - Gói **Free**.
 3. Chờ khoảng 2 phút cho project khởi tạo xong.
-4. Menu trái → **SQL Editor** → **New query**. Chạy **lần lượt** 4 file, mỗi file một lần:
+4. Menu trái → **SQL Editor** → **New query**. Chạy **lần lượt** 5 file, mỗi file một lần:
    1. Mở `database/001_initial_schema.sql` trong VS Code → `Ctrl + A`, `Ctrl + C` → dán vào SQL Editor → **Run**. Phải thấy "Success. No rows returned".
    2. Làm tương tự với `database/002_auto_create_profile.sql`.
    3. Rồi `database/003_algo_wrong_attempts.sql`.
-   4. Rồi `database/004_fulltext_search.sql` (tìm kiếm toàn văn tiếng Việt cho `Ctrl+K`). **Bạn đã chạy 001–003 rồi thì chỉ cần chạy thêm file này**, chạy lại nhiều lần cũng không sao.
+   4. Rồi `database/004_fulltext_search.sql` (tìm kiếm toàn văn tiếng Việt cho `Ctrl+K`).
+   5. Rồi `database/005_realtime_focus.sql` (quyền cho kênh Realtime của đồng hồ Pomodoro: chỉ chính bạn nghe/gửi được trên kênh của mình).
+
+   **Bạn đã chạy 001–003 rồi thì chỉ cần chạy thêm 004 và 005.** Hai file này chạy lại nhiều lần cũng không sao.
 
    Nếu báo lỗi: chụp màn hình lỗi gửi mình. **Không** sửa SQL theo kiểu "tắt RLS cho chạy được".
 5. **Kiểm tra RLS** (quan trọng). Chạy câu này trong SQL Editor:
@@ -92,7 +101,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 2. **APIs & Services** → **OAuth consent screen** (hoặc **Google Auth Platform**):
    - *User type*: **External**.
    - Điền tên app `StudyOS`, email hỗ trợ, email liên hệ.
-   - *Scopes*: để mặc định (`email`, `profile`, `openid`). Quyền Google Drive để Chặng 4.
+   - *Scopes*: để mặc định (`email`, `profile`, `openid`). Quyền Google Drive thêm ở bước 11.
    - *Test users*: thêm email Google của bạn (khi app còn ở chế độ Testing thì chỉ email trong danh sách này đăng nhập được).
 3. **Credentials** → **Create credentials** → **OAuth client ID**:
    - *Application type*: **Web application**.
@@ -141,17 +150,17 @@ https://<mã-project>.supabase.co/auth/v1/callback
 **Tại sao:** Codeforces chặn nếu gọi API quá dày. Function này cache kết quả 30 phút phía server, dùng chung cho mọi thiết bị. Function chạy bằng JWT của người đăng nhập nên RLS vẫn áp dụng, không cần `service_role`.
 
 1. Cài Supabase CLI qua npx (không cần cài toàn cục), đăng nhập:
-   ```bash
+   ```powershell
    npx supabase login
    ```
    Trình duyệt mở ra → xác nhận.
 2. Liên kết với project (mã project là phần `<mã-project>` trong URL):
-   ```bash
+   ```powershell
    npx supabase link --project-ref <mã-project>
    ```
    Nếu được hỏi mật khẩu database: dùng mật khẩu đã lưu ở bước 2.
 3. Deploy:
-   ```bash
+   ```powershell
    npx supabase functions deploy codeforces-sync
    ```
    Function chỉ dùng `SUPABASE_URL` và `SUPABASE_ANON_KEY`, là 2 biến Supabase tự cấp. **Không cần** đặt secret nào.
@@ -207,7 +216,7 @@ Từ giờ mỗi lần push lên `main`, Vercel tự build lại. CI trên GitHu
    ```js
    setTimeout(() => { throw new Error('Thử Sentry') })
    ```
-   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@0.7.0`.
+   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@0.9.0`.
 6. Khuyên bật thêm trong Sentry → **Project Settings**:
    - **Security & Privacy** → bật **Data Scrubber** và **Use Default Scrubbers** (lớp chặn thứ hai).
    - **Inbound Filters** → bật lọc lỗi từ extension trình duyệt và localhost (đỡ nhiễu).
@@ -235,6 +244,10 @@ Chi tiết (sao lưu, gỡ cài đặt): `PROGRESS.md` mục 7.
    - SM-2 hoạt động thế nào? EF sàn 1.3 để làm gì?
    - Vì sao đọc PDF và tính bố cục đồ thị phải chạy trong Web Worker?
    - Vì sao Focus Dock không bị ngắt khi chuyển trang?
+   - Hai thiết bị cùng bấm Pomodoro một lúc thì bên nào thắng? (Gợi ý: số `rev` kiểu đồng hồ Lamport, hòa thì so `deviceId`.)
+   - Vì sao Refresh Token của Google Drive không bao giờ về tới trình duyệt? AES-256-GCM khác gì "mã hóa thường"? (Gợi ý: GCM vừa giấu nội dung vừa phát hiện bị sửa.)
+   - Delta Sync là gì? Vì sao lấy `startPageToken` TRƯỚC khi liệt kê toàn bộ tệp?
+   - App có dùng được bằng bàn phím và trên điện thoại không? Bạn kiểm tra bằng cách nào? (Gợi ý: skip link, vùng bấm 44px, tương phản 4.5:1, test E2E màn hình 375px.)
    - Error Boundary bắt được lỗi gì và **không** bắt được lỗi gì? (Gợi ý: lỗi trong event handler và trong `setTimeout` thì không bắt được.)
    - Vì sao chọn Oxlint thay ESLint ở dự án này?
    - Làm thế nào để Demo Mode không tải Supabase/Sentry? (dynamic `import()` + điều kiện tính được lúc build)
@@ -243,7 +256,87 @@ Chi tiết (sao lưu, gỡ cài đặt): `PROGRESS.md` mục 7.
 
 ---
 
-## Việc còn lại của lộ trình (mình sẽ làm khi bạn sẵn sàng)
+## 10. Thử Realtime Pomodoro trên 2 thiết bị (10 phút)
 
-- **Chặng 4 (đã xong Offline Sync + tìm kiếm toàn văn tiếng Việt)**: còn đồng bộ Google Drive (Refresh Token chỉ nằm phía server, mã hóa AES-256-GCM) và Realtime Pomodoro.
-- Các phần Chặng 4 còn lại cần bước 2–5 ở trên chạy được trước, vì phải thử trên Supabase thật.
+**Tại sao:** bạn bấm Bắt đầu trên máy tính, rồi cầm điện thoại đi thư viện → điện thoại hiện đúng đồng hồ đang chạy. Hai máy nói chuyện qua kênh **Supabase Realtime** riêng của bạn (`focus:<id của bạn>`). File `005` đặt RLS cho kênh này, nên người khác không nghe lén hay "bấm hộ" được.
+
+Cần: đã làm bước 2 (có chạy `005`), 3, 4.
+
+1. (Nên làm) Supabase → **Realtime** → **Settings** → tắt **"Allow public access"**. Từ giờ mọi kênh Realtime đều phải qua RLS. App chỉ dùng kênh private nên không bị ảnh hưởng.
+2. Đăng nhập **cùng một tài khoản Google** trên 2 nơi: máy tính + điện thoại (hoặc 2 trình duyệt khác nhau trên cùng máy, ví dụ Edge + Chrome).
+3. Máy A: bấm **Bắt đầu** ở Focus Dock. Trong 1–2 giây, máy B phải hiện đồng hồ đang chạy, cùng số giây (lệch tối đa 1 giây), kèm biểu tượng **màn hình + điện thoại** cạnh đồng hồ ("phiên đang chạy trên thiết bị khác").
+4. Máy B: bấm **Tạm dừng** → máy A cũng dừng. Bấm tiếp tục ở máy nào cũng được.
+5. Để hết giờ (chọn thời lượng ngắn cho nhanh): chỉ **một** máy hỏi Micro-Log (máy bấm Bắt đầu). Supabase → **Table Editor** → `focus_sessions` → chỉ có **1** dòng mới, không bị nhân đôi.
+6. Mở máy B **sau khi** máy A đã chạy → máy B vẫn nhận đúng đồng hồ (máy mới mở sẽ hỏi "đang chạy gì không?").
+7. Máy B không nhận gì → kiểm tra đã chạy `005` chưa, và 2 máy có đúng cùng tài khoản không. Vẫn lỗi thì `F12` → **Console** → chụp màn hình gửi mình.
+
+---
+
+## 11. Kết nối Google Drive (30 phút)
+
+**Tại sao:** đọc PDF bài giảng trong Drive ngay trong Split Reader, không phải tải tay. Luồng an toàn:
+- Google trả **Refresh Token** (chìa khóa dùng lâu dài) cho **Edge Function**, không cho trình duyệt.
+- Function mã hóa nó bằng **AES-256-GCM** rồi cất trong bảng `user_oauth_tokens`. Token **không bao giờ** quay về app.
+- App chỉ nhận **Access Token** sống khoảng 1 giờ, giữ trong RAM (tải lại trang là mất, function cấp lại).
+- Lần đồng bộ sau chỉ hỏi Google "có gì thay đổi từ lần trước?" (**Delta Sync**), không tải lại cả danh sách.
+
+Cần: đã làm bước 2–5 (đã `npx supabase login` và `link`).
+
+### 11.1. Google Cloud (cùng project `StudyOS` ở bước 3)
+
+1. **APIs & Services** → **Library** → tìm **Google Drive API** → **Enable**.
+2. **OAuth consent screen** (Google Auth Platform) → **Data Access** (hoặc *Scopes*) → **Add or remove scopes** → tick `.../auth/drive.readonly` → **Update** → **Save**.
+   - Đây là quyền "nhạy cảm", nhưng khi app ở chế độ **Testing** và email của bạn nằm trong **Test users** thì vẫn dùng được, không cần Google duyệt.
+3. **Credentials** → mở OAuth client đã tạo ở bước 3.2 → *Authorized redirect URIs* → **thêm** (giữ nguyên dòng Supabase cũ):
+   - `https://thanhlampro1012.github.io/Studying-Journey-OS/drive-callback`
+   - `http://localhost:5173/drive-callback` (chỉ khi dev trên máy)
+   - **Save**.
+
+### 11.2. Tạo khóa mã hóa
+
+Mở PowerShell, chạy (Node đã có sẵn trên máy):
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+Ra một chuỗi 64 ký tự. Đây là **khóa bí mật**: không lưu vào file trong dự án, không dán vào chat. Lỡ mất khóa thì chỉ cần tạo khóa mới và kết nối Drive lại.
+
+### 11.3. Đặt secret cho Edge Function
+
+Supabase → **Edge Functions** → **Secrets** (hoặc *Project Settings → Edge Functions*) → **Add new secret**, tạo 4 secret:
+
+| Tên | Giá trị |
+| :-- | :-- |
+| `GOOGLE_CLIENT_ID` | Client ID ở bước 3.2 |
+| `GOOGLE_CLIENT_SECRET` | Client Secret ở bước 3.2 |
+| `TOKEN_ENCRYPTION_KEY` | chuỗi 64 ký tự ở 11.2 |
+| `ALLOWED_REDIRECT_URIS` | `https://thanhlampro1012.github.io/Studying-Journey-OS/drive-callback,http://localhost:5173/drive-callback` |
+
+- Đặt qua giao diện web để secret **không** nằm trong lịch sử lệnh PowerShell.
+- **Không** tạo secret `SUPABASE_SERVICE_ROLE_KEY`: Supabase tự cấp cho function, và khóa này không bao giờ được nằm trong app hay GitHub.
+
+### 11.4. Deploy function
+
+```powershell
+npx supabase functions deploy google-drive
+```
+
+### 11.5. Báo cho bản web biết Client ID
+
+GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** → tạo `VITE_GOOGLE_CLIENT_ID` = Client ID (giá trị công khai, giống anon key). Rồi **Actions** → lượt chạy mới nhất → **Re-run all jobs**.
+
+### 11.6. Thử
+
+1. Mở app (Cloud Mode) → **Split Reader** → nút **"Google Drive"** trên thanh tài liệu.
+2. **Kết nối Google Drive** → Google hỏi quyền "Xem tệp trong Google Drive" → **Cho phép** → quay về app, hộp thoại hiện danh sách PDF.
+3. Bấm một PDF → tải về máy và mở trong Reader. Lần sau mở lại không phải tải nữa.
+4. Thêm một PDF mới vào Drive → trong app bấm **Đồng bộ** → tệp mới xuất hiện (Delta Sync).
+5. Kiểm tra an toàn: Supabase → **Table Editor** → `user_oauth_tokens` → cột token là chuỗi khó đọc dạng `xxx:yyy:zzz` (đã mã hóa). `F12` → **Application** → Local Storage / Session Storage: **không** có refresh token nào.
+6. **Ngắt kết nối** trong hộp thoại → dòng trong `user_oauth_tokens` biến mất và Google thu hồi quyền (xem ở <https://myaccount.google.com/permissions>).
+7. Lỗi `redirect_uri_mismatch` → địa chỉ ở 11.1 và 11.3 phải giống hệt nhau (kể cả `/drive-callback`, không có `/` thừa ở cuối). Lỗi khác → chụp màn hình gửi mình.
+
+---
+
+## Việc còn lại
+
+- **Phần code của mình đã xong hết** (Chặng 0–5, gồm cả Realtime Pomodoro và Google Drive).
+- Bạn làm bước 2.4 (`004`, `005`) → 4.6–4.7 → 10 → 11. Các phần này chưa từng chạy với Supabase/Google thật, nên gặp lỗi gì cứ gửi mình sửa.

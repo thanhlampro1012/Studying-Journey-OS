@@ -1,6 +1,6 @@
 # Nhật ký phát triển — Đợt "Giao diện mới + Chặng 5"
 
-> Ngày: **03/12/2026** (phần 1, `0.4.0`), **04/12/2026** (phần 2, `0.5.0`; phần 3, `0.6.0`) · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Ngày: **03/12/2026** (phần 1, `0.4.0`), **04/12/2026** (phần 2, `0.5.0`; phần 3, `0.6.0`; phần 4–5, `0.7.0`–`0.8.0`; phần 6, `0.9.0`) · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
 > Tài liệu này giải thích **từng bước** đã làm trong đợt này: làm **gì**, làm **thế nào**, và quan trọng nhất là **TẠI SAO** chọn cách đó.
 > Mỗi phần có mục **"Nếu phỏng vấn hỏi"** để bạn tập trả lời bằng lời của mình.
@@ -981,3 +981,74 @@ App đã lên GitHub Pages, nên bước tiếp theo hợp lý là làm cho **Cl
 `README.en.md` là bản tiếng Anh đầy đủ (tính năng, kiến trúc, điểm kỹ thuật, chất lượng, hiệu năng) cho nhà tuyển dụng không đọc tiếng Việt; hai bản liên kết qua lại ở đầu trang. Bản tiếng Anh nói rõ giao diện app là tiếng Việt.
 
 **Câu hỏi phỏng vấn tự luyện:** Vì sao chỉ mục GIN hợp với tsvector hơn B-tree? · `SECURITY INVOKER` khác `SECURITY DEFINER` thế nào, khi nào dùng cái nào? · Vì sao không ghép chuỗi người dùng gõ thẳng vào `to_tsquery`?
+
+---
+
+# Phần 6 — Đợt 04/12/2026 (tiếp): Realtime Pomodoro, Google Drive, audit UI/UX (`0.9.0`)
+
+Đợt này khép lại **Chặng 4**: mọi phần code đã xong. Phần còn lại là bạn chạy thử với Supabase và Google thật (`docs/VIEC_CAN_LAM.md` bước 10–11).
+
+## 35. Realtime Pomodoro: một đồng hồ, nhiều thiết bị
+
+**Vấn đề:** bạn bấm Bắt đầu trên máy tính rồi mở điện thoại. Điện thoại cần biết "đang chạy, còn 18:42" mà không phải hỏi database liên tục.
+
+**TẠI SAO chọn Broadcast chứ không phải Postgres Changes:** trạng thái đồng hồ là dữ liệu "nóng", đổi mỗi lần bấm và không cần lưu lâu. Ghi vào bảng rồi nghe thay đổi thì tốn một lần ghi DB cho mỗi cú bấm. Broadcast gửi tin nhắn thẳng giữa các thiết bị qua server Realtime, nhẹ hơn nhiều. Phiên học **xong** thì vẫn ghi vào `focus_sessions` như cũ.
+
+- **Kênh riêng tư** `focus:<userId>`. `database/005_realtime_focus.sql` đặt RLS trên `realtime.messages`: chỉ người có `auth.uid()` trùng phần đuôi tên kênh mới nghe/gửi được. App gọi `setAuth()` trước khi `subscribe` để server biết bạn là ai. (Đã thử trên PGlite: A đọc/gửi được, B thì không.)
+- **Hai loại tin:** `state` (trạng thái đồng hồ đầy đủ) và `hello` (máy mới mở hỏi "đang chạy gì không?", máy đang có phiên trả lời bằng `state`).
+- **Ai thắng khi 2 máy bấm cùng lúc?** Mỗi trạng thái mang số `rev` tăng dần, kiểu **đồng hồ Lamport**: nhận được `rev` lớn hơn thì áp dụng, bấm tiếp thì `rev = max(của mình, đã thấy) + 1`. Bằng nhau thì máy có `deviceId` lớn hơn thắng. Quy tắc này giống nhau ở mọi máy, nên mọi máy chốt cùng một kết quả mà không cần server làm trọng tài.
+- **Giờ máy lệch nhau:** đồng hồ lưu `endTimestamp` (giờ kết thúc), nên máy chạy nhanh 30 giây sẽ đếm sai. Tin nhắn mang `sentAt`, máy nhận dịch mọi mốc thời gian đi `receivedAt - sentAt` (giới hạn 12 giờ để chặn giá trị vô lý).
+- **Không nhân đôi Micro-Log:** trạng thái có trường `owner` (máy bấm Bắt đầu). Hết giờ thì chỉ máy `owner` hỏi Micro-Log và ghi `focus_sessions`. Máy kia chỉ hiện biểu tượng "đang chạy ở thiết bị khác".
+- **Chỉ phát thao tác người dùng:** `tick` mỗi giây không được gửi (máy nào cũng tự tính từ `endTimestamp`).
+- **Dễ test:** logic thuần nằm trong `focusSync.ts` (`nextRev`, `shouldApply`, `shiftTimer`), phần mạng qua một `transport` trừu tượng. 11 unit test dùng transport giả, không cần Supabase.
+
+**Nếu phỏng vấn hỏi:** "Vì sao không dùng `Date.now()` để biết tin nào mới hơn?" → giờ máy có thể lệch, còn `rev` chỉ phụ thuộc thứ tự sự kiện.
+
+## 36. Google Drive: Refresh Token không bao giờ chạm trình duyệt
+
+**Luồng (Authorization Code Flow):**
+1. App chuyển tới Google với `scope=drive.readonly`, `access_type=offline`, `prompt=consent`, và một `state` ngẫu nhiên (lưu sessionStorage 10 phút để chống giả mạo callback, tức **CSRF**).
+2. Google trả `code` về `/drive-callback`. App kiểm `state` rồi gửi `code` cho Edge Function `google-drive` (action `exchange`).
+3. Function đổi `code` lấy **Refresh Token** + **Access Token**. Refresh Token được **mã hóa AES-256-GCM** rồi cất vào `user_oauth_tokens`. Chỉ Access Token (sống ~1 giờ) trả về app, và app giữ nó **trong RAM**.
+4. Access Token còn < 5 phút hoặc Google trả 401 → app gọi action `token`, function giải mã Refresh Token và xin token mới.
+
+**TẠI SAO AES-256-**GCM**:** GCM là mã hóa *có xác thực*. Ngoài việc giấu nội dung, nó còn gắn `authTag`: ai sửa một byte trong DB thì giải mã báo lỗi ngay, thay vì trả ra rác. Mỗi lần mã hóa dùng `iv` ngẫu nhiên mới, lưu dạng `iv:authTag:cipherText`. Khóa nằm trong secret `TOKEN_ENCRYPTION_KEY`, không nằm trong DB. Lộ DB mà không có khóa thì token vô dụng.
+
+**Phân quyền:** `user_oauth_tokens` không có policy cho client, chỉ client **service-role bên trong function** chạm được. Còn `drive_resources` (danh sách PDF) được ghi bằng client mang **JWT của người dùng**, nên RLS vẫn kiểm tra. `service_role` không bao giờ rời khỏi Supabase.
+
+**Delta Sync:**
+- Lần đầu: lấy `startPageToken` **TRƯỚC**, rồi mới liệt kê toàn bộ PDF (`files.list`). Nếu làm ngược lại, tệp thêm vào *trong lúc* đang liệt kê sẽ bị sót mãi mãi. Lấy trước thì tệp đó sẽ hiện ở lần delta sau (có thể bị thấy 2 lần, nhưng `upsert` làm việc đó vô hại).
+- Các lần sau: `changes.list` từ token đã lưu → `planDriveChanges` (hàm thuần, có test) chia thành "thêm/sửa" và "xóa" (tệp bị xóa, bỏ vào thùng rác, hoặc không còn là PDF).
+
+**Vì sao `drive.readonly` mà không dùng Google Picker (`drive.file`)?** Picker chỉ cấp quyền cho từng tệp bạn chọn, nên Delta Sync không thấy PDF mới. StudyOS chỉ **đọc**, không bao giờ sửa hay xóa gì trên Drive.
+
+PDF bạn mở được **ghim** vào kho PDF trên máy theo `driveFileId`. Lần sau mở lại không tải nữa.
+
+**Kiểm chứng:** `deno check` cho Edge Function; unit test cho mã hóa (khứ hồi, sai khóa, sửa 1 byte bị phát hiện, khóa hex và base64), xây URL OAuth, đọc callback, `planDriveChanges`, ghim PDF.
+
+## 37. Audit UI/UX theo bộ quy tắc ui-ux-pro-max
+
+Mình không chỉ "nhìn thấy đẹp", mà viết một script Playwright đo trên **bản build thật**: 10 trang × 2 chế độ màu × 2 cỡ màn hình (375px điện thoại cảm ứng, 1280px máy tính). Script đo tương phản chữ, kích thước vùng bấm, nút icon không có tên, cuộn ngang, `h1`, skip link.
+
+**Tìm ra và đã sửa:**
+1. **Nghiêm trọng: điện thoại không chuyển trang được.** Sidebar ẩn dưới 768px mà không có gì thay thế. → `app/MobileNav.tsx`: thanh trên cùng (Menu, logo, Tìm kiếm) + menu trượt từ trái. Menu tự đóng khi đổi trang, đóng bằng `Esc` hoặc bấm nền, rồi **trả focus về nút Menu** để người dùng bàn phím không bị "lạc". Danh sách trang tách ra `app/navigation.tsx`, dùng chung cho cả hai.
+2. **Tương phản chế độ tối dưới chuẩn WCAG AA (4.5:1):** chữ phụ 4.33 trên nền thẻ, 3.67 trên nền phụ; chữ đỏ 3.44. → Chỉnh nhẹ 4 màu (`muted-foreground`, `primary`, `destructive`, `success`) vẫn trong tông GitHub Dark Dimmed. Chế độ sáng vốn đã đạt.
+3. **Vùng bấm quá nhỏ:** nút đổi giao diện 22px, chip 20px, thanh trượt 16px, checkbox 13px. → Tối thiểu 24px với chuột, **44px khi `pointer: coarse`** (màn hình cảm ứng). Dùng media query nên giao diện máy tính không bị "phình".
+4. **Không có skip link:** người dùng bàn phím phải Tab qua cả sidebar mới tới nội dung. → Link "Bỏ qua tới nội dung chính", chỉ hiện khi được focus.
+5. **Split Reader không có `h1`:** trình đọc màn hình không biết đang ở trang nào. → `h1` ẩn (`sr-only`).
+6. **Thẻ Tour che gần hết màn hình điện thoại.** → Trên màn hình hẹp, tour bắt đầu ở dạng nút thu gọn.
+
+Còn lại duy nhất: checkbox nằm trong `<label>`. Đây là ngoại lệ hợp lệ của WCAG 2.5.8, vì bấm vào chữ cũng chọn được.
+
+Những thứ đã đạt sẵn: `prefers-reduced-motion`, viền focus, nút icon đều có `aria-label`, không cuộn ngang, ảnh có `alt`.
+
+**Một lỗi thật:** gọi `button.focus()` ngay trong hàm đóng menu thì focus vẫn rơi về `body`. Lý do: React render lại và gỡ menu *sau* khi gọi `focus()`. Cách sửa là đưa việc trả focus vào `useEffect`, chạy sau khi DOM đã cập nhật. E2E mới (`all-pages.spec.ts`, màn hình 375px) canh luôn lỗi này.
+
+**Nếu phỏng vấn hỏi:** "Bạn làm accessibility thế nào?" → kể con số: tương phản 4.5:1, vùng bấm 44px, skip link, focus trả về đúng chỗ, và *đo bằng script* chứ không chỉ nhìn.
+
+## 38. Kiểm chứng + commit
+
+- Oxlint 0/0 · `tsc` sạch · Vitest **421/421** (51 file) · E2E **16/16** · build OK · audit UI/UX sạch.
+- Commit: `8174a8d` Realtime Pomodoro · `261f188` Google Drive + Delta Sync · `d53e600` audit UI/UX · commit tài liệu + `0.9.0`.
+
+**Câu hỏi phỏng vấn tự luyện:** Đồng hồ Lamport giải quyết vấn đề gì? · Vì sao Refresh Token phải ở server còn Access Token được ở client? · `state` trong OAuth chống tấn công gì? · Vì sao Delta Sync lấy `startPageToken` trước khi liệt kê? · WCAG AA yêu cầu tương phản bao nhiêu?

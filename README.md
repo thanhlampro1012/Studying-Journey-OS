@@ -1,7 +1,7 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.8.0-3b6ea8)
+![Version](https://img.shields.io/badge/version-0.9.0-3b6ea8)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-15%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
@@ -67,7 +67,8 @@ flowchart LR
   REPO --> GUEST["LocalGuestRepository<br/>Dexie · IndexedDB"]
   REPO --> OFFLINE["OfflineRepository<br/>hàng đợi · Sync Engine"]
   OFFLINE --> CLOUD["SupabaseRepository<br/>PostgreSQL + RLS + FTS"]
-  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync"]
+  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync · google-drive"]
+  DOCK <-.->|Broadcast kênh private| RT["Supabase Realtime"]
   UI -.->|postMessage| WORKERS["Web Workers<br/>pdf.js · deck parser · graph layout"]
   UI --- DOCK["Focus Dock<br/>Zustand + Web Audio (ngoài Router)"]
 ```
@@ -83,6 +84,8 @@ flowchart LR
 
 - **Offline Sync Engine tự viết.** Ghi vào hàng đợi IndexedDB trước, gửi lên server theo thứ tự khi có mạng; gộp các lần sửa cùng bản ghi; thử lại theo backoff 2 s → 60 s; ghi idempotent (UUID do client tạo + upsert); ghi chú bị sửa ở hai nơi thì giữ cả hai bản ("Conflict Copy") thay vì ghi đè.
 - **Tìm kiếm toàn văn tiếng Việt trên PostgreSQL** (`database/004`). Cột `tsvector` sinh tự động + chỉ mục GIN, bỏ dấu bằng `unaccent` nên `dinh tuyen` khớp *Định tuyến*; truy vấn tiền tố để gõ dở vẫn ra; `pg_trgm` bắt lỗi gõ sai tiêu đề. Hàm chạy `SECURITY INVOKER` nên RLS vẫn áp dụng; đã chạy thử trên Postgres thật (PGlite) với 2 người dùng.
+- **Realtime Pomodoro nhiều thiết bị.** Bấm Bắt đầu trên máy tính, điện thoại hiện đúng đồng hồ đang chạy. Dùng Supabase Broadcast trên kênh **private** (RLS trên `realtime.messages`); hai máy bấm cùng lúc thì phân xử bằng số `rev` kiểu đồng hồ Lamport, bù lệch giờ giữa các máy; chỉ máy bắt đầu phiên mới ghi nhật ký nên không nhân đôi.
+- **Google Drive + Delta Sync.** OAuth Authorization Code Flow qua Edge Function: **Refresh Token chỉ nằm phía server**, mã hóa **AES-256-GCM** (WebCrypto), không bao giờ về trình duyệt; app chỉ giữ Access Token trong RAM. Lần đồng bộ sau chỉ hỏi `changes.list` từ `startPageToken` (lấy *trước* khi liệt kê để không sót tệp).
 - **SM-2 viết tay.** EF sàn 1.3, chuỗi khoảng 1 → 6 → I·EF, trần 10 năm. Phiên ôn là một reducer thuần.
 - **Readiness Score** = 0,35 · độ phủ chương + 0,40 · điểm thi thử **có trọng số bán rã 10 ngày** + 0,25 · độ vững thẻ SM-2. Thiếu dữ liệu thì tính 0 và báo rõ, không "làm đẹp" con số.
 - **Knowledge Graph.**
@@ -103,21 +106,23 @@ flowchart LR
 - **Giao diện.**
   - Semantic tokens theo vai trò, bảng màu **GitHub Dark Dimmed** (tối) / **GitHub Light** (sáng); đổi cả bảng màu chỉ cần sửa một file CSS. Script chống nháy trắng trong `<head>`.
   - Phản hồi nhấn/thả kiểu spring, tôn trọng `prefers-reduced-motion`.
+  - **Accessibility đo bằng script** (Playwright, 10 trang × 2 chế độ màu × 2 cỡ màn hình): tương phản đạt WCAG AA 4.5:1, vùng bấm ≥ 44px trên màn hình cảm ứng, skip link, menu điện thoại trả focus đúng chỗ.
 - **Bảo mật.**
   - RLS bật trên mọi bảng; client chỉ dùng anon key.
   - Trigger dùng `SECURITY DEFINER` + `search_path = ''`.
-  - Refresh Token Google (Drive) được thiết kế để chỉ nằm phía server, mã hóa AES-256-GCM.
+  - Refresh Token Google Drive chỉ nằm phía server, mã hóa AES-256-GCM; bảng token không có policy cho client, chỉ Edge Function chạm được.
 
 ## Chất lượng
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
 - **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
-- **392 unit test** (Vitest) cho logic thuần, gồm Sync Engine và tìm kiếm.
-- **15 luồng E2E Playwright**, chạy trên bản build production:
+- **421 unit test** (Vitest) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token và Drive Delta.
+- **16 luồng E2E Playwright**, chạy trên bản build production:
   - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
   - ôn thẻ SM-2, thêm môn, kho lỗi sai, sửa ghi chú `[[wiki]]`, thêm bài thuật toán: dữ liệu còn sau khi tải lại;
   - sao lưu JSON → khôi phục; nộp bài thi → câu sai vào Kho lỗi sai;
-  - Focus Dock không ngắt khi chuyển trang, kể cả khi một trang bị lỗi (Error Boundary).
+  - Focus Dock không ngắt khi chuyển trang, kể cả khi một trang bị lỗi (Error Boundary);
+  - điện thoại 375px: menu trượt chuyển trang, `Esc` đóng, skip link.
 - **GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (lưu báo cáo + trace khi hỏng).
 - Smoke test giao diện trên Edge headless cho từng tính năng. Trang nặng được lazy-load.
 
@@ -163,7 +168,7 @@ npm run bench:demo  # đo thời gian vào Demo trên bản build thật
 Không cần cấu hình gì để dùng Demo. Muốn bật **Cloud Mode**:
 
 1. Tạo project Supabase.
-2. Chạy lần lượt `database/001` → `002` → `003` → `004`.
+2. Chạy lần lượt `database/001` → `002` → `003` → `004` → `005`.
 3. Tạo `.env.local` từ `.env.example`, chỉ gồm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
 
 Hướng dẫn chi tiết từng bước (Supabase, Google OAuth, Edge Function, Sentry, đưa lên mạng): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
@@ -175,12 +180,12 @@ src/
 ├── app/            # AppShell (layout gốc + Focus Dock), router, theme, session
 ├── features/       # Mỗi tính năng một thư mục: UI + hook + lib/ (logic thuần)
 │   ├── subjects/  reader/  review/  exam/  mistakes/  algo/
-│   ├── analytics/  graph/  report/  scratchpad/  focus-studio/  command-palette/  demo-tour/
+│   ├── analytics/  graph/  report/  scratchpad/  focus-studio/  command-palette/  demo-tour/  drive/  sync/
 ├── repositories/   # IRepository + LocalGuestRepository (Dexie) + SupabaseRepository
 ├── lib/            # sm2, readiness, search (bỏ dấu), wikiLinks, backup, theme, audio, monitoring...
 └── types/          # Schema Zod cho mọi entity
 tests/unit/         # Vitest
-tests/e2e/          # Playwright: 15 luồng (tour, mọi trang, học tập, sao lưu, Error Boundary...)
+tests/e2e/          # Playwright: 16 luồng (tour, mọi trang, học tập, sao lưu, Error Boundary...)
 tests/bench/        # Benchmark logic lõi (tinybench)
 scripts/            # bench-demo.mjs: đo thời gian vào Demo
 database/           # SQL schema, RLS, migration
@@ -203,5 +208,5 @@ docs/               # Nhật ký phát triển, ảnh chụp màn hình
 | Chặng | Trạng thái |
 | :--- | :--- |
 | 0–3 · Nền tảng, Focus Dock, Split Reader, SM-2, Thi thử, Kho lỗi sai, Thuật toán | Code xong; phần Cloud chờ chạy trên Supabase thật |
-| 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Xong Offline Sync + FTS tiếng Việt; còn Drive, Realtime |
+| 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Code xong; chờ chạy thử trên Supabase + Google thật |
 | 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, Bản đồ điểm yếu, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry, Oxlint, E2E + CI, benchmark | Xong phần code; Sentry chờ bạn tạo tài khoản |

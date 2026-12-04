@@ -1,8 +1,8 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **04/12/2026** · Phiên bản: `0.8.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **04/12/2026** · Phiên bản: `0.9.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
-> Giải thích chi tiết từng bước của đợt giao diện mới + Chặng 5 (phần 1, 2, 3): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
+> Giải thích chi tiết từng bước (phần 1–6, gồm Chặng 4 và audit UI/UX): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
 > **Việc bạn cần tự làm (tài khoản, khóa, triển khai), từng bước:** [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
 >
@@ -16,12 +16,12 @@
 | :--- | :--- | :--- |
 | **0** | Móng dự án, Database, PWA, Guest/Cloud Mode | 🟡 **Code xong** — còn chạy schema trên Supabase thật + ghim Taskbar |
 | **1** | Focus Dock bất tử, Web Audio, Micro-Log, `Ctrl + K` | 🟢 **Code xong** — chờ dùng thật vài buổi để tinh chỉnh |
-| **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟡 **~70%** — phần chạy trên máy đã xong; còn Google Drive (cần Supabase) |
+| **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟢 **Code xong** — gồm kết nối Google Drive (Edge Function + mã hóa token); chờ chạy thử với Google thật |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
-| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟡 **Đang làm** — xong Offline Sync (hàng đợi, tự gửi lại, xử lý xung đột ghi chú) và tìm kiếm toàn văn tiếng Việt (`database/004` + `Ctrl+K`); còn Realtime, Drive Delta |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 15 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
+| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟢 **Code xong** — Offline Sync (hàng đợi, tự gửi lại, xử lý xung đột ghi chú), tìm kiếm toàn văn tiếng Việt (`database/004`), Realtime Pomodoro nhiều thiết bị (`database/005`), Drive Delta Sync. Chờ chạy thử trên Supabase thật |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 16 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
 
-**Ước lượng tổng thể:** ~5/6 chặng (≈ 80% khối lượng tới v2.0); còn Chặng 4. Phần còn thiếu của chặng 0–3 đều cần **Supabase** — chủ dự án sẽ tạo sau khi các phần chạy trên máy xong.
+**Ước lượng tổng thể:** code đủ 6/6 chặng (v2.0). Còn lại là **chạy thử với Supabase + Google thật** (`docs/VIEC_CAN_LAM.md`), sau đó sửa lỗi phát sinh.
 
 ---
 
@@ -35,6 +35,7 @@
 - App **nhớ chế độ đã chọn**: lần sau mở là vào thẳng, không hỏi lại.
 - **Tour 30 giây cho nhà tuyển dụng:** thẻ nhỏ góc phải dưới dẫn qua 4 điểm nhấn (tìm không dấu, Focus Dock, Split Reader, Đồ thị). Tự nhận biết khi bạn làm xong từng bước — không phải bấm "Tiếp"; có nút "Làm giúp tôi"; xong thì báo số giây và link mã nguồn. Mở lại bằng nút **"Tour 30 giây"** trên thanh Demo.
 - **Sao lưu / khôi phục** (nút "Sao lưu" trên thanh Demo Mode): tải toàn bộ dữ liệu về một file `.json`, khôi phục lại trên máy khác hoặc sau khi xóa dữ liệu trình duyệt. File được kiểm tra kỹ, luôn cho xem trước rồi mới thay thế.
+- **Dùng tốt trên điện thoại và bằng bàn phím:** màn hình hẹp có thanh trên cùng với nút **Menu** + **Tìm kiếm**; nút đủ lớn để bấm bằng ngón tay (44px); nhấn `Tab` đầu tiên có nút "Bỏ qua tới nội dung chính"; chữ đạt độ tương phản chuẩn WCAG AA ở cả 2 giao diện.
 - **Giao diện Sáng / Tối / Theo hệ thống** (góc dưới sidebar): bảng màu **GitHub Dark Dimmed** (tối) / **GitHub Light** (sáng), đổi mượt, không nháy trắng khi mở app. Nút nào cũng có phản hồi khi nhấn/thả; chuyển trang, danh sách, hộp thoại có hoạt ảnh nhẹ (tự tắt nếu Windows bật "giảm chuyển động").
 
 ### 📚 Trang Môn học
@@ -49,6 +50,7 @@
 - **Mở PDF từ máy** (tối đa 150 MB/file), file **lưu ngay trong app**, lần sau mở không cần chọn lại, **không cần mạng**. Tự nhớ trang đang đọc, hiện % đã đọc.
 - Đọc mượt: vừa khung, zoom, phím ← →, gõ số trang. **Bôi đen / copy được chữ** trên PDF.
 - **Ghi chú Markdown** tự lưu: **LaTeX** `$2^{32-26}$`, **code tô màu** như VS Code, **liên kết `[[Tên ghi chú]]`**.
+- **Google Drive** (Cloud Mode): kết nối một lần, xem danh sách PDF trong Drive, bấm là mở trong Reader (tải về máy, lần sau không tải lại); nút **Đồng bộ** chỉ lấy phần thay đổi.
 - **`Alt + N` — Quick Capture:** bôi đen chữ trên PDF → tạo **thẻ ôn** điền sẵn, nhớ **tài liệu + số trang**.
 
 ### 🃏 Ôn thẻ theo lịch SM-2 (`/review`)
@@ -108,6 +110,7 @@
 - **Không bao giờ bị ngắt** khi chuyển trang hay đổi chế độ; đóng app giữa chừng mở lại vẫn chạy đúng giờ. Tiêu đề cửa sổ hiện `24:13 Tập trung · StudyOS`.
 - Âm thanh **tự tổng hợp bằng Web Audio**: Binaural Alpha/Beta/Gamma, Brown/Pink noise, mưa — chuyển mượt không tiếng "tách".
 - **Micro-Log 15 giây** cuối phiên: "Vừa hoàn thành gì?" / "Phiên sau làm tiếp từ đâu?" → lần sau app nhắc lại.
+- **Đồng hồ chung nhiều thiết bị** (Cloud Mode): bấm Bắt đầu trên máy tính → điện thoại hiện đúng đồng hồ đang chạy; tạm dừng ở máy nào cũng được, nhật ký phiên không bị ghi 2 lần.
 
 ### ⌨️ Bảng lệnh `Ctrl + K`
 
@@ -126,8 +129,7 @@
 | :--- | :--- |
 | Cloud Mode chạy thật (đăng nhập Google, dữ liệu trên PostgreSQL) — code đã có, chưa thử | Khi tạo Supabase |
 | Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
-| Kết nối Google Drive (chọn giáo trình trên Drive, không bị văng đăng nhập) | Chặng 2 — cần Supabase |
-| Realtime Pomodoro, Drive Delta | Chặng 4 (Offline Sync + FTS đã xong, chờ thử với Supabase thật) |
+| Google Drive, Realtime Pomodoro, Offline Sync, tìm kiếm toàn văn — code xong, chưa chạy với server thật | Khi bạn làm `docs/VIEC_CAN_LAM.md` bước 2.4, 10, 11 |
 | Theo dõi lỗi bằng Sentry — code xong, tắt mặc định | Khi bạn tạo tài khoản Sentry (xem `docs/VIEC_CAN_LAM.md` bước 7) |
 | Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
 
@@ -136,6 +138,9 @@
 ## 4. Điểm kỹ thuật nổi bật (cho CV / phỏng vấn)
 
 - **Offline-first Sync Engine:** ghi vào hàng đợi IndexedDB trước (UI phản hồi ngay, mất mạng không mất dữ liệu), gộp nhiều lần sửa thành 1 lần gửi, gửi FIFO với exponential backoff, insert idempotent bằng UUID client; xung đột ghi chú phát hiện bằng `updated_at` của server (optimistic concurrency) và giữ bản của người dùng thành "(Conflict Copy)" thay vì ghi đè.
+- **Realtime Pomodoro:** Supabase Broadcast trên kênh private (RLS trên `realtime.messages`), phân xử bấm đồng thời bằng `rev` kiểu đồng hồ Lamport, bù lệch giờ giữa các máy, chỉ máy `owner` ghi nhật ký.
+- **Google Drive an toàn:** OAuth Authorization Code Flow qua Edge Function; Refresh Token mã hóa AES-256-GCM chỉ ở server, client giữ Access Token trong RAM; Delta Sync bằng `changes.list` + `startPageToken`.
+- **Accessibility có số đo:** script Playwright kiểm 10 trang × 2 giao diện × 2 cỡ màn hình (tương phản 4.5:1, vùng bấm 44px cảm ứng, skip link, nút icon có tên); E2E canh menu điện thoại.
 - **Repository Pattern + Dual-Mode:** UI chỉ biết `IRepository`; Guest chạy trên IndexedDB (Dexie), Cloud chạy trên PostgreSQL (Supabase). Môn học, ghi chú, phiên tập trung, thẻ, lỗi sai, đề thi, bài thuật toán đều đi qua đây.
 - **SM-2 viết tay, thuần và có test:** EF sàn 1.3, chuỗi khoảng 1 → 6 → I·EF, trần 10 năm; phiên ôn là reducer thuần (thẻ quên quay lại cuối phiên).
 - **Exam engine:** câu hỏi là discriminated union (Zod), lượt thi lưu **snapshot bất biến** (sửa/xóa đề không làm sai lịch sử), thời gian từng câu đo theo mốc thời gian, post-mortem phát hiện "chậm mà sai / vội mà sai" so với trung vị.
@@ -150,12 +155,12 @@
 - **Recruiter Tour là máy trạng thái thuần:** mỗi bước tự hoàn thành khi app nhận "tín hiệu" (gõ trong `Ctrl+K`, đồng hồ chạy, vào trang); trạng thái lưu localStorage qua Zod; có unit test.
 - **Ảnh Tổng kết tuần vẽ bằng Canvas 2D** thay vì chụp DOM (html2canvas): không thêm thư viện, ảnh cố định 1200×675 nét gấp 2; phần tính số liệu là hàm thuần có test (khung 2 giờ hiệu quả bằng cửa sổ trượt, cắt chữ bằng tìm kiếm nhị phân).
 - **Sao lưu an toàn:** file JSON validate bằng chính schema Zod của app, khôi phục trong **một transaction** IndexedDB (lỗi giữa chừng tự hoàn tác).
-- **CI GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (**Playwright 15 luồng** trên bản build production: mọi trang không lỗi console và không gửi request ra ngoài, Tour, ôn thẻ, ghi chú, sao lưu/khôi phục, thi thử → Kho lỗi sai, Focus Dock không ngắt, Error Boundary); hỏng thì tải lên báo cáo + trace.
+- **CI GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (**Playwright 16 luồng** trên bản build production: mọi trang không lỗi console và không gửi request ra ngoài, Tour, ôn thẻ, ghi chú, sao lưu/khôi phục, thi thử → Kho lỗi sai, Focus Dock không ngắt, Error Boundary); hỏng thì tải lên báo cáo + trace.
 - **Error Boundary cấp trang + Sentry opt-in:** trang lỗi không làm trắng app, Focus Dock vẫn chạy. Sentry chỉ có trong bản build khi đặt `VITE_SENTRY_DSN`; trước khi gửi xóa email/IP/query string.
 - **Tối ưu lần tải đầu có số đo:** `supabase-js` tải động chỉ khi cấu hình Cloud (−56 kB gzip), Sentry bị loại khỏi build khi không dùng; vào Demo ~190 ms, JS lần đầu ~205 kB gzip (`npm run bench:demo`).
 - **Bảng nháp vector:** nét lưu dạng điểm (không phải ảnh) nên hoàn tác/tẩy theo nét, lưu vài KB qua Zod; cục tẩy lấy mẫu cả đoạn chuột quét để không bỏ sót nét khi rê nhanh.
 - **Oxlint thay ESLint:** `typescript-eslint` chưa hỗ trợ TypeScript 7; Oxlint có parser TS riêng. Lần chạy đầu bắt được ghi ref trong lúc render, `useMemo` tính lại mỗi lần render, regex thừa ký tự escape.
-- **Bảo mật:** RLS bật trên mọi bảng; client chỉ dùng anon key; trigger tạo hồ sơ dùng `SECURITY DEFINER` + `search_path = ''`; Refresh Token Google sẽ chỉ nằm phía server (AES-256-GCM).
+- **Bảo mật:** RLS bật trên mọi bảng; client chỉ dùng anon key; trigger tạo hồ sơ dùng `SECURITY DEFINER` + `search_path = ''`; Refresh Token Google chỉ nằm phía server (AES-256-GCM), bảng token không có policy cho client.
 
 ---
 
@@ -165,8 +170,8 @@
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
 | Lint (Oxlint) | **0 lỗi, 0 cảnh báo** (`npm run lint`, chạy trên CI trước typecheck) |
-| Unit test (Vitest) | **357/357 pass** trong 44 file · chạy lại trên **GitHub Actions** mỗi lần push |
-| E2E (Playwright) | **15 luồng** pass (chạy lặp 3 lần liên tiếp: 45/45, không chập chờn) · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
+| Unit test (Vitest) | **421/421 pass** trong 51 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| E2E (Playwright) | **16 luồng** pass · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
 | Build production | ✅ gói chính ~208 KB gzip (trước tối ưu 265 KB), các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
 | Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
 | Hiệu năng | Vào Demo ~190 ms; bố cục đồ thị 150 nút ~18 ms; tìm 2.000 mục ~4,6 ms (`npm run bench`, `npm run bench:demo`) |
@@ -323,7 +328,7 @@ npm run dev         # chế độ phát triển, tự tải lại khi sửa code
 npm test            # chạy toàn bộ unit test (Vitest)
 npm run typecheck   # kiểm tra TypeScript
 npm run lint        # Oxlint (0 lỗi, 0 cảnh báo)
-npm run e2e         # build + 15 luồng Playwright
+npm run e2e         # build + 16 luồng Playwright
 npm run bench       # benchmark logic lõi · npm run bench:demo: đo thời gian vào Demo
 npm run build       # build production vào thư mục dist/
 npm run app         # build + mở bản cài được (PWA) ở http://localhost:4173

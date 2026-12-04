@@ -1,7 +1,7 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.8.0-3b6ea8)
+![Version](https://img.shields.io/badge/version-0.9.0-3b6ea8)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-15%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
@@ -65,7 +65,8 @@ flowchart LR
   REPO --> GUEST["LocalGuestRepository<br/>Dexie · IndexedDB"]
   REPO --> OFFLINE["OfflineRepository<br/>outbox · sync engine"]
   OFFLINE --> CLOUD["SupabaseRepository<br/>PostgreSQL + RLS + FTS"]
-  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync"]
+  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync · google-drive"]
+  DOCK <-.->|private Broadcast channel| RT["Supabase Realtime"]
   UI -.->|postMessage| WORKERS["Web Workers<br/>pdf.js · deck parser · graph layout"]
   UI --- DOCK["Focus Dock<br/>Zustand + Web Audio (outside the router)"]
 ```
@@ -91,6 +92,8 @@ flowchart LR
   - The query parser keeps only letters and digits, so user input can never inject `tsquery` syntax.
   - The RPC runs as `SECURITY INVOKER`, so RLS still applies. It was tested against a real Postgres engine (PGlite) with two users to confirm that one user never sees the other's rows.
   - Offline, or before the migration has been run, `Ctrl+K` falls back to the same ranking rules on local data.
+- **Multi-device realtime Pomodoro.** Start the timer on a laptop and the phone shows the same running clock. Supabase Broadcast on a **private** channel (RLS on `realtime.messages`); simultaneous presses are resolved with a Lamport-style `rev` counter, clock skew between devices is compensated, and only the device that started the session logs it, so nothing is duplicated.
+- **Google Drive with delta sync.** OAuth authorization code flow through an Edge Function: the **refresh token stays on the server**, encrypted with **AES-256-GCM** (WebCrypto), and never reaches the browser, which keeps only the short-lived access token in memory. Later syncs ask `changes.list` from a `startPageToken` fetched *before* the full listing, so no file is missed.
 - **Hand-written SM-2.** Ease factor floored at 1.3, intervals 1 → 6 → I·EF, capped at 10 years. A review session is a pure reducer.
 - **Readiness Score** = 0.35 · chapter coverage + 0.40 · mock-exam score **weighted with a 10-day half-life** + 0.25 · SM-2 card stability. Missing data counts as 0 and is reported, never papered over.
 - **Knowledge graph.** A **hand-written Fruchterman–Reingold** force layout (no library) with a fixed seed, so the same data always gives the same picture. It runs in a Web Worker and is drawn as SVG with pan and zoom around the cursor and full keyboard control.
@@ -105,18 +108,20 @@ flowchart LR
 - **Security.**
   - RLS on every table; the client only ever holds the anon key.
   - Triggers use `SECURITY DEFINER` with `search_path = ''`.
-  - The Google Drive refresh token is designed to live only on the server, encrypted with AES-256-GCM, and is never sent to the client.
+  - The Google Drive refresh token lives only on the server, encrypted with AES-256-GCM. The token table has no client policy at all; only the Edge Function can touch it.
+- **Accessibility measured by a script** (Playwright, 10 pages × 2 themes × 2 viewports): WCAG AA 4.5:1 contrast, ≥ 44px touch targets on coarse pointers, a skip link, and a mobile menu that returns focus correctly.
 
 ## Quality
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`.
 - **Oxlint** (hooks rules, `no-explicit-any`, regex, Vitest…): 0 errors, 0 warnings.
-- **392 unit tests** (Vitest) for the pure logic, including the sync engine and search.
-- **15 Playwright E2E flows** against the production build:
+- **421 unit tests** (Vitest) for the pure logic, including the sync engine, search, realtime sync, token encryption and Drive delta sync.
+- **16 Playwright E2E flows** against the production build:
   - entering the demo and finishing the tour; every page opens with no console errors and **no outgoing requests**;
   - SM-2 review, adding a course, the mistake vault, editing a `[[wiki]]` note, adding an algorithm problem: data survives a reload;
   - JSON backup → restore; submitting an exam → wrong answers land in the mistake vault;
-  - the Focus Dock keeps running across navigation, even when a page crashes.
+  - the Focus Dock keeps running across navigation, even when a page crashes;
+  - on a 375px phone: the slide-in menu navigates, `Esc` closes it, the skip link works.
 - **GitHub Actions:** `verify` (lint → typecheck → unit tests → build) and `e2e` run in parallel; `deploy` publishes to GitHub Pages only when both pass.
 
 ## Performance
@@ -155,7 +160,7 @@ npm run bench       # core-logic benchmarks
 The demo needs no configuration. To enable **cloud mode**:
 
 1. Create a Supabase project.
-2. Run `database/001` → `002` → `003` → `004` in order.
+2. Run `database/001` → `002` → `003` → `004` → `005` in order.
 3. Create `.env.local` from `.env.example` with only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
 ## Roadmap
@@ -163,5 +168,5 @@ The demo needs no configuration. To enable **cloud mode**:
 | Stage | Status |
 | :--- | :--- |
 | 0–3 · Foundation, Focus Dock, Split Reader, SM-2, mock exams, mistake vault, algorithms | Done; cloud parts awaiting a run on a live Supabase project |
-| 4 · Offline sync queue, Vietnamese full-text search, Drive delta sync, Realtime | Offline sync and full-text search done; Drive and Realtime next |
+| 4 · Offline sync queue, Vietnamese full-text search, Drive delta sync, Realtime | Done; awaiting a run on live Supabase and Google projects |
 | 5 · Analytics, knowledge graph, recruiter tour, weekly wrap-up, weak-spot radar, semester report, sketch pad, error boundary + Sentry, Oxlint, E2E + CI, benchmarks | Done |

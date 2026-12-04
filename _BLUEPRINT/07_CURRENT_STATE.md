@@ -1,18 +1,21 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.8.0`
+- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.9.0`
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.
   - Quy ước: chỉ commit khi lint + typecheck + test + build (+ E2E nếu đụng UI) đều qua, rồi **push ngay** lên `origin` (`gh` đã đăng nhập).
   - CI GitHub Actions chạy cho mọi push (2 job: `verify` + `e2e`).
-- **Chặng đang thực hiện:** **CHẶNG 4 — ĐANG LÀM.** Xong: **Offline Sync Engine** (hàng đợi IndexedDB, backoff, phát hiện xung đột ghi chú, ô trạng thái đồng bộ) và **FTS tiếng Việt** (`database/004` + `repo.search` + `Ctrl+K`). Còn: Realtime Pomodoro, Drive Delta.
+- **Chặng đang thực hiện:** **CHẶNG 4 — CODE XONG** (0.9.0): Offline Sync Engine, FTS tiếng Việt, Realtime Pomodoro, Google Drive + Delta Sync, cộng đợt audit UI/UX theo ui-ux-pro-max. **Phần Claude đã hết**; còn lại là việc chủ dự án chạy thử với Supabase/Google thật (`docs/VIEC_CAN_LAM.md` bước 9–12).
+  - **Realtime Pomodoro** (`8174a8d`): Supabase Broadcast trên kênh **private** `focus:<userId>` (`database/005_realtime_focus.sql` = RLS trên `realtime.messages`). `focus-studio/lib/focusSync.ts` thuần (`FocusSyncMessageSchema`, `nextRev`, `shouldApply` — đồng hồ Lamport, hòa thì deviceId lớn hơn thắng; `shiftTimer` bù lệch giờ máy ≤12h). `focusStore` thêm `owner` + `rev`, chỉ thiết bị `owner` ghi Micro-Log; chỉ thao tác người dùng mới phát (không phát `tick`). `realtime/focusRealtime.ts` (transport trừu tượng → test được) + `FocusRealtimeBridge.tsx` (mount trong `App.tsx` khi Cloud). `lib/deviceId.ts`. Dock hiện icon `MonitorSmartphone` khi phiên do máy khác chạy.
+  - **Google Drive** (`261f188`): Authorization Code Flow (scope `drive.readonly`, `access_type=offline`, `prompt=consent`, `state` trong sessionStorage 10 phút). Edge Function `supabase/functions/google-drive` (action `exchange/token/sync/status/disconnect`), `_shared/tokenCrypto.ts` (AES-256-GCM WebCrypto, `iv:authTag:cipherText`, khóa hex64 hoặc base64), `_shared/googleDrive.ts` (`changes.list` + `startPageToken` lấy TRƯỚC `files.list` để không sót thay đổi). `user_oauth_tokens` chỉ chạm bằng service-role BÊN TRONG function; `drive_resources` ghi bằng client JWT người dùng (RLS). Client: access token chỉ trong RAM (làm mới khi còn <5 phút hoặc gặp 401); `features/drive/*` (`driveOAuth`, `driveService`, `useDrive`, `DriveDialog`, `DriveCallbackPage` route `drive-callback`); PDF tải về ghim theo `driveFileId` trong `localDocuments`. Nút "Google Drive" ở `DocumentBar` (Cloud + có `VITE_GOOGLE_CLIENT_ID`).
+  - **Audit UI/UX** (`d53e600`): đo bằng Playwright trên bản build (tương phản, vùng bấm, nút không tên, cuộn ngang, h1, skip link; 2 chế độ × 375/1280px). Sửa: màu tối `primary/ring/info #549cf5`, `muted-foreground #9ea9b4`, `destructive #f47269`, `success #59ac5c` (AA 4.5:1 trên card/secondary); vùng bấm ≥24px, ≥44px khi `pointer: coarse`; skip link; h1 ẩn cho Reader; **`app/MobileNav.tsx`** (trước đó <768px KHÔNG có cách chuyển trang) + `app/navigation.tsx` dùng chung; Tour thu gọn sẵn trên điện thoại. Còn lại duy nhất: checkbox nằm trong `<label>` (ngoại lệ WCAG 2.5.8).
   - **FTS:** `database/004_fulltext_search.sql` (cột `search_tsv` sinh tự động + GIN trên notes/mistake_vault/sm2_cards, `vi_prefix_query`, `vi_excerpt`, `search_workspace` viết lại bằng `LANGUAGE sql` SECURITY INVOKER, trả `excerpt`). Đã chạy thử 001→004 trên PGlite (`scratchpad/pg/test004.mjs`, không nằm trong repo). Client: `IRepository.search` (`types/search.ts`, `lib/workspaceSearch.ts`, `repositories/localSearch.ts`, `repositories/supabase/supabaseSearch.ts`, `createOfflineSearch` dự phòng khi retryable hoặc 404). Palette: `CommandItem.ranked` = không lọc lại; nhóm mới "Lỗi sai", "Thẻ ôn". Chủ dự án **chưa chạy 004**.
   - `README.en.md`: README tiếng Anh, liên kết qua lại với `README.md`.
   - Chặng 5 đã code xong; app chạy trên GitHub Pages: <https://thanhlampro1012.github.io/Studying-Journey-OS/> (job `deploy` của CI).
   - **Supabase đã tạo (04/12):** chủ dự án chạy xong SQL 001–003, bật Google OAuth, tạo GitHub Variables `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (anon). Job `deploy` truyền 2 biến (+ `VITE_SENTRY_DSN` nếu có) vào build; verify/e2e vẫn build Demo thuần. Đã kiểm: bản live chuyển sang form đăng nhập Google, callback đúng, không lỗi console.
-  - Phần cần Supabase **đã viết code nhưng chưa chạy thử với server thật**: Cloud Mode, Offline Sync, Edge Function `codeforces-sync`, Google Drive (Chặng 2). Chủ dự án làm `docs/VIEC_CAN_LAM.md` bước 2–5 rồi thử.
-- **Giải thích chi tiết cho chủ dự án** về đợt giao diện mới + Chặng 5: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: mục 12–17, phần 3: mục 18–25, phần 4: mục 26–30, phần 5: mục 31–34).
+  - Phần cần Supabase **đã viết code nhưng chưa chạy thử với server thật**: Offline Sync, FTS (004), Realtime (005), Edge Functions `codeforces-sync` + `google-drive`. SQL 004/005 đã chạy thử trên PGlite; Edge Functions qua `deno check`.
+- **Giải thích chi tiết cho chủ dự án**: [`docs/NHAT_KY_PHAT_TRIEN.md`](../docs/NHAT_KY_PHAT_TRIEN.md) (phần 1: mục 1–11, phần 2: 12–17, phần 3: 18–25, phần 4: 26–30, phần 5: 31–34, phần 6: 35–38 = Realtime, Drive, audit UI/UX).
 - **Việc chủ dự án tự làm, từng bước:** [`docs/VIEC_CAN_LAM.md`](../docs/VIEC_CAN_LAM.md) (Demo checklist, Supabase + RLS check, Google OAuth, `.env.local`, Edge Function, Vercel, Sentry, Taskbar).
 - **Sở thích toàn cục của chủ dự án** nằm ở `~/.claude/CLAUDE.md`: bảng màu GitHub Dark Dimmed (tối) + GitHub Light (sáng) cho MỌI dự án.
 
@@ -119,17 +122,16 @@
 
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
-- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo) → 2–5 (Supabase + RLS check + Google OAuth + `.env.local` + `npx supabase functions deploy codeforces-sync`) → 6 (Vercel) → 7 (Sentry, tùy chọn) → 8 (Taskbar).
-- [ ] **Không cần Supabase, làm tiếp được ngay:**
-  - README tiếng Anh (bản song ngữ cho nhà tuyển dụng nước ngoài).
-  - Sửa các điểm chủ dự án ghi lại từ checklist Demo.
-- [ ] **Chặng 4 tiếp:** `database/004` FTS tiếng Việt (`unaccent` + `pg_trgm` + RPC `search_workspace`) nối vào `Ctrl+K` ở Cloud Mode → Realtime Pomodoro → Drive Delta. Thử Offline Sync với Supabase thật (DevTools → Network → Offline).
-- [ ] **Viết code trước, chạy thử khi có Supabase:**
-  - Chặng 2 Google Drive Picker (scope `drive.file`).
-  - Edge Functions `/google-oauth-exchange` & `/google-drive-token` (Refresh Token AES-256-GCM chỉ ở `user_oauth_tokens`).
-  - Analytics bằng SQL RPC cho Cloud Mode (hiện tính ở client — đủ nhanh với dữ liệu cá nhân).
+- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo, giờ có cả điện thoại) → 9 (SQL 004 + 005) → 10 (Realtime: thử 2 thiết bị) → 11 (Google Drive: Google Cloud + `supabase secrets set` + deploy `google-drive` + GitHub Variable `VITE_GOOGLE_CLIENT_ID`) → 12 (thử Offline Sync + FTS) → các bước tùy chọn (Vercel, Sentry, Taskbar).
+- [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
+- [ ] **Tùy chọn (v2):** Analytics bằng SQL RPC cho Cloud Mode (hiện tính ở client — đủ nhanh với dữ liệu cá nhân); kéo-thả chọn tệp Drive bằng Google Picker (hiện liệt kê PDF qua Edge Function).
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
+
+- **Kiểm chứng 0.9.0:** Oxlint 0/0 · `tsc` sạch · Vitest **421/421** (51 file) · E2E **16/16** (thêm test menu điện thoại + skip link) · build OK · audit UI/UX sạch.
+- **Realtime dùng Broadcast, không dùng Postgres Changes:** trạng thái đồng hồ là dữ liệu "nóng" đổi liên tục, không cần lưu DB; Broadcast nhẹ hơn và vẫn có RLS nhờ kênh private. Thiết bị mới mở gửi `hello`, thiết bị đang chạy trả `state`.
+- **Drive dùng `drive.readonly` + Edge Function liệt kê PDF** thay vì Google Picker (`drive.file`): Delta Sync cần đọc được thay đổi của MỌI tệp PDF; Picker chỉ cấp quyền từng tệp đã chọn.
+- **Trả focus sau khi đóng menu phải làm trong `useEffect`**: gọi `focus()` ngay trong handler bị React render lại làm mất (focus rơi về `body`).
 
 - **Offline Sync — giới hạn có chủ đích:** bộ nhớ đọc gần nhất chỉ trong RAM (tải lại trang lúc offline thì cần mạng lần đầu); chỉ 4 nhóm ghi đi qua hàng đợi (ghi chú, phiên tập trung, chấm thẻ, cập nhật lỗi sai), thao tác hiếm (tạo môn, đề thi...) vẫn gọi thẳng server. Chấm thẻ/sửa lỗi sai chưa từng đọc → gửi thẳng.
 - **Hàng đợi tách theo tài khoản** (`studyos-sync-<userId>`): đăng xuất khi còn thay đổi chưa gửi, người khác đăng nhập cùng máy cũng không bao giờ gửi nhầm vào tài khoản của họ.

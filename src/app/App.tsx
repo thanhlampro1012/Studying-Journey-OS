@@ -23,6 +23,7 @@ const ExamListPage = lazy(() => import('@/features/exam/ExamListPage'))
 const ExamRunPage = lazy(() => import('@/features/exam/ExamRunPage'))
 const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
 const DriveCallbackPage = lazy(() => import('@/features/drive/DriveCallbackPage'))
+const EnglishPage = lazy(() => import('@/features/english/EnglishPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -90,6 +91,7 @@ function ModeGate() {
           <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
           <Route path="graph" element={<Lazy><GraphPage /></Lazy>} />
           <Route path="report" element={<Lazy><ReportPage /></Lazy>} />
+          <Route path="english" element={<Lazy><EnglishPage /></Lazy>} />
           <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
           <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
           <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />

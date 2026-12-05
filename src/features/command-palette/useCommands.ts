@@ -14,6 +14,8 @@ import {
   Coffee,
   FileText,
   Headphones,
+  GraduationCap,
+  Languages,
   PencilRuler,
   ImageDown,
   Layers,
@@ -91,6 +93,8 @@ export function useCommands(query: string): CommandItem[] {
     { id: 'wrapup', group: 'Điều hướng', label: 'Tải ảnh tổng kết tuần', keywords: ['tong ket tuan', 'weekly', 'wrap up', 'png', 'chia se', 'anh'], icon: ImageDown, run: () => void navigate('/analytics?wrapup=1') },
     { id: 'nav-mistakes', group: 'Điều hướng', label: 'Kho lỗi sai', keywords: ['loi sai', 'mistake', 'sai'], icon: TriangleAlert, run: () => void navigate('/mistakes') },
     { id: 'nav-reader', group: 'Điều hướng', label: 'Split Reader', keywords: ['doc pdf', 'ghi chu', 'tai lieu', 'reader'], icon: BookOpenText, run: () => void navigate('/reader') },
+    { id: 'nav-vocab', group: 'Điều hướng', label: 'Ôn từ vựng tiếng Anh', keywords: ['tieng anh', 'english', 'tu vung', 'vocab', 'linhlam', 'flashcard'], icon: Languages, run: () => void navigate('/english?tab=vocab') },
+    { id: 'nav-ielts', group: 'Điều hướng', label: 'Phòng luyện IELTS', keywords: ['ielts', 'tieng anh', 'english', 'listening', 'writing', 'speaking'], icon: GraduationCap, run: () => void navigate('/english?tab=ielts') },
   )
 
   if (timer.status === 'running') {

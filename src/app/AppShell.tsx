@@ -23,7 +23,10 @@ import { ThemeToggle } from './theme/ThemeToggle'
 
 export function AppShell() {
   const zenMode = useFocusStore((s) => s.zenMode)
-  const fullBleed = useMatch('/reader') !== null // Reader chiếm trọn vùng nội dung, tự cuộn từng cột
+  // Reader và Tiếng Anh (iframe) chiếm trọn vùng nội dung, tự lo cuộn bên trong
+  const isReader = useMatch('/reader') !== null
+  const isEnglish = useMatch('/english') !== null
+  const fullBleed = isReader || isEnglish
   const { pathname } = useLocation()
   const isGuest = useRepository().mode === 'guest'
   const togglePalette = usePaletteStore((s) => s.toggle)

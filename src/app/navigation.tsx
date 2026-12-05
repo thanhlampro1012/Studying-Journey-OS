@@ -5,6 +5,7 @@ import {
   BookOpenText,
   Code2,
   Headphones,
+  Languages,
   Layers,
   LayoutDashboard,
   Network,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useDueCount } from '@/features/review/useReview'
+import { useLinhLamStats } from '@/features/english/useLinhLamStats'
 
 export interface NavItem {
   to: string
@@ -22,7 +24,7 @@ export interface NavItem {
   /** Chặng sẽ ra mắt — hiển thị mờ cho tới khi làm xong. */
   comingIn?: number
   /** Hiện số đếm (vd. thẻ đến hạn) bên phải. */
-  badge?: 'due-cards'
+  badge?: 'due-cards' | 'english-due'
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -33,6 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/exam', label: 'Thi thử', icon: Swords },
   { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
   { to: '/algo', label: 'Thuật toán', icon: Code2 },
+  { to: '/english', label: 'Tiếng Anh', icon: Languages, badge: 'english-due' },
   { to: '/graph', label: 'Đồ thị tri thức', icon: Network },
   { to: '/analytics', label: 'Thống kê', icon: BarChart3 },
 ]
@@ -68,17 +71,28 @@ export function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: 
       <Icon className="size-4" aria-hidden />
       {item.label}
       {item.badge === 'due-cards' && <DueBadge />}
+      {item.badge === 'english-due' && <EnglishDueBadge />}
     </NavLink>
   )
 }
 
 function DueBadge() {
   const due = useDueCount()
-  if (!due.data) return null
+  return <CountBadge count={due.data ?? 0} label="thẻ đến hạn" />
+}
+
+/** Số từ đến hạn trong LinhLamEnglish (đọc localStorage cùng origin, xem features/english/lib/linhlamStats). */
+function EnglishDueBadge() {
+  const stats = useLinhLamStats()
+  return <CountBadge count={stats?.dueNow ?? 0} label="từ vựng đến hạn" />
+}
+
+function CountBadge({ count, label }: { count: number; label: string }) {
+  if (!count) return null
   return (
     // key = số thẻ -> mỗi khi số thay đổi, badge "nảy" một nhịp để mắt bắt được
-    <span key={due.data} className="ml-auto animate-pop rounded-full bg-primary/12 px-1.5 text-[11px] font-medium tabular-nums text-primary" aria-label={`${due.data} thẻ đến hạn`}>
-      {due.data > 99 ? '99+' : due.data}
+    <span key={count} className="ml-auto animate-pop rounded-full bg-primary/12 px-1.5 text-[11px] font-medium tabular-nums text-primary" aria-label={`${count} ${label}`}>
+      {count > 99 ? '99+' : count}
     </span>
   )
 }

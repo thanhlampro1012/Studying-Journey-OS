@@ -35,3 +35,20 @@ export function readGoogleClientId(env: Record<string, unknown>): string | null 
 }
 
 export const googleClientId = readGoogleClientId(import.meta.env)
+
+/**
+ * Địa chỉ 2 app tiếng Anh nhúng vào trang /english. Chỉ nhận https (hoặc http://localhost khi dev).
+ * Từ vựng có mặc định = bản LinhLamEnglish trên GitHub Pages; Phòng luyện IELTS chưa có bản host thì null.
+ */
+export const DEFAULT_VOCAB_APP_URL = 'https://thanhlampro1012.github.io/LinhLamEnglish/'
+const AppUrlSchema = z.url().refine((v) => v.startsWith('https://') || v.startsWith('http://localhost'))
+
+export function readAppUrl(value: unknown, fallback: string | null): string | null {
+  const parsed = AppUrlSchema.safeParse(value)
+  return parsed.success ? parsed.data : fallback
+}
+
+export const vocabAppUrl = readAppUrl(import.meta.env.VITE_VOCAB_APP_URL, DEFAULT_VOCAB_APP_URL)
+export const ieltsAppUrl = readAppUrl(import.meta.env.VITE_IELTS_APP_URL, null)
+/** Bản gốc Phòng luyện IELTS trên claude.ai (cần đăng nhập đúng tài khoản sở hữu). */
+export const IELTS_ARTIFACT_URL = 'https://claude.ai/artifact/DUiHMmzWyWzTXUHMPFKXUS'

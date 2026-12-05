@@ -1,12 +1,12 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-04 · phiên bản `0.9.0`
+- **Cập nhật lần cuối:** 2026-12-05 · phiên bản `0.10.0`
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.
   - Quy ước: chỉ commit khi lint + typecheck + test + build (+ E2E nếu đụng UI) đều qua, rồi **push ngay** lên `origin` (`gh` đã đăng nhập).
   - CI GitHub Actions chạy cho mọi push (2 job: `verify` + `e2e`).
-- **Chặng đang thực hiện:** **CHẶNG 4 — CODE XONG** (0.9.0): Offline Sync Engine, FTS tiếng Việt, Realtime Pomodoro, Google Drive + Delta Sync, cộng đợt audit UI/UX theo ui-ux-pro-max. **Phần Claude đã hết**; còn lại là việc chủ dự án chạy thử với Supabase/Google thật (`docs/VIEC_CAN_LAM.md` bước 9–12).
+- **Chặng đang thực hiện:** **CHẶNG 4 — CODE XONG** (0.9.0): Offline Sync Engine, FTS tiếng Việt, Realtime Pomodoro, Google Drive + Delta Sync, cộng đợt audit UI/UX theo ui-ux-pro-max; 0.10.0 thêm **trang Tiếng Anh**. **Phần Claude đã hết**; còn lại là việc chủ dự án chạy thử với Supabase/Google thật (`docs/VIEC_CAN_LAM.md` bước 9–12).
   - **Realtime Pomodoro** (`8174a8d`): Supabase Broadcast trên kênh **private** `focus:<userId>` (`database/005_realtime_focus.sql` = RLS trên `realtime.messages`). `focus-studio/lib/focusSync.ts` thuần (`FocusSyncMessageSchema`, `nextRev`, `shouldApply` — đồng hồ Lamport, hòa thì deviceId lớn hơn thắng; `shiftTimer` bù lệch giờ máy ≤12h). `focusStore` thêm `owner` + `rev`, chỉ thiết bị `owner` ghi Micro-Log; chỉ thao tác người dùng mới phát (không phát `tick`). `realtime/focusRealtime.ts` (transport trừu tượng → test được) + `FocusRealtimeBridge.tsx` (mount trong `App.tsx` khi Cloud). `lib/deviceId.ts`. Dock hiện icon `MonitorSmartphone` khi phiên do máy khác chạy.
   - **Google Drive** (`261f188`): Authorization Code Flow (scope `drive.readonly`, `access_type=offline`, `prompt=consent`, `state` trong sessionStorage 10 phút). Edge Function `supabase/functions/google-drive` (action `exchange/token/sync/status/disconnect`), `_shared/tokenCrypto.ts` (AES-256-GCM WebCrypto, `iv:authTag:cipherText`, khóa hex64 hoặc base64), `_shared/googleDrive.ts` (`changes.list` + `startPageToken` lấy TRƯỚC `files.list` để không sót thay đổi). `user_oauth_tokens` chỉ chạm bằng service-role BÊN TRONG function; `drive_resources` ghi bằng client JWT người dùng (RLS). Client: access token chỉ trong RAM (làm mới khi còn <5 phút hoặc gặp 401); `features/drive/*` (`driveOAuth`, `driveService`, `useDrive`, `DriveDialog`, `DriveCallbackPage` route `drive-callback`); PDF tải về ghim theo `driveFileId` trong `localDocuments`. Nút "Google Drive" ở `DocumentBar` (Cloud + có `VITE_GOOGLE_CLIENT_ID`).
   - **Audit UI/UX** (`d53e600`): đo bằng Playwright trên bản build (tương phản, vùng bấm, nút không tên, cuộn ngang, h1, skip link; 2 chế độ × 375/1280px). Sửa: màu tối `primary/ring/info #549cf5`, `muted-foreground #9ea9b4`, `destructive #f47269`, `success #59ac5c` (AA 4.5:1 trên card/secondary); vùng bấm ≥24px, ≥44px khi `pointer: coarse`; skip link; h1 ẩn cho Reader; **`app/MobileNav.tsx`** (trước đó <768px KHÔNG có cách chuyển trang) + `app/navigation.tsx` dùng chung; Tour thu gọn sẵn trên điện thoại. Còn lại duy nhất: checkbox nằm trong `<label>` (ngoại lệ WCAG 2.5.8).
@@ -122,11 +122,18 @@
 
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
-- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo, giờ có cả điện thoại) → 9 (SQL 004 + 005) → 10 (Realtime: thử 2 thiết bị) → 11 (Google Drive: Google Cloud + `supabase secrets set` + deploy `google-drive` + GitHub Variable `VITE_GOOGLE_CLIENT_ID`) → 12 (thử Offline Sync + FTS) → các bước tùy chọn (Vercel, Sentry, Taskbar).
+  - **Trang Tiếng Anh** (`8b09851`, route `/english`, `features/english/*`): tab Tổng quan / Từ vựng / Phòng luyện IELTS (`?tab=`, WAI-ARIA Tabs, iframe tạo khi mở tab lần đầu rồi chỉ ẩn). Từ vựng = iframe LinhLamEnglish trên GitHub Pages (`VITE_VOCAB_APP_URL`, mặc định có sẵn). `lib/linhlamStats.ts` đọc **chỉ đọc** khóa `linhlam_vocab_v5` (cùng origin `thanhlampro1012.github.io`) → từ đến hạn, chuỗi ngày, lượt ôn 14 ngày; `useLinhLamStats` (`useSyncExternalStore`, đọc lại khi `storage`/tab hiện/mỗi phút) → badge thanh bên + `Ctrl+K` (`nav-vocab`, `nav-ielts`). IELTS nhúng khi có `VITE_IELTS_APP_URL`, nếu không thì link artifact claude.ai. `AskClaudeBubble` + `lib/claudePrompt.ts`: soạn prompt (kèm đoạn bôi đen, cả trong iframe cùng origin), chép clipboard rồi mở `claude.ai/new?q=` (≤1800 ký tự), không API key.
+- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo, giờ có cả điện thoại) → 9 (SQL 004 + 005) → 10 (Realtime: thử 2 thiết bị) → 11 (Google Drive: Google Cloud + `supabase secrets set` + deploy `google-drive` + GitHub Variable `VITE_GOOGLE_CLIENT_ID`) → 12 (thử Offline Sync + FTS) → bước 12 (thử trang Tiếng Anh; tùy chọn: đưa Phòng luyện IELTS lên GitHub Pages + Variable `VITE_IELTS_APP_URL`) → các bước tùy chọn (Vercel, Sentry, Taskbar).
 - [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
 - [ ] **Tùy chọn (v2):** Analytics bằng SQL RPC cho Cloud Mode (hiện tính ở client — đủ nhanh với dữ liệu cá nhân); kéo-thả chọn tệp Drive bằng Google Picker (hiện liệt kê PDF qua Edge Function).
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
+
+- **Kiểm chứng 0.10.0:** Oxlint 0/0 · `tsc` sạch · Vitest **429/429** (52 file) · E2E **17/17** (thêm `english.spec.ts`) · build OK (chunk `EnglishPage` 5,8 kB gzip).
+- **LinhLam: chỉ đọc, một nguồn sự thật.** LinhLam có lịch ôn + đồng bộ Firebase riêng; StudyOS ghi vào hoặc chép sang SM-2 sẽ tạo 2 lịch ôn ghi đè nhau. Chạy `localhost` thì khác origin → trang báo rõ, không hiện số 0.
+- **Iframe `sandbox` có cả `allow-scripts` + `allow-same-origin`** (app của chính mình, cần localStorage chung); không có `allow-top-navigation`. Tắt `react/iframe-missing-sandbox` đúng 1 dòng kèm lý do.
+- **Hỏi Claude không dùng API:** Anthropic không cho app ngoài dùng tài khoản claude.ai; API key tốn phí. `clipboard.writeText` gọi TRƯỚC `window.open` (mở tab mới làm trang mất focus → clipboard bị từ chối).
+- **Phòng luyện IELTS chưa nhúng được:** artifact claude.ai không cho nhúng, mã nguồn nằm trong dự án Claude Code cloud. Ra ngoài claude.ai sẽ mất `window.claude` (lưu cloud, chấm AI, nhận giọng nói).
 
 - **Kiểm chứng 0.9.0:** Oxlint 0/0 · `tsc` sạch · Vitest **421/421** (51 file) · E2E **16/16** (thêm test menu điện thoại + skip link) · build OK · audit UI/UX sạch.
 - **Realtime dùng Broadcast, không dùng Postgres Changes:** trạng thái đồng hồ là dữ liệu "nóng" đổi liên tục, không cần lưu DB; Broadcast nhẹ hơn và vẫn có RLS nhờ kênh private. Thiết bị mới mở gửi `hello`, thiết bị đang chạy trả `state`.

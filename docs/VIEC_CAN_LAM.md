@@ -1,6 +1,6 @@
 # Việc bạn cần tự làm — từng bước
 
-> Viết cho: chủ dự án StudyOS. Cập nhật: 04/12/2026 (phiên bản 0.9.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
+> Viết cho: chủ dự án StudyOS. Cập nhật: 05/12/2026 (phiên bản 0.10.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
 >
 > Địa chỉ app: **https://thanhlampro1012.github.io/Studying-Journey-OS/**
 >
@@ -22,8 +22,9 @@ Thứ tự khuyên làm:
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | Nên làm | tùy bạn |
 | 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Cần cho Realtime (sau bước 2–4) | 10 phút |
 | 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Cần cho Drive (sau bước 2–5) | 30 phút |
+| 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | Thử: nên làm · nhúng IELTS: tùy chọn | 15–30 phút |
 
-> **Đã chạy xong 001–003 và đăng nhập Google rồi?** Bạn chỉ còn: chạy `004` + `005` (bước 2.4) → bước 4.6–4.7 (thử Offline Sync, tìm kiếm) → bước 10 → bước 11.
+> **Đã chạy xong 001–003 và đăng nhập Google rồi?** Bạn chỉ còn: chạy `004` + `005` (bước 2.4) → bước 4.6–4.7 (thử Offline Sync, tìm kiếm) → bước 10 → bước 11 → bước 12.
 
 ---
 
@@ -336,7 +337,44 @@ GitHub repo → **Settings** → **Secrets and variables** → **Actions** → *
 
 ---
 
+## 12. Trang Tiếng Anh: thử + đưa Phòng luyện IELTS vào StudyOS (15–30 phút)
+
+**Đã có sẵn, không cần làm gì:** trang **Tiếng Anh** (thanh bên, hoặc `Ctrl + K` → "tieng anh").
+- **Từ vựng:** nhúng nguyên app LinhLamEnglish đang chạy trên GitHub Pages. Đăng nhập, đồng bộ Firebase, lịch ôn vẫn như cũ.
+- **Tổng quan:** số từ đến hạn, chuỗi ngày, lượt ôn 14 ngày. Số này cũng hiện thành badge cạnh chữ "Tiếng Anh" ở thanh bên.
+  - StudyOS **chỉ đọc** dữ liệu của LinhLam, không bao giờ sửa.
+  - Đọc được là vì hai app cùng tên miền `thanhlampro1012.github.io`, nên số liệu chỉ có ở bản trên GitHub Pages. Chạy `localhost` thì tab Từ vựng vẫn dùng được, chỉ không có số.
+- **Hỏi Claude** (bong bóng góc phải):
+  1. Soạn câu hỏi, kèm ngữ cảnh và đoạn bạn đang bôi đen.
+  2. Chép vào clipboard, rồi mở **claude.ai** ở tab mới. Ở đó bạn dùng tài khoản Google đã đăng nhập sẵn, không tốn thêm phí.
+  3. Nếu ô chat trống thì nhấn `Ctrl + V`.
+
+### 12.1. Thử (5 phút)
+
+1. Mở app trên GitHub Pages → **Tiếng Anh** → tab **Từ vựng** → học vài từ.
+2. Quay lại **Tổng quan**: số "Lượt ôn hôm nay" phải tăng. Không tăng thì nhấn `F5`.
+3. Bôi đen một từ trong app Từ vựng → bấm **Hỏi Claude** → hộp phải hiện "Kèm đoạn đang bôi đen" → chọn một câu gợi ý → **Chép & mở Claude** → claude.ai mở với câu hỏi điền sẵn.
+4. Bật đồng hồ ở Focus Dock trước khi học: thời gian học tiếng Anh được tính vào Thống kê như mọi môn khác. Gắn với môn "Tiếng Anh" nếu bạn có môn đó.
+
+### 12.2. (Tùy chọn) Nhúng Phòng luyện IELTS thẳng vào StudyOS
+
+Hiện Phòng luyện IELTS là **artifact trên claude.ai**. claude.ai không cho trang khác nhúng, nên tab IELTS chỉ có nút mở ở tab mới. Muốn học ngay trong StudyOS:
+
+1. Mở dự án IELTS trên Claude Code (link ở logo "IE" góc trái Phòng luyện). Nhờ Claude ở đó:
+   > Đưa dự án này lên repo GitHub mới `thanhlampro1012/ielts-room` (public) và bật GitHub Pages từ nhánh `main`.
+2. Chờ địa chỉ `https://thanhlampro1012.github.io/ielts-room/` mở được.
+3. GitHub repo **Studying-Journey-OS** → **Settings** → **Secrets and variables** → **Actions** → **Variables** → tạo `VITE_IELTS_APP_URL` = địa chỉ ở bước 2 → **Actions** → **Re-run all jobs**.
+
+**Lưu ý trước khi làm:** ra khỏi claude.ai thì Phòng luyện mất 3 thứ chỉ claude.ai cung cấp:
+- lưu tiến độ lên cloud;
+- chấm Writing/Speaking bằng AI;
+- nhận giọng nói.
+
+Tiến độ khi đó lưu trong trình duyệt. Để được chấm bài, bôi đen bài viết rồi bấm **Hỏi Claude** → "Chấm và sửa đoạn này theo band descriptors". Tiến độ đã làm trên claude.ai không tự chuyển sang bản mới.
+
+---
+
 ## Việc còn lại
 
-- **Phần code của mình đã xong hết** (Chặng 0–5, gồm cả Realtime Pomodoro và Google Drive).
-- Bạn làm bước 2.4 (`004`, `005`) → 4.6–4.7 → 10 → 11. Các phần này chưa từng chạy với Supabase/Google thật, nên gặp lỗi gì cứ gửi mình sửa.
+- **Phần code của mình đã xong hết** (Chặng 0–5, gồm cả Realtime Pomodoro, Google Drive và trang Tiếng Anh).
+- Bạn làm bước 2.4 (`004`, `005`) → 4.6–4.7 → 10 → 11 → 12. Các phần này chưa từng chạy với Supabase/Google thật, nên gặp lỗi gì cứ gửi mình sửa.

@@ -1052,3 +1052,71 @@ Những thứ đã đạt sẵn: `prefers-reduced-motion`, viền focus, nút ic
 - Commit: `8174a8d` Realtime Pomodoro · `261f188` Google Drive + Delta Sync · `d53e600` audit UI/UX · commit tài liệu + `0.9.0`.
 
 **Câu hỏi phỏng vấn tự luyện:** Đồng hồ Lamport giải quyết vấn đề gì? · Vì sao Refresh Token phải ở server còn Access Token được ở client? · `state` trong OAuth chống tấn công gì? · Vì sao Delta Sync lấy `startPageToken` trước khi liệt kê? · WCAG AA yêu cầu tương phản bao nhiêu?
+
+---
+
+# Phần 7 — Đợt 05/12/2026: Trang Tiếng Anh (`0.10.0`)
+
+## 39. Nối 2 app có sẵn thay vì viết lại
+
+Bạn đã có 2 app tiếng Anh chạy tốt: **LinhLamEnglish** (từ vựng, 1 file HTML 1,4 MB, đồng bộ Firebase) và **Phòng luyện IELTS** (artifact trên claude.ai). Viết lại bằng React thì mất nhiều phiên và dễ mất tính năng.
+
+**Cách làm:** StudyOS thành "trung tâm". Trang `/english` nhúng 2 app bằng iframe và đọc số liệu để đưa vào thanh bên, `Ctrl+K`, trang Tổng quan.
+
+**TẠI SAO đọc được dữ liệu LinhLam:** trình duyệt chia bộ nhớ theo **origin** = giao thức + tên miền + cổng (không tính đường dẫn).
+- `https://thanhlampro1012.github.io/Studying-Journey-OS/` và `https://thanhlampro1012.github.io/LinhLamEnglish/` có cùng origin, nên dùng chung `localStorage`.
+- StudyOS đọc khóa `linhlam_vocab_v5` mà không cần sửa LinhLam.
+- Chạy ở `localhost` thì khác origin, nên không đọc được. Trang báo rõ điều này thay vì hiện số 0.
+
+**TẠI SAO chỉ đọc:** LinhLam đã có lịch ôn riêng (hệ hộp kiểu Leitner) và đồng bộ Firebase giữa các máy. Nếu StudyOS cũng ghi (hoặc chép từ vựng sang SM-2 của mình), sẽ có **2 lịch ôn** cho cùng một từ, và hai bên sẽ ghi đè nhau. Quy tắc: **mỗi loại dữ liệu chỉ có một nguồn sự thật**. StudyOS chỉ hiển thị.
+
+- `lib/linhlamStats.ts` là hàm thuần, có 5 test:
+  - Từ đến hạn = đã học và `due <= bây giờ` (đúng công thức `isDue` trong mã LinhLam).
+  - Cộng bộ đếm theo ngày của **mọi thiết bị**.
+  - Chuỗi ngày: hôm nay chưa học thì đếm từ hôm qua.
+  - Bỏ tiến độ cũ hơn lần "đặt lại bộ có sẵn".
+  - Đọc bằng Zod với `.catch()`: một thẻ hỏng chỉ bị bỏ qua, không làm mất cả bảng.
+- `useLinhLamStats` dùng `useSyncExternalStore` và đọc lại khi:
+  - có sự kiện `storage`, tức LinhLam trong iframe vừa ghi (sự kiện này bắn sang document *khác* cùng origin);
+  - tab hiện lại;
+  - mỗi phút, vì từ đến hạn thay đổi theo giờ dù không ai ghi gì.
+- Chuỗi thô được giữ trong bộ nhớ, nên render không phải đọc lại `localStorage`.
+
+## 40. Iframe an toàn và dễ dùng
+
+- **`sandbox`** chỉ cấp đúng quyền app cần: script, cùng origin, form, popup đăng nhập Google, hộp thoại, tải file. Không cấp `allow-top-navigation`, nên app nhúng không thể đưa cả trang StudyOS đi nơi khác.
+  - Oxlint cảnh báo "script + same-origin cùng lúc" vì khi đó app nhúng có thể tự gỡ sandbox. Ở đây app nhúng là app của chính mình và cần cả hai, nên tắt luật đúng một dòng, kèm lý do.
+- `allow="microphone …"` để LinhLam luyện phát âm được ngay trong iframe.
+- Iframe chỉ được tạo **khi mở tab lần đầu** (không tải 1,4 MB nếu bạn chỉ xem Tổng quan). Đổi tab thì chỉ **ẩn**, nên bài đang làm không bị mất.
+- Tab theo mẫu **WAI-ARIA Tabs**: `role="tablist/tab/tabpanel"`, phím ← → chuyển tab, tab đang chọn lưu trên URL (`?tab=vocab`). Nhờ vậy `Ctrl+K` và nút "Ôn 40 từ đến hạn" mở thẳng đúng tab.
+- Trang dùng chế độ "full-bleed" như Split Reader: iframe chiếm trọn vùng nội dung. Focus Dock nằm ngoài trang nên vẫn đếm giờ trong lúc bạn học ở iframe.
+
+## 41. "Hỏi Claude" mà không cần API key
+
+**Vấn đề:** bạn muốn hỏi Claude ngay trên trang, đăng nhập bằng Google. Anthropic không cho app bên ngoài dùng tài khoản claude.ai. Còn API key thì tốn phí riêng.
+
+**Giải pháp:** bong bóng soạn sẵn câu hỏi, gồm:
+- vai trò ("sinh viên Việt Nam luyện IELTS 7.0+, trả lời tiếng Việt");
+- đang học ở đâu;
+- đoạn đang bôi đen: đọc được cả bên trong iframe nhờ cùng origin; khác origin thì trình duyệt ném lỗi và app bỏ qua.
+
+Sau đó app **chép vào clipboard** rồi mở `claude.ai/new?q=…`.
+- Câu dài hơn 1.800 ký tự thì không nhét vào URL (dễ bị cắt). Khi đó chỉ mở chat trống và bạn dán bằng `Ctrl+V`.
+- Không có gì rời khỏi máy cho tới khi bạn tự bấm gửi trên claude.ai.
+
+Chi tiết nhỏ: gọi `clipboard.writeText` **trước** `window.open`. Mở tab mới xong thì trang mất focus, và trình duyệt sẽ từ chối ghi clipboard.
+
+## 42. Phòng luyện IELTS: vì sao chưa nhúng được
+
+Phòng luyện là artifact trên claude.ai. claude.ai không cho trang khác nhúng, và mã nguồn nằm trong dự án Claude Code trên cloud, không có trên máy. Bản artifact lại rất nặng vì nhúng sẵn audio. Nên:
+- Tab IELTS hiện nút mở bản trên claude.ai.
+- Khi bạn đưa dự án lên GitHub Pages và đặt biến `VITE_IELTS_APP_URL`, tab tự nhúng, không cần sửa code (`docs/VIEC_CAN_LAM.md` bước 12.2).
+- Phòng luyện vốn dùng `window.claude.use(...)` (lưu cloud, chấm AI, nhận giọng nói) và đã có nhánh dự phòng khi không có. Ra ngoài claude.ai, app vẫn chạy với tiến độ lưu trong trình duyệt.
+
+## 43. Kiểm chứng + commit
+
+- Oxlint 0/0 · `tsc` sạch · Vitest **429/429** (52 file) · E2E **17/17**. E2E mới: badge, thống kê, iframe (app thật được thay bằng trang giả để test không gọi mạng), `Ctrl+K` vào IELTS, Hỏi Claude soạn đúng link, `Esc` trả focus, phím mũi tên.
+- Chụp màn hình sáng 1280px + tối 375px: không lỗi JS, không có vùng bấm nhỏ hơn chuẩn.
+- Commit: `8b09851` trang Tiếng Anh · commit tài liệu + `0.10.0`.
+
+**Câu hỏi phỏng vấn tự luyện:** Same-origin policy là gì, origin gồm những phần nào? · Vì sao không nên để 2 hệ thống cùng ghi một dữ liệu? · `sandbox` của iframe chặn được gì, và vì sao `allow-scripts` + `allow-same-origin` làm nó yếu đi? · `useSyncExternalStore` giải quyết vấn đề gì so với `useEffect` + `useState`?

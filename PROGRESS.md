@@ -1,8 +1,8 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **04/12/2026** · Phiên bản: `0.9.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **05/12/2026** · Phiên bản: `0.10.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
-> Giải thích chi tiết từng bước (phần 1–6, gồm Chặng 4 và audit UI/UX): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
+> Giải thích chi tiết từng bước (phần 1–7, gồm Chặng 4, audit UI/UX và trang Tiếng Anh): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
 > **Việc bạn cần tự làm (tài khoản, khóa, triển khai), từng bước:** [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
 >
@@ -19,7 +19,7 @@
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟢 **Code xong** — gồm kết nối Google Drive (Edge Function + mã hóa token); chờ chạy thử với Google thật |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
 | **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟢 **Code xong** — Offline Sync (hàng đợi, tự gửi lại, xử lý xung đột ghi chú), tìm kiếm toàn văn tiếng Việt (`database/004`), Realtime Pomodoro nhiều thiết bị (`database/005`), Drive Delta Sync. Chờ chạy thử trên Supabase thật |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 16 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 17 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
 
 **Ước lượng tổng thể:** code đủ 6/6 chặng (v2.0). Còn lại là **chạy thử với Supabase + Google thật** (`docs/VIEC_CAN_LAM.md`), sau đó sửa lỗi phát sinh.
 
@@ -104,6 +104,14 @@
 - **Snippet Vault:** lưu template code lời giải (tô màu), ý tưởng, độ phức tạp thời gian/bộ nhớ. Đồng bộ lại **không bao giờ ghi đè** những gì bạn tự viết.
 - **"Lên lịch giải lại"** tạo thẻ SM-2 để app nhắc giải lại đúng lúc. Thêm bài thủ công từ LeetCode, AtCoder, SPOJ…
 
+### 🇬🇧 Tiếng Anh (`/english`)
+
+- **Từ vựng:** app **LinhLamEnglish** nhúng thẳng vào trang (đăng nhập, đồng bộ Firebase, lịch ôn giữ nguyên).
+- **Tổng quan:** từ đến hạn, từ đã học, chuỗi ngày, lượt ôn 14 ngày. Số từ đến hạn hiện thành badge ở thanh bên. StudyOS **chỉ đọc** dữ liệu LinhLam (chỉ có trên bản GitHub Pages vì cần cùng tên miền).
+- **Phòng luyện IELTS:** mở bản trên claude.ai; tự nhúng vào trang khi bạn đưa nó lên GitHub Pages (`docs/VIEC_CAN_LAM.md` bước 12.2).
+- **Hỏi Claude:** bong bóng góc phải soạn câu hỏi (kèm đoạn đang bôi đen), chép vào clipboard rồi mở claude.ai bằng tài khoản của bạn. Không cần API key.
+- `Ctrl + K` → "từ vựng" hoặc "ielts" để vào thẳng.
+
 ### 🎧 Focus Dock + bộ trộn âm thanh
 
 - **Pomodoro** 25/5 · 50/10 · 90/20 hoặc **Flowtime**; **3 preset** Học khuya · Cày thuật toán · Nước rút trước thi.
@@ -170,8 +178,8 @@
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
 | Lint (Oxlint) | **0 lỗi, 0 cảnh báo** (`npm run lint`, chạy trên CI trước typecheck) |
-| Unit test (Vitest) | **421/421 pass** trong 51 file · chạy lại trên **GitHub Actions** mỗi lần push |
-| E2E (Playwright) | **16 luồng** pass · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
+| Unit test (Vitest) | **429/429 pass** trong 52 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| E2E (Playwright) | **17 luồng** pass · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
 | Build production | ✅ gói chính ~208 KB gzip (trước tối ưu 265 KB), các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
 | Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
 | Hiệu năng | Vào Demo ~190 ms; bố cục đồ thị 150 nút ~18 ms; tìm 2.000 mục ~4,6 ms (`npm run bench`, `npm run bench:demo`) |
@@ -220,6 +228,7 @@
 
 | Commit | Nội dung |
 | :--- | :--- |
+| `8b09851` | Trang Tiếng Anh: nhúng LinhLamEnglish + Phòng luyện IELTS, badge từ đến hạn, bong bóng Hỏi Claude |
 | `d78844b` | Benchmark tái lập được (`npm run bench`, `bench:demo`), bỏ chunk Sentry khỏi precache |
 | `d7af7d6` | Tải `supabase-js` động — bundle chính 265 → 208 kB gzip |
 | `d964d8c` | 12 luồng E2E hồi quy + sửa bộ đếm Kho lỗi sai nháy số 0 |

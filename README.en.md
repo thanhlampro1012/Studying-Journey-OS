@@ -1,9 +1,9 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.9.0-3b6ea8)
+![Version](https://img.shields.io/badge/version-0.10.0-3b6ea8)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-15%20flows-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-17%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 [Tiếng Việt](README.md) · **English**
@@ -46,6 +46,7 @@ All demo data lives in your browser (IndexedDB). The interface is in Vietnamese.
 | **Mock exams** | Four question types, a full-screen **Boss Fight** mode that counts tab switches, post-exam analysis (slow-and-wrong, rushed-and-wrong…), JSON import/export |
 | **Mistake vault** | Root-cause tagging, weak-spot statistics, turn a mistake into a flashcard or a 15-minute "mistake-killer" quiz |
 | **Algorithms** | **Codeforces** sync (throttled and cached), snippet vault, rating chart, SM-2 rescheduling of problems worth re-solving |
+| **English** | Embeds the **LinhLamEnglish** vocabulary app and an **IELTS practice room**; reads vocabulary progress (same origin, read-only) into a sidebar badge and a 14-day chart; an **Ask Claude** bubble drafts the question and opens claude.ai |
 | **Analytics** | 12-month heatmap, per-course **Readiness Score**, weekly summary, due-card forecast, weakest chapters, a **weak-spot radar** (SVG), a shareable **weekly wrap-up PNG** |
 | **Semester report** | `/report` for the semester, the last 90 days or all time; **PDF export** through the browser's print dialog (A4 print CSS, always white even in dark mode) |
 | **Knowledge graph** | Courses, notes and mistakes as one network; shows cross-course links, orphan notes and topics not yet written |
@@ -115,13 +116,14 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`.
 - **Oxlint** (hooks rules, `no-explicit-any`, regex, Vitest…): 0 errors, 0 warnings.
-- **421 unit tests** (Vitest) for the pure logic, including the sync engine, search, realtime sync, token encryption and Drive delta sync.
-- **16 Playwright E2E flows** against the production build:
+- **429 unit tests** (Vitest) for the pure logic, including the sync engine, search, realtime sync, token encryption and Drive delta sync.
+- **17 Playwright E2E flows** against the production build:
   - entering the demo and finishing the tour; every page opens with no console errors and **no outgoing requests**;
   - SM-2 review, adding a course, the mistake vault, editing a `[[wiki]]` note, adding an algorithm problem: data survives a reload;
   - JSON backup → restore; submitting an exam → wrong answers land in the mistake vault;
   - the Focus Dock keeps running across navigation, even when a page crashes;
-  - on a 375px phone: the slide-in menu navigates, `Esc` closes it, the skip link works.
+  - on a 375px phone: the slide-in menu navigates, `Esc` closes it, the skip link works;
+  - the English page: due-word badge, embedded app, `Ctrl+K` into IELTS, Ask Claude builds the right link.
 - **GitHub Actions:** `verify` (lint → typecheck → unit tests → build) and `e2e` run in parallel; `deploy` publishes to GitHub Pages only when both pass.
 
 ## Performance

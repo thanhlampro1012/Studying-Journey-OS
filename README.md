@@ -1,9 +1,9 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.9.0-3b6ea8)
+![Version](https://img.shields.io/badge/version-0.10.0-3b6ea8)
 ![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-15%20flows-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-17%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 **Tiếng Việt** · [English](README.en.md)
@@ -48,6 +48,7 @@ Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 | **Thi thử** | 4 loại câu, chế độ **Boss Fight** (toàn màn hình, đếm rời tab), phân tích sau thi (chậm mà sai, vội mà sai...), nhập/xuất bộ đề JSON |
 | **Kho lỗi sai** | Ghi nguyên nhân gốc, thống kê điểm yếu, biến lỗi thành thẻ ôn hoặc "đề diệt lỗi sai" 15 phút |
 | **Thuật toán** | Đồng bộ **Codeforces** (throttle + cache), Snippet Vault, biểu đồ theo rating, lên lịch giải lại bằng SM-2 |
+| **Tiếng Anh** | Nhúng app từ vựng **LinhLamEnglish** + **Phòng luyện IELTS**; đọc tiến độ từ vựng (cùng origin, chỉ đọc) thành badge và biểu đồ 14 ngày; bong bóng **Hỏi Claude** soạn sẵn câu hỏi rồi mở claude.ai |
 | **Thống kê** | Heatmap 12 tháng, **Readiness Score** từng môn, tổng kết tuần, dự báo thẻ đến hạn, điểm yếu theo chương; **Bản đồ điểm yếu** (radar SVG: độ phủ / thi thử / độ vững thẻ theo môn); **ảnh "Tổng kết tuần" PNG** để chia sẻ |
 | **Báo cáo học kỳ** | Trang `/report` tổng hợp học kỳ / 90 ngày / toàn bộ; **xuất PDF** bằng chính trình duyệt (CSS in ấn A4, luôn nền trắng kể cả khi đang ở giao diện tối) |
 | **Đồ thị tri thức** | Môn học, ghi chú, lỗi sai thành một mạng lưới; thấy liên kết chéo môn, ghi chú mồ côi, chủ đề chưa viết |
@@ -116,13 +117,14 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
 - **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
-- **421 unit test** (Vitest) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token và Drive Delta.
-- **16 luồng E2E Playwright**, chạy trên bản build production:
+- **429 unit test** (Vitest) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token và Drive Delta.
+- **17 luồng E2E Playwright**, chạy trên bản build production:
   - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
   - ôn thẻ SM-2, thêm môn, kho lỗi sai, sửa ghi chú `[[wiki]]`, thêm bài thuật toán: dữ liệu còn sau khi tải lại;
   - sao lưu JSON → khôi phục; nộp bài thi → câu sai vào Kho lỗi sai;
   - Focus Dock không ngắt khi chuyển trang, kể cả khi một trang bị lỗi (Error Boundary);
-  - điện thoại 375px: menu trượt chuyển trang, `Esc` đóng, skip link.
+  - điện thoại 375px: menu trượt chuyển trang, `Esc` đóng, skip link;
+  - trang Tiếng Anh: badge từ đến hạn, iframe, `Ctrl+K` vào IELTS, Hỏi Claude soạn đúng link.
 - **GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (lưu báo cáo + trace khi hỏng).
 - Smoke test giao diện trên Edge headless cho từng tính năng. Trang nặng được lazy-load.
 

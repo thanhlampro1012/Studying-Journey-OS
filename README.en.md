@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.10.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
+![Unit tests](https://img.shields.io/badge/unit%20tests-429%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-17%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
@@ -19,6 +19,7 @@
 - A knowledge graph.
 - A sketch pad (`Alt + D`).
 - A focus timer with generated background audio.
+- An English corner: a vocabulary app and an IELTS practice room, with an "Ask Claude" bubble.
 
 **Try it in a few seconds, no account needed:**
 
@@ -27,6 +28,10 @@
 3. Follow the **30-second tour** card in the bottom-right corner. It walks through four technical highlights and detects on its own when you finish each step.
 
 All demo data lives in your browser (IndexedDB). The interface is in Vietnamese.
+
+![StudyOS: demo mode, the Focus Dock running across pages, Ctrl+K, the split reader, SM-2 review, analytics, the knowledge graph, a mock exam, dark and light themes](docs/media/demo.gif)
+
+<sub>A 20-second animation recorded with Playwright against the production build: `scripts/record-demo.mjs`.</sub>
 
 | Knowledge graph | Analytics & Readiness Score |
 | :---: | :---: |

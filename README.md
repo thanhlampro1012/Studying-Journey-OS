@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.10.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-392%20passing-2f8f5b)
+![Unit tests](https://img.shields.io/badge/unit%20tests-429%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-17%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
@@ -19,6 +19,7 @@
 - Đồ thị tri thức.
 - Bảng nháp vẽ tay (`Alt + D`).
 - Góc tập trung có nhạc nền tự tổng hợp.
+- Góc Tiếng Anh: app từ vựng + Phòng luyện IELTS, hỏi Claude ngay trên trang.
 
 > *A personal learning OS for CS students — React 19 + TypeScript + IndexedDB/Supabase, offline-first PWA.*
 
@@ -29,6 +30,10 @@
 3. Làm theo thẻ **Tour 30 giây** ở góc phải dưới: nó dẫn qua 4 điểm nhấn kỹ thuật và tự nhận biết khi bạn làm xong từng bước.
 
 Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
+
+![StudyOS: Demo Mode, Focus Dock chạy suốt khi chuyển trang, Ctrl+K, Split Reader, ôn thẻ SM-2, thống kê, đồ thị tri thức, thi thử, giao diện tối và sáng](docs/media/demo.gif)
+
+<sub>Ảnh động 20 giây, tự tạo bằng Playwright trên bản build thật: `scripts/record-demo.mjs`.</sub>
 
 | Đồ thị tri thức | Thống kê & Readiness Score |
 | :---: | :---: |

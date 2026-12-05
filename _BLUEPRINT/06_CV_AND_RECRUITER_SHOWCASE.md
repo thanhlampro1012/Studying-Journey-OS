@@ -49,7 +49,10 @@ Bạn có thể điều chỉnh số liệu thực tế sau khi hoàn thành đ�
 ---
 
 ## 4. Checklist Đóng gói Repo GitHub trước khi công khai
-- [ ] Không có bất kỳ file `.env` hay API Key thật nào trong lịch sử Git (`git log -p` sạch).
-- [ ] Ảnh GIF / Video 15 giây chất lượng cao ở đầu `README.md`.
-- [ ] Sơ đồ kiến trúc (Mermaid diagram) và mục **"Key Technical Challenges & Solutions"** giải thích ngắn gọn 3 bài toán khó nhất bạn đã tự tay giải quyết.
-- [ ] Link Live Demo hoạt động ổn định 24/7 trên Vercel/Netlify.
+- [x] Không có bất kỳ file `.env` hay API Key thật nào trong lịch sử Git (`git log -p` sạch).
+  - *Kiểm 05/12/2026:* chỉ từng commit `.env.example` (giá trị giả); quét mọi commit theo mẫu JWT, `GOCSPX-`, `sk-ant-`, `AIza`, `sbp_`, `ghp_`, private key: 0 kết quả.
+- [x] Ảnh GIF / Video 15 giây chất lượng cao ở đầu `README.md`.
+  - `docs/media/demo.gif` (20 giây, 13 cảnh), tạo lại bằng `scripts/record-demo.mjs` + `scripts/make-demo-gif.py`.
+- [x] Sơ đồ kiến trúc (Mermaid diagram) và mục **"Key Technical Challenges & Solutions"** giải thích ngắn gọn 3 bài toán khó nhất bạn đã tự tay giải quyết. *(README: mục "Kiến trúc" + "Điểm kỹ thuật đáng chú ý".)*
+- [x] Link Live Demo hoạt động ổn định 24/7 trên Vercel/Netlify.
+  - Dùng **GitHub Pages** thay cho Vercel/Netlify: <https://thanhlampro1012.github.io/Studying-Journey-OS/>, tự đăng sau mỗi lần CI xanh. Vercel vẫn là tùy chọn (`docs/VIEC_CAN_LAM.md` bước 6b).

@@ -1,6 +1,6 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-05 · phiên bản `0.10.0`
+- **Cập nhật lần cuối:** 2026-12-05 · phiên bản `0.10.0` (thêm: dò trạng thái server, GIF demo, nâng action CI)
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.
@@ -123,12 +123,16 @@
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
   - **Trang Tiếng Anh** (`8b09851`, route `/english`, `features/english/*`): tab Tổng quan / Từ vựng / Phòng luyện IELTS (`?tab=`, WAI-ARIA Tabs, iframe tạo khi mở tab lần đầu rồi chỉ ẩn). Từ vựng = iframe LinhLamEnglish trên GitHub Pages (`VITE_VOCAB_APP_URL`, mặc định có sẵn). `lib/linhlamStats.ts` đọc **chỉ đọc** khóa `linhlam_vocab_v5` (cùng origin `thanhlampro1012.github.io`) → từ đến hạn, chuỗi ngày, lượt ôn 14 ngày; `useLinhLamStats` (`useSyncExternalStore`, đọc lại khi `storage`/tab hiện/mỗi phút) → badge thanh bên + `Ctrl+K` (`nav-vocab`, `nav-ielts`). IELTS nhúng khi có `VITE_IELTS_APP_URL`, nếu không thì link artifact claude.ai. `AskClaudeBubble` + `lib/claudePrompt.ts`: soạn prompt (kèm đoạn bôi đen, cả trong iframe cùng origin), chép clipboard rồi mở `claude.ai/new?q=` (≤1800 ký tự), không API key.
-- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`:** bước 1 (checklist Demo, giờ có cả điện thoại) → 9 (SQL 004 + 005) → 10 (Realtime: thử 2 thiết bị) → 11 (Google Drive: Google Cloud + `supabase secrets set` + deploy `google-drive` + GitHub Variable `VITE_GOOGLE_CLIENT_ID`) → 12 (thử Offline Sync + FTS) → bước 12 (thử trang Tiếng Anh; tùy chọn: đưa Phòng luyện IELTS lên GitHub Pages + Variable `VITE_IELTS_APP_URL`) → các bước tùy chọn (Vercel, Sentry, Taskbar).
+- [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`, mục "Bạn đang ở đâu" ở đầu file** (Claude dò server ngày 05/12):
+  - Đã xong: Supabase project, SQL `001`–`004` (có cột `wrong_attempts`, `search_tsv`), Google login bật, GitHub Variables `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`.
+  - Còn: chạy lại `005` (không dò được qua REST) → thử Cloud Mode 4.3–4.7 → Realtime (bước 10) → deploy `codeforces-sync` (bước 5, function chưa có) → Google Drive (bước 11: chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa có) → trang Tiếng Anh (12.1) → tùy chọn: Demo checklist, Taskbar, Sentry, Vercel.
+  - Cách dò lại (không cần khóa bí mật): `gh variable get` lấy URL + anon key (công khai) → `GET /rest/v1/<bảng>?select=<cột>&limit=0` (200 = có, 400 = thiếu cột), `POST /functions/v1/<tên>` (`NOT_FOUND` = chưa deploy), `GET /auth/v1/settings` (nhà cung cấp đăng nhập).
 - [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
 - [ ] **Tùy chọn (v2):** Analytics bằng SQL RPC cho Cloud Mode (hiện tính ở client — đủ nhanh với dữ liệu cá nhân); kéo-thả chọn tệp Drive bằng Google Picker (hiện liệt kê PDF qua Edge Function).
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
 
+- **Dọn sau 0.10.0 (05/12):** nâng `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`, `upload-artifact@v7` (bản cũ chạy Node 20, GitHub cảnh báo sắp bỏ; đã đọc release notes, không có thay đổi phá vỡ với cấu hình này). Thêm `scripts/record-demo.mjs` (Playwright chụp 13 cảnh trên bản build, tự tạo PDF bài giảng mẫu bằng `page.pdf()`) + `scripts/make-demo-gif.py` (Pillow, bảng màu chung, hòa trộn chuyển cảnh) → `docs/media/demo.gif` ở đầu README. Pillow chỉ là công cụ làm tài liệu, không nằm trong `package.json`. Sửa badge unit test (392 → 429). `05_MASTER_ROADMAP` đánh dấu đủ, ghi rõ chỗ khác kế hoạch.
 - **Kiểm chứng 0.10.0:** Oxlint 0/0 · `tsc` sạch · Vitest **429/429** (52 file) · E2E **17/17** (thêm `english.spec.ts`) · build OK (chunk `EnglishPage` 5,8 kB gzip).
 - **LinhLam: chỉ đọc, một nguồn sự thật.** LinhLam có lịch ôn + đồng bộ Firebase riêng; StudyOS ghi vào hoặc chép sang SM-2 sẽ tạo 2 lịch ôn ghi đè nhau. Chạy `localhost` thì khác origin → trang báo rõ, không hiện số 0.
 - **Iframe `sandbox` có cả `allow-scripts` + `allow-same-origin`** (app của chính mình, cần localStorage chung); không có `allow-top-navigation`. Tắt `react/iframe-missing-sandbox` đúng 1 dòng kèm lý do.

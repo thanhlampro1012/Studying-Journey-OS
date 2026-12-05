@@ -7,30 +7,40 @@
 > Phần code của **mọi chặng (0–5)** đã xong và có test, gồm cả Chặng 4: Offline Sync, tìm kiếm toàn văn, Realtime Pomodoro, Google Drive. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
 > Mình (Claude) không được giữ khóa hay mật khẩu của bạn. **Đừng dán khóa vào khung chat.**
 
-Thứ tự khuyên làm:
+## Bạn đang ở đâu (Claude kiểm tra ngày 05/12/2026)
 
-| # | Việc | Bắt buộc? | Thời gian |
-| :-: | :--- | :--- | :--- |
-| 1 | [Tự kiểm tra bản Demo](#1-tự-kiểm-tra-bản-demo-15-phút) | Nên làm | 15 phút |
-| 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | Cần cho Cloud Mode | 20 phút |
-| 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | Cần cho Cloud Mode | 25 phút |
-| 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | Cần cho Cloud Mode | 10 phút |
-| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
-| 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | Đã tự động, chỉ cần đọc | 5 phút |
-| 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | Tùy chọn | 15 phút |
-| 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | Nên làm (làm đầu tiên cũng được) | 5 phút |
-| 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | Nên làm | tùy bạn |
-| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Cần cho Realtime (sau bước 2–4) | 10 phút |
-| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Cần cho Drive (sau bước 2–5) | 30 phút |
-| 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | Thử: nên làm · nhúng IELTS: tùy chọn | 15–30 phút |
+Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (khóa công khai, chỉ đọc được những gì RLS cho phép) và xem **tên** các biến trên GitHub. Mình không xem giá trị khóa nào. Những gì **không dò được từ xa** (bạn đã bấm thử trên app chưa, đã ghim Taskbar chưa) được ghi là "chưa rõ": bạn tự đánh dấu.
 
-> **Đã chạy xong 001–003 và đăng nhập Google rồi?** Bạn chỉ còn: chạy `004` + `005` (bước 2.4) → bước 4.6–4.7 (thử Offline Sync, tìm kiếm) → bước 10 → bước 11 → bước 12.
+| # | Việc | Tình trạng | Bắt buộc? | Thời gian |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | [Tự kiểm tra bản Demo](#1-tự-kiểm-tra-bản-demo-15-phút) | ❔ Chưa rõ | Nên làm | 15 phút |
+| 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | 🟡 Gần xong: `001`–`004` ✅ đã có trên server · `005` ❔ không dò được, chạy lại cho chắc | Cần cho Cloud Mode | 2 phút |
+| 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | ✅ Xong (Supabase đã bật Google) | Cần cho Cloud Mode | — |
+| 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Biến trên GitHub ✅ · còn **thử** 4.3–4.7 | Cần cho Cloud Mode | 15 phút |
+| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ❌ Chưa (server báo "function not found") | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
+| 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (bản 0.10.0 đã lên) | Chỉ cần đọc | — |
+| 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |
+| 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
+| 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
+| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | ⬜ Chưa (sau khi chạy lại `005`) | Cần cho Realtime | 10 phút |
+| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ❌ Chưa (chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa deploy) | Cần cho Drive | 30 phút |
+| 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
+
+### Làm tiếp theo thứ tự này
+
+1. **Chạy lại `005`** (2 phút): Supabase → **SQL Editor** → dán `database/005_realtime_focus.sql` → **Run**. File có `DROP POLICY IF EXISTS` nên chạy lại không sao. Tiện tay chạy câu kiểm RLS ở bước 2.5.
+2. **Thử Cloud Mode** (15 phút): bước 4.3 → 4.7 (đăng nhập, thêm môn, Offline Sync, tìm kiếm toàn văn). Tìm kiếm toàn văn dùng được ngay vì `004` đã có trên server.
+3. **Thử Realtime** (10 phút): bước 10.
+4. **Deploy `codeforces-sync`** (15 phút, cần PowerShell): bước 5. Sau lần `npx supabase login` + `link` này, bước 11 đỡ được nửa việc.
+5. **Google Drive** (30 phút): bước 11.
+6. **Trang Tiếng Anh** (5 phút): bước 12.1.
+7. Khi rảnh: bước 1 (checklist Demo), 8 (Taskbar), 7 (Sentry), 9 (CV).
 
 ---
 
 ## 1. Tự kiểm tra bản Demo (15 phút)
 
-Máy tự kiểm tra 16 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
+Máy tự kiểm tra 17 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
 
 1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** bằng Edge (hoặc app đã ghim ở bước 8). Không cần chạy terminal.
 2. Bấm **"Trải nghiệm Demo"**. Dữ liệu mẫu phải hiện trong khoảng 1 giây.
@@ -54,6 +64,8 @@ Máy tự kiểm tra 16 luồng E2E mỗi lần push, nhưng mắt người vẫ
 ---
 
 ## 2. Tạo project Supabase + chạy SQL (20 phút)
+
+> **Tình trạng 05/12:** project đã có; `001`–`004` đã chạy (server có cột `wrong_attempts` và `search_tsv`). Chỉ còn: chạy lại `005` (mục 4.5 bên dưới) và câu kiểm RLS (mục 5).
 
 **Tại sao:** Guest Mode lưu dữ liệu trong trình duyệt của một máy. Cloud Mode lưu lên PostgreSQL để dùng nhiều máy. Mỗi bảng đều bật **Row Level Security**, nên người này không bao giờ đọc được dữ liệu của người khác, kể cả khi ai đó lấy được anon key (anon key vốn công khai).
 
@@ -86,6 +98,8 @@ Máy tự kiểm tra 16 luồng E2E mỗi lần push, nhưng mắt người vẫ
 ---
 
 ## 3. Bật đăng nhập Google (25 phút)
+
+> **Tình trạng 05/12: ✅ xong.** Supabase báo nhà cung cấp `google` đang bật. Giữ lại phần dưới để tra khi cần (ví dụ thêm địa chỉ Vercel).
 
 **Tại sao:** Supabase Auth lo phần đăng nhập. Google chỉ xác nhận "người này là ai" rồi trả về Supabase. App không bao giờ thấy mật khẩu Google của bạn.
 
@@ -123,6 +137,8 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 ## 4. Tạo `.env.local` và thử Cloud Mode (10 phút)
 
+> **Tình trạng 05/12:** mục 1–2 ✅ (GitHub đã có `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`; bạn dùng bản GitHub Pages nên **không cần** `.env.local`). Còn **thử** mục 3–7.
+
 1. Supabase → **Project Settings** → **API** (hoặc **Data API**): copy **Project URL** và khóa **anon / public**.
    - **Không** copy khóa `service_role`. Khóa đó có toàn quyền, bỏ qua RLS, và không bao giờ được nằm ở Frontend.
 2. Bản trên GitHub Pages được build bởi GitHub, nên 2 giá trị này đặt ở **GitHub** (không đặt trong file trên máy):
@@ -147,6 +163,8 @@ https://<mã-project>.supabase.co/auth/v1/callback
 ---
 
 ## 5. Deploy Edge Function `codeforces-sync` (15 phút)
+
+> **Tình trạng 05/12: ❌ chưa.** Gọi thử function trên server nhận về "Requested function was not found". Chưa deploy thì ô "Đồng bộ Codeforces" ở Cloud Mode sẽ báo lỗi; Demo Mode không bị ảnh hưởng.
 
 **Tại sao:** Codeforces chặn nếu gọi API quá dày. Function này cache kết quả 30 phút phía server, dùng chung cho mọi thiết bị. Function chạy bằng JWT của người đăng nhập nên RLS vẫn áp dụng, không cần `service_role`.
 
@@ -217,7 +235,7 @@ Từ giờ mỗi lần push lên `main`, Vercel tự build lại. CI trên GitHu
    ```js
    setTimeout(() => { throw new Error('Thử Sentry') })
    ```
-   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@0.9.0`.
+   Khoảng 1 phút sau, vào Sentry → **Issues** → thấy lỗi "Thử Sentry", trường `release` là `studyos@` + số phiên bản hiện tại (ví dụ `studyos@0.10.0`).
 6. Khuyên bật thêm trong Sentry → **Project Settings**:
    - **Security & Privacy** → bật **Data Scrubber** và **Use Default Scrubbers** (lớp chặn thứ hai).
    - **Inbound Filters** → bật lọc lỗi từ extension trình duyệt và localhost (đỡ nhiễu).
@@ -274,6 +292,8 @@ Cần: đã làm bước 2 (có chạy `005`), 3, 4.
 ---
 
 ## 11. Kết nối Google Drive (30 phút)
+
+> **Tình trạng 05/12: ❌ chưa.** Chưa có biến `VITE_GOOGLE_CLIENT_ID` trên GitHub và function `google-drive` chưa deploy, nên nút "Google Drive" trong Reader đang ẩn. Đây là bình thường cho tới khi bạn làm bước này.
 
 **Tại sao:** đọc PDF bài giảng trong Drive ngay trong Split Reader, không phải tải tay. Luồng an toàn:
 - Google trả **Refresh Token** (chìa khóa dùng lâu dài) cho **Edge Function**, không cho trình duyệt.
@@ -376,5 +396,6 @@ Tiến độ khi đó lưu trong trình duyệt. Để được chấm bài, bô
 
 ## Việc còn lại
 
-- **Phần code của mình đã xong hết** (Chặng 0–5, gồm cả Realtime Pomodoro, Google Drive và trang Tiếng Anh).
-- Bạn làm bước 2.4 (`004`, `005`) → 4.6–4.7 → 10 → 11 → 12. Các phần này chưa từng chạy với Supabase/Google thật, nên gặp lỗi gì cứ gửi mình sửa.
+- **Phần code của mình đã xong hết** (Chặng 0–5, gồm Realtime Pomodoro, Google Drive và trang Tiếng Anh).
+- Việc của bạn: xem mục **"Làm tiếp theo thứ tự này"** ở đầu file. Các phần Cloud (Offline Sync, Realtime, Codeforces, Drive) chưa từng chạy với server thật, nên gặp lỗi gì cứ chụp màn hình gửi mình sửa.
+- Làm xong bước nào, bảo mình "kiểm tra lại việc cần làm": mình dò lại server và cập nhật bảng ở đầu file.

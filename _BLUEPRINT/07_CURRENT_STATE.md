@@ -1,6 +1,12 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-06 · phiên bản `0.11.0` (thêm: gắn folder Google Drive vào môn học)
+- **Cập nhật lần cuối:** 2026-12-06 · phiên bản `0.12.0` (thêm: môn học offline, nhập bài CP từ Drive, Analytics RPC, Google Picker)
+- **0.12.0** (nhật ký mục 49–53):
+  - `sync/offline/offlineSubjects.ts`: `SyncEntity` thêm `subjects`; tạo bằng UUID client (FIFO giữ khóa ngoại), sửa LWW, `getById` xem insert đang chờ TRƯỚC khi hỏi server; applier upsert `ignoreDuplicates`; `QUERY_ROOT.subjects`.
+  - `algo/lib/driveImport.ts` (`planDriveImport`: tên có số đầu hoặc folder lá = bài, folder giữa = tag, `externalId = gd-<id>` cắt 40 ký tự) + `DriveImportPanel.tsx`; `driveService.listDriveFolders` (1–2 request, `driveGet` thử lại 401); `useDriveSession` export.
+  - `database/006_analytics_rpc.sql` `focus_minutes_by_day(p_since, p_tz)` SECURITY INVOKER, `search_path` cố định, chỉ `authenticated` (PGlite 3/3, script `scratchpad/pg/test006.mjs` ngoài repo). `useStudyMinutes`: RPC cho ngày < hôm nay−14, phiên client cho 14 ngày gần nhất (`mergeDailyMinutes`), lỗi/Guest → tải 380 ngày như cũ. ReportPage vẫn dùng `useFocusHistory` đầy đủ.
+  - Google Picker: `drive/lib/googlePicker.ts` (nạp `apis.google.com/js/api.js` lúc bấm, kiểu tự khai báo, `parsePickerResult`, `appIdFromClientId`), `env.googleApiKey` (`VITE_GOOGLE_API_KEY`, regex `AIza` + 35), nút "Duyệt Drive" khi `pickerAvailable`; CI truyền biến.
+  - Vitest **464/464**, E2E 17/17. Chưa chạy với server thật (006, Picker, nhập CP).
 - **0.11.0 — Folder Drive ↔ môn** (nhật ký mục 44–48): `Subject.driveFolderId` (`.optional()`, KHÔNG default vì `.partial()`), mapper `drive_folder_id`; `subjects/lib/driveFolder.ts` (đọc link/ID, từ chối link file); ô trong `SubjectFormDialog`, nút mở folder trên `SubjectCard`. Edge Function: `parents` trong `FILE_FIELDS`, `listFolderParents` (chỉ `id,parents`), `resolveSubjectId` (BFS ngược, gần nhất thắng, `seen` + 32 tầng), `toResourceRow(userId, file, subjectId)` → `subject_id` SUY RA từ folder; `sync { full }`; quét toàn bộ tự đánh dấu xóa file không còn trên Drive (vì mốc Delta bị đặt lại). Client: `drive/lib/folderLinks.ts` (chữ ký môn→folder trong localStorage theo user → tự `full` khi đổi), `DriveDialog` lọc theo môn + "Quét lại toàn bộ"; `SyncSummary.linked` (default 0 cho function cũ). Vitest **450/450**, E2E 17/17. **Chưa `deno check` index.ts** (máy không có Deno; npx deno bị chặn) và chưa chạy với Google thật.
   - Môn của chủ dự án (06/12): script SQL thêm 4 môn (MMT, VTP2, CP, HTMT kèm folder ID) đưa cho chủ dự án chạy trong SQL Editor, KHÔNG nằm trong repo (có email). Claude không ghi được vào tài khoản Cloud (RLS, không có service key).
 - **Git:** nhánh `main`.

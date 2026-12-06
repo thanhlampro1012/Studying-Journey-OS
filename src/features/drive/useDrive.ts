@@ -2,10 +2,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useAuth } from '@/app/session/AuthProvider'
-import { googleClientId } from '@/lib/env'
+import type { LocalDocument } from '@/features/reader/lib/localDocuments'
+import { googleApiKey, googleClientId } from '@/lib/env'
+import { pickPdf } from './lib/googlePicker'
 import { peekSupabase } from '@/lib/supabaseClient'
 import { buildDriveAuthUrl, createState, driveRedirectUri, STATE_KEY } from './lib/driveOAuth'
-import { DriveError, driveApi, listDriveResources, pinDriveFile, type DriveResource } from './driveService'
+import { DriveError, driveApi, getDriveAccessToken, listDriveResources, pinDriveFile, type DriveResource } from './driveService'
 
 const KEY = ['cloud', 'drive'] as const
 
@@ -24,7 +26,7 @@ interface Session {
   userId: string
 }
 
-function useSession(): Session | null {
+export function useDriveSession(): Session | null {
   const { userId } = useAuth()
   const client = peekSupabase()
   return googleClientId !== null && client !== null && userId !== null ? { client, userId } : null
@@ -37,7 +39,7 @@ function need(session: Session | null): Session {
 }
 
 export function useDriveStatus() {
-  const session = useSession()
+  const session = useDriveSession()
   return useQuery({
     queryKey: [...KEY, 'status'],
     queryFn: () => driveApi.status(need(session).client),
@@ -48,7 +50,7 @@ export function useDriveStatus() {
 }
 
 export function useDriveFiles(enabled: boolean) {
-  const session = useSession()
+  const session = useDriveSession()
   return useQuery({
     queryKey: [...KEY, 'files'],
     queryFn: () => listDriveResources(need(session).client),
@@ -57,7 +59,7 @@ export function useDriveFiles(enabled: boolean) {
 }
 
 export function useDriveActions() {
-  const session = useSession()
+  const session = useDriveSession()
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY })
   return {
@@ -70,5 +72,23 @@ export function useDriveActions() {
       },
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device', 'documents'] }),
     }),
+    /**
+     * Chọn bằng Google Picker rồi mở như file trong danh sách. File đã đồng bộ thì giữ đúng môn (subjectId);
+     * chưa đồng bộ thì vẫn mở được, chưa gắn môn. Đóng Picker -> null.
+     */
+    pick: useMutation({
+      mutationFn: async (known: readonly DriveResource[]): Promise<LocalDocument | null> => {
+        const s = need(session)
+        if (!googleApiKey || !googleClientId) return null
+        const picked = await pickPdf({ accessToken: await getDriveAccessToken(s.client, s.userId), apiKey: googleApiKey, clientId: googleClientId })
+        if (!picked) return null
+        const synced = known.find((r) => r.driveFileId === picked.id)
+        return pinDriveFile(s.client, s.userId, synced ?? { id: picked.id, driveFileId: picked.id, name: picked.name, sizeBytes: picked.sizeBytes, modifiedAt: null, subjectId: null })
+      },
+      onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device', 'documents'] }),
+    }),
   }
 }
+
+/** Có API key + Client ID thì mới hiện nút Picker. */
+export const pickerAvailable = googleApiKey !== null && googleClientId !== null

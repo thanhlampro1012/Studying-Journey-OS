@@ -25,6 +25,9 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 | 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | ⬜ Chưa (sau khi chạy lại `005`) | Cần cho Realtime | 10 phút |
 | 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ❌ Chưa (chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa deploy) | Cần cho Drive | 30 phút |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
+| 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ⬜ Mới (0.12.0) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
+| 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Mới (0.12.0) | Tùy chọn | 10 phút |
+| 15 | [Thử môn học offline + nhập bài CP](#15-thử-môn-học-offline--nhập-bài-cp-10-phút) | ⬜ Mới (0.12.0) | Nên làm | 10 phút |
 
 ### Làm tiếp theo thứ tự này
 
@@ -401,6 +404,35 @@ Hiện Phòng luyện IELTS là **artifact trên claude.ai**. claude.ai không c
 - nhận giọng nói.
 
 Tiến độ khi đó lưu trong trình duyệt. Để được chấm bài, bôi đen bài viết rồi bấm **Hỏi Claude** → "Chấm và sửa đoạn này theo band descriptors". Tiến độ đã làm trên claude.ai không tự chuyển sang bản mới.
+
+---
+
+## 13. Chạy SQL `006` (Thống kê nhanh hơn, 2 phút)
+
+**Tại sao:** trang Thống kê ở Cloud không phải tải mọi phiên tập trung 1 năm về máy nữa. PostgreSQL cộng sẵn phút học theo ngày, gửi về tối đa khoảng 380 dòng.
+
+1. Supabase → **SQL Editor** → dán `database/006_analytics_rpc.sql` → **Run** → "Success". Chạy lại nhiều lần không sao.
+2. Mở app (Cloud) → **Thống kê**: heatmap và chuỗi ngày phải giống hệt trước khi chạy.
+3. Muốn chắc đã dùng RPC: `F12` → **Network** → tải lại trang Thống kê → thấy request `rpc/focus_minutes_by_day`.
+
+Chưa chạy file này thì app tự tính ở client như cũ, không có lỗi gì.
+
+## 14. Nút "Duyệt Drive" (Google Picker, 10 phút)
+
+**Tại sao:** hộp chọn tệp của chính Google (tìm kiếm, duyệt folder, "Gần đây"), tiện khi Drive có nhiều tệp. Cần đã làm bước 11.
+
+1. Google Cloud (project `StudyOS`) → **APIs & Services** → **Library** → tìm **Google Picker API** → **Enable**.
+2. **Credentials** → **Create credentials** → **API key** → mở key vừa tạo:
+   - *Application restrictions*: **Websites** → thêm `https://thanhlampro1012.github.io/*` (và `http://localhost:5173/*` nếu dev).
+   - *API restrictions*: **Restrict key** → chỉ tick **Google Picker API**.
+   - **Save**. Giới hạn này là thứ bảo vệ key: người khác copy key cũng không dùng được ở trang của họ.
+3. GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** → tạo `VITE_GOOGLE_API_KEY` = key đó → **Actions** → **Re-run all jobs**.
+4. Thử: Reader → **Google Drive** → nút **Duyệt Drive** → chọn một PDF → mở trong Reader.
+
+## 15. Thử môn học offline + nhập bài CP (10 phút)
+
+1. **Môn học offline** (Cloud Mode): `F12` → **Network** → **Offline** → thêm một môn, bấm "+1 chương" ở môn khác → hiện ngay, ô trạng thái báo "N thay đổi chờ gửi" → bật lại **No throttling** → về "Đã đồng bộ" → Supabase **Table Editor** → `subjects` thấy môn mới.
+2. **Nhập bài CP** (cần môn Competitive Programming đã gắn folder `CP14` ở bước 11.7): trang **Thuật toán** → ô **Nhập từ Drive** → **Xem trước** → **Nhập N bài**. Bấm tag `buoi1` ở thanh thống kê → chỉ còn bài của buổi 1. Bấm lại **Xem trước** → "Không có bài mới" (không bị trùng).
 
 ---
 

@@ -117,6 +117,8 @@ jobs:
           VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
           # Google Drive (tùy chọn): Client ID công khai. Client Secret chỉ nằm trong secret của Edge Function.
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
+          # Google Picker (tùy chọn): API key trình duyệt, giới hạn Picker API + tên miền trên Google Cloud.
+          VITE_GOOGLE_API_KEY: ${{ vars.VITE_GOOGLE_API_KEY }}
           VITE_VOCAB_APP_URL: ${{ vars.VITE_VOCAB_APP_URL }}
           VITE_IELTS_APP_URL: ${{ vars.VITE_IELTS_APP_URL }}
 

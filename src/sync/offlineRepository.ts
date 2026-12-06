@@ -1,13 +1,14 @@
 /**
  * OfflineRepository — bọc SupabaseRepository mà KHÔNG đổi interface `IRepository`:
  * UI và hook TanStack Query không biết dữ liệu đang chờ trong hàng đợi hay đã lên server.
- * Nhóm offline: ghi chú, phiên tập trung, chấm thẻ, cập nhật lỗi sai. Phần còn lại đi thẳng server.
+ * Nhóm offline: môn học, ghi chú, phiên tập trung, chấm thẻ, cập nhật lỗi sai. Phần còn lại đi thẳng server.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DataMode, IRepository } from '@/repositories/IRepository'
 import { createMutationStore, type MutationStore } from './mutationStore'
 import { createOfflineNotes } from './offline/offlineNotes'
 import { createOfflineCards, createOfflineFocusSessions, createOfflineMistakes } from './offline/offlineStudy'
+import { createOfflineSubjects } from './offline/offlineSubjects'
 import { createSupabaseApplier } from './supabaseApplier'
 import { SyncEngine, type ApplyResult, type SyncSnapshot } from './syncEngine'
 import type { QueuedMutation } from './lib/mutation'
@@ -31,7 +32,7 @@ export class OfflineRepository implements IRepository {
 
   constructor(inner: IRepository, queue: SyncQueue) {
     this.profile = inner.profile
-    this.subjects = inner.subjects
+    this.subjects = createOfflineSubjects(inner.subjects, queue)
     this.algoProblems = inner.algoProblems
     this.exams = inner.exams
     this.notes = createOfflineNotes(inner.notes, queue, this.noteStamps)

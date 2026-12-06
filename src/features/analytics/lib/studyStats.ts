@@ -31,6 +31,20 @@ export function minutesByDay(sessions: readonly Pick<FocusSession, 'startedAt' |
   return map
 }
 
+/**
+ * Ghép phút học theo ngày từ 2 nguồn (Cloud Mode):
+ *  - `remote`: RPC `focus_minutes_by_day` (database/006) cho phần lịch sử cũ — chỉ ~380 dòng thay vì mọi phiên;
+ *  - `recent`: tính từ phiên tải về cho những ngày gần đây (>= `cutoffKey`), vì phiên vừa học lúc offline
+ *    còn nằm trong hàng đợi, server chưa biết -> phải lấy từ client mới đủ.
+ * Mỗi ngày chỉ lấy từ ĐÚNG một nguồn, không cộng trùng.
+ */
+export function mergeDailyMinutes(remote: ReadonlyMap<string, number>, recent: ReadonlyMap<string, number>, cutoffKey: string): Map<string, number> {
+  const out = new Map<string, number>()
+  for (const [day, minutes] of remote) if (day < cutoffKey) out.set(day, minutes)
+  for (const [day, minutes] of recent) if (day >= cutoffKey) out.set(day, minutes)
+  return out
+}
+
 /** Mức màu heatmap: 0 = không học, 1: <25', 2: <50', 3: <100', 4: >=100'. */
 export const HEAT_THRESHOLDS = [25, 50, 100] as const
 export function heatLevel(minutes: number): 0 | 1 | 2 | 3 | 4 {

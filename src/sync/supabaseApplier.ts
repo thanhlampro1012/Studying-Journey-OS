@@ -4,15 +4,15 @@
  * - update ghi chú: chỉ ghi khi `updated_at` trên server vẫn bằng mốc client đã thấy (optimistic concurrency).
  *   Server đã đổi (sửa ở thiết bị khác) -> KHÔNG ghi đè; lưu bản của client thành ghi chú "(Conflict Copy)".
  *   Bản sao dùng id = id của mutation, nên gửi lại cũng không tạo 2 bản sao.
- * - thẻ ôn / lỗi sai: last-write-wins (xung đột hiếm và vô hại: chỉ là lịch ôn / cờ "đã khắc phục").
+ * - thẻ ôn / lỗi sai / môn học: last-write-wins (xung đột hiếm và vô hại: lịch ôn, cờ "đã khắc phục", số chương).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { extractWikiLinks } from '@/lib/wikiLinks'
 import { ReviewResultSchema } from '@/types/cards'
-import { FocusSessionSchema, MistakePatchSchema, NotePatchSchema, NoteSchema } from '@/types/domain'
+import { FocusSessionSchema, MistakePatchSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema } from '@/types/domain'
 import { EntityNotFoundError, type IRepository } from '@/repositories/IRepository'
-import { newFocusSessionToRow } from '@/repositories/supabase/mappers'
+import { newFocusSessionToRow, newSubjectToRow } from '@/repositories/supabase/mappers'
 import { unwrap } from '@/repositories/supabase/unwrap'
 import type { QueuedMutation } from './lib/mutation'
 import type { Applier, ApplyResult } from './syncEngine'
@@ -119,6 +119,17 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
         case 'mistake_vault':
           await inner.mistakes.update(m.recordId, MistakePatchSchema.parse(m.payload))
           return { kind: 'applied' }
+        case 'subjects': {
+          if (m.op === 'update') {
+            await inner.subjects.update(m.recordId, SubjectPatchSchema.parse(m.payload))
+            return { kind: 'applied' }
+          }
+          if (m.op === 'delete') return { kind: 'applied' } // app không xóa môn (chỉ lưu trữ) — phòng hờ
+          const s = SubjectSchema.parse(m.payload)
+          const row = { ...newSubjectToRow(s, await requireUserId()), id: s.id, xp: s.xp, is_archived: s.isArchived }
+          unwrap(await client.from('subjects').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
+          return { kind: 'applied' }
+        }
       }
     } catch (error) {
       if (error instanceof EntityNotFoundError) return { kind: 'gone' }

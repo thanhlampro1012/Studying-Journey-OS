@@ -1,0 +1,69 @@
+/**
+ * Môn học qua hàng đợi offline: thêm môn, sửa môn, "+1 chương", lưu trữ môn đều dùng được khi mất mạng.
+ *
+ * - Tạo môn: id do CLIENT sinh (UUID) -> ghi chú / phiên tập trung tạo ngay sau đó (cũng nằm trong hàng đợi)
+ *   tham chiếu được môn này. Hàng đợi gửi theo thứ tự FIFO nên môn luôn lên server TRƯỚC các bản ghi trỏ tới nó
+ *   (khóa ngoại `subject_id` không bao giờ bị vi phạm).
+ * - Sửa môn: last-write-wins theo từng trường (tên, màu, số chương...). Xung đột hiếm và dễ sửa tay,
+ *   không cần "(Conflict Copy)" như nội dung ghi chú.
+ */
+import { compareByExamDate, type SubjectRepository } from '@/repositories/IRepository'
+import { NewSubjectSchema, SubjectPatchSchema, SubjectSchema, type Subject } from '@/types/domain'
+import { mergeDefined, overlayPending } from '../lib/overlay'
+import { ReadCache, definedOnly, type SyncQueue } from './readCache'
+
+const fromInsert = (payload: Record<string, unknown>): Subject | null => {
+  const parsed = SubjectSchema.safeParse(payload)
+  return parsed.success ? parsed.data : null
+}
+
+const applyPatch = (row: Subject, payload: Record<string, unknown>): Subject => {
+  const p = SubjectPatchSchema.safeParse(payload)
+  return p.success ? mergeDefined(row, p.data) : row
+}
+
+export function createOfflineSubjects(inner: SubjectRepository, queue: SyncQueue): SubjectRepository {
+  /** Môn đã đọc từ server hoặc vừa tạo offline: có bản này mới tính được kết quả sửa khi chưa có mạng. */
+  const known = new Map<string, Subject>()
+  const lists = new ReadCache<Subject[]>()
+  const single = new ReadCache<Subject | null>()
+
+  const overlay = async (rows: Subject[]) => overlayPending(rows, await queue.pendingMutations(), 'subjects', fromInsert, applyPatch)
+
+  return {
+    async list() {
+      const rows = await lists.read('active', () => inner.list())
+      for (const s of rows) known.set(s.id, s)
+      // Lưu trữ môn lúc offline = update isArchived -> lọc lại sau khi chồng thay đổi
+      return (await overlay(rows)).filter((s) => !s.isArchived).sort(compareByExamDate)
+    },
+
+    async getById(id) {
+      // Môn tạo offline, chưa lên server: trả luôn từ hàng đợi (hỏi server lúc mất mạng sẽ lỗi, lúc có mạng thì chưa có)
+      const pending = await queue.pendingMutations()
+      const insert = pending.find((m) => m.entity === 'subjects' && m.op === 'insert' && m.status === 'pending' && m.recordId === id)
+      if (insert) return fromInsert(insert.payload)
+      const row = await single.read(id, () => inner.getById(id))
+      if (row) known.set(row.id, row)
+      const [merged] = await overlay(row ? [row] : [])
+      return merged ?? null
+    },
+
+    async create(input) {
+      const subject = SubjectSchema.parse({ ...NewSubjectSchema.parse(input), id: crypto.randomUUID(), xp: 0, isArchived: false })
+      await queue.enqueue({ entity: 'subjects', op: 'insert', recordId: subject.id, payload: definedOnly(subject) })
+      known.set(subject.id, subject)
+      return subject
+    },
+
+    async update(id, patch) {
+      const changes = definedOnly(SubjectPatchSchema.parse(patch))
+      const current = known.get(id)
+      if (!current) return inner.update(id, changes) // chưa từng đọc môn này -> gửi thẳng
+      await queue.enqueue({ entity: 'subjects', op: 'update', recordId: id, payload: changes })
+      const next = applyPatch(current, changes)
+      known.set(id, next)
+      return next
+    },
+  }
+}

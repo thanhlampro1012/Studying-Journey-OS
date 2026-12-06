@@ -1177,3 +1177,63 @@ Delta Sync chỉ báo những **file** đổi trên Drive. Có 2 trường hợp
 - **Chưa chạy với Google thật**, vì function `google-drive` chưa deploy (xem `VIEC_CAN_LAM.md` bước 11).
 
 **Câu hỏi phỏng vấn tự luyện:** Vì sao BFS chứ không phải DFS khi tìm folder môn gần nhất? · Delta Sync bỏ sót những trường hợp nào, và bạn bù lại thế nào? · Vì sao `subject_id` nên là dữ liệu *suy ra* thay vì để người dùng nhập tay song song?
+
+---
+
+# Phần 9 — Môn học offline, nhập bài CP từ Drive, Analytics RPC, Google Picker (0.12.0, 06/12/2026)
+
+## 49. Môn học đi qua hàng đợi offline
+
+**Trước:** chỉ 4 loại ghi đi qua hàng đợi (ghi chú, phiên tập trung, chấm thẻ, lỗi sai). Thêm môn hoặc bấm "+1 chương" lúc mất mạng thì báo lỗi.
+
+**Giờ:** `sync/offline/offlineSubjects.ts` bọc `SubjectRepository`, giữ nguyên interface:
+- **Tạo môn:** id do **client** sinh (`crypto.randomUUID()`), đưa vào hàng đợi, trả về ngay. Vì sao id phải do client tạo? Ngay sau đó bạn có thể tạo ghi chú hoặc bấm Pomodoro cho môn này, và các bản ghi đó cần biết `subject_id` **trước** khi server biết môn tồn tại.
+- **Khóa ngoại không bao giờ bị vi phạm:** hàng đợi gửi theo thứ tự **FIFO**. Môn vào hàng đợi trước, nên lên server trước ghi chú trỏ tới nó. Có test kiểm đúng thứ tự này.
+- **Sửa môn:** last-write-wins theo từng trường. Hai máy cùng sửa số chương thì máy gửi sau thắng: hiếm gặp, dễ sửa tay, không đáng làm "(Conflict Copy)" như nội dung ghi chú.
+- **Đọc:** dữ liệu server + **chồng** thay đổi chờ gửi (read-your-writes). Lưu trữ môn lúc offline thì môn biến khỏi danh sách ngay.
+- `getById` của môn vừa tạo offline lấy thẳng từ hàng đợi. Lỗi bắt được nhờ test: lúc đầu code hỏi server trước, mà mất mạng thì server lỗi.
+- **Applier:** `upsert ... ignoreDuplicates` với id client, nên gửi lại 2 lần (mất phản hồi) cũng không tạo 2 môn.
+
+## 50. Nhập bài CP từ folder Drive vào Algo Tracker
+
+Trang **Thuật toán** có ô "Nhập từ Drive" (chỉ Cloud Mode, đã kết nối Drive, có môn gắn folder). Hai bước: **Xem trước** → **Nhập N bài**.
+
+- **Đọc cây folder bằng 1–2 request:** hỏi Drive "mọi folder của tôi" (chỉ `id, name, parents`), rồi tự dựng cây ở client. Hỏi từng folder một thì cây CP (2 tháng × 8 buổi × 5 bài) tốn khoảng 100 request.
+- **Folder nào là một bài?** (`algo/lib/driveImport.ts`, hàm thuần)
+  - Tên có số đầu ("1. Reversort", "4) Fruit") là một bài, và **không đi sâu hơn**, vì bên trong là code/test.
+  - Folder không còn folder con cũng là một bài.
+  - Folder ở giữa (`Thang12`, `Buoi1`) thành **tag** → lọc "buoi1" ra đúng bài của buổi đó.
+- **Không tạo bài trùng:** `externalId = gd-<id folder>`. Cặp (platform, externalId) là duy nhất, và bài đã có thì bỏ qua, nên trạng thái bạn đã sửa (Đã giải, Cần ôn) không bị ghi đè. Đổi tên folder trên Drive vẫn nhận ra là bài cũ, vì so bằng **id**, không so bằng tên.
+- Mỗi bài có link mở thẳng folder bài trên Drive.
+
+## 51. Analytics bằng SQL RPC (`database/006_analytics_rpc.sql`)
+
+**Vấn đề:** trang Thống kê ở Cloud tải **mọi** phiên tập trung 380 ngày chỉ để cộng phút theo ngày (heatmap, chuỗi ngày). Học 2 năm thì vài nghìn dòng.
+
+**Giải pháp:** hàm SQL `focus_minutes_by_day(p_since, p_tz)` cộng ngay trong PostgreSQL, trả tối đa ~380 dòng `(ngày, phút)`.
+- `SECURITY INVOKER`: chạy bằng quyền **người gọi**, nên RLS vẫn áp dụng. Thêm `user_id = auth.uid()` để dùng đúng index `idx_focus_user_started`.
+- `SET search_path`: không ai chèn được bảng giả vào schema khác để đánh tráo.
+- Chỉ role `authenticated` được gọi; `anon` bị từ chối.
+- **Chia ngày theo múi giờ của bạn:** học lúc 23h30 vẫn tính cho hôm đó, giống `dayKey` ở client.
+- Đã chạy thử trên PGlite (3/3): chia đúng ngày giờ VN, không thấy dữ liệu người khác, `anon` bị chặn, múi giờ sai thì báo lỗi.
+
+**Client (`useStudyMinutes`) ghép 2 nguồn:**
+- Ngày **cũ hơn 14 ngày**: lấy từ RPC.
+- **14 ngày gần nhất**: tính từ phiên tải về. Lý do: phiên vừa học lúc offline còn nằm trong hàng đợi, server chưa biết. 14 ngày cũng đủ cho "tuần này + tuần trước" và ảnh tổng kết tuần.
+- `mergeDailyMinutes` lấy mỗi ngày từ **đúng một nguồn**, nên không cộng trùng.
+- Chưa chạy `006`, mất mạng, hay Guest Mode: tự quay về cách cũ (tải đủ 380 ngày, tính ở client).
+
+## 52. Google Picker (nút "Duyệt Drive")
+
+Hộp chọn tệp "chính chủ" của Google: tìm kiếm, duyệt folder, mục "Gần đây". Nó **bổ sung** cho danh sách đồng bộ, không thay thế: Delta Sync vẫn cần `drive.readonly` để thấy thay đổi của mọi tệp.
+- Dùng chính access token trong RAM, nên **không xin thêm quyền**.
+- **Không thêm thư viện npm:** script `apis.google.com/js/api.js` chỉ nạp khi bấm nút lần đầu (không làm nặng lần tải trang), kiểu dữ liệu tự khai báo đúng phần dùng.
+- Chọn file đã đồng bộ thì giữ đúng môn. Chọn file chưa đồng bộ vẫn mở được, chỉ chưa gắn môn.
+- Cần biến `VITE_GOOGLE_API_KEY`: API key trình duyệt, công khai như anon key, nhưng **phải giới hạn** trên Google Cloud (chỉ Picker API, chỉ tên miền app), để người khác lấy key cũng không dùng được. Thiếu biến thì nút tự ẩn.
+
+## 53. Kiểm chứng
+
+- Oxlint sạch · `tsc` sạch · Vitest **464/464** (56 file; mới: `offlineSubjects`, `driveImport`, `googlePicker`, `mergeDailyMinutes`) · E2E **17/17** · SQL `006` trên PGlite 3/3.
+- **Chưa chạy với server thật:** RPC `006` (bạn cần chạy SQL), Picker (cần API key), nhập bài CP (cần Drive đã kết nối).
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao id do client sinh lại quan trọng cho offline-first? · Hàng đợi FIFO giúp giữ toàn vẹn khóa ngoại thế nào? · `SECURITY INVOKER` khác `SECURITY DEFINER` ra sao, và vì sao chọn INVOKER ở đây? · Vì sao vẫn tính 14 ngày gần nhất ở client dù đã có RPC? · API key "công khai" thì bảo vệ bằng cách nào?

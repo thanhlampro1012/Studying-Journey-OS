@@ -7,17 +7,70 @@ import { useMemo } from 'react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { computeReadiness, type Readiness } from '@/lib/readiness'
-import type { Subject } from '@/types/domain'
+import type { FocusSession, Subject } from '@/types/domain'
+import { dayKey, mergeDailyMinutes, minutesByDay } from './lib/studyStats'
+import { fetchRemoteDailyMinutes } from './remoteDailyMinutes'
 
 /** 53 tuần + vài ngày đệm cho lưới heatmap. */
 const HISTORY_DAYS = 380
 
-export function useFocusHistory() {
+export function useFocusHistory(enabled = true) {
   const repo = useRepository()
   return useQuery({
     queryKey: [repo.mode, 'focusSessions', 'history'],
     queryFn: () => repo.focusSessions.listSince(new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString()),
+    enabled,
   })
+}
+
+/** Số ngày gần đây luôn tính từ phiên tải về: đủ cho "tuần này + tuần trước" và phiên còn trong hàng đợi offline. */
+const RECENT_DAYS = 14
+
+export interface StudyMinutes {
+  /** Phút học theo ngày (khóa `dayKey`), đủ 380 ngày cho heatmap + chuỗi ngày. */
+  byDay: Map<string, number> | undefined
+  /** Phiên chi tiết: đủ cho tổng kết tuần / ảnh tổng kết (ít nhất RECENT_DAYS ngày gần nhất). */
+  sessions: FocusSession[] | undefined
+  isPending: boolean
+  error: Error | null
+}
+
+/**
+ * Cloud Mode: lịch sử cũ lấy từ RPC (database/006, ~380 dòng), chỉ tải phiên chi tiết của 14 ngày gần nhất.
+ * Guest Mode, hoặc RPC chưa có / lỗi: tải đủ 380 ngày phiên và tính ở client như trước.
+ */
+export function useStudyMinutes(): StudyMinutes {
+  const repo = useRepository()
+  const cloud = repo.mode === 'cloud'
+  const since = useMemo(() => new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString(), [])
+  const cutoff = useMemo(() => {
+    const d = new Date()
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - RECENT_DAYS)
+  }, [])
+
+  const remote = useQuery({
+    queryKey: [repo.mode, 'focusSessions', 'dailyMinutes'],
+    queryFn: () => fetchRemoteDailyMinutes(since),
+    enabled: cloud,
+    retry: false,
+  })
+  const useFull = !cloud || (remote.isFetched && remote.data == null)
+  const full = useFocusHistory(useFull)
+  const recent = useQuery({
+    queryKey: [repo.mode, 'focusSessions', 'recentDays'],
+    queryFn: () => repo.focusSessions.listSince(cutoff.toISOString()),
+    enabled: cloud && !useFull,
+  })
+
+  const byDay = useMemo(() => {
+    if (useFull) return full.data ? minutesByDay(full.data) : undefined
+    if (!remote.data || !recent.data) return undefined
+    return mergeDailyMinutes(remote.data, minutesByDay(recent.data), dayKey(cutoff))
+  }, [useFull, full.data, remote.data, recent.data, cutoff])
+
+  const sessions = useFull ? full.data : recent.data
+  const error = (useFull ? full.error : recent.error) ?? null
+  return { byDay, sessions, isPending: byDay === undefined && !error, error }
 }
 
 export function useAllAttempts() {

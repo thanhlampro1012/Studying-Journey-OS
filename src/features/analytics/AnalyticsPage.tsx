@@ -10,14 +10,14 @@ import { useSubjects } from '@/features/subjects/useSubjects'
 import { DueForecast, Panel, Weakness, WeeklyWrapUp } from './InsightCards'
 import { ReadinessPanel } from './ReadinessPanel'
 import { StudyHeatmap } from './StudyHeatmap'
-import { buildHeatmap, chapterWeakness, dueForecast, minutesByDay, streaks, weeklyWrapUp } from './lib/studyStats'
+import { buildHeatmap, chapterWeakness, dueForecast, streaks, weeklyWrapUp } from './lib/studyStats'
 import { WeaknessRadar } from './WeaknessRadar'
 import { WrapupDialog } from './WrapupDialog'
 import type { WrapupInput } from './lib/wrapupCard'
-import { useAllAttempts, useAllCards, useAllMistakes, useAllProblems, useFocusHistory, useReadiness } from './useAnalytics'
+import { useAllAttempts, useAllCards, useAllMistakes, useAllProblems, useReadiness, useStudyMinutes } from './useAnalytics'
 
 export default function AnalyticsPage() {
-  const sessions = useFocusHistory()
+  const sessions = useStudyMinutes()
   const attempts = useAllAttempts()
   const cards = useAllCards()
   const mistakes = useAllMistakes()
@@ -30,30 +30,29 @@ export default function AnalyticsPage() {
   const setWrapupOpen = (open: boolean) => setParams(open ? { wrapup: '1' } : {}, { replace: true })
   const wrapupInput = useMemo<WrapupInput | null>(
     () =>
-      sessions.data && attempts.data && mistakes.data && problems.data && cards.data && subjects.data
-        ? { sessions: sessions.data, attempts: attempts.data, mistakes: mistakes.data, problems: problems.data, cards: cards.data, subjects: subjects.data }
+      sessions.sessions && attempts.data && mistakes.data && problems.data && cards.data && subjects.data
+        ? { sessions: sessions.sessions, attempts: attempts.data, mistakes: mistakes.data, problems: problems.data, cards: cards.data, subjects: subjects.data }
         : null,
-    [sessions.data, attempts.data, mistakes.data, problems.data, cards.data, subjects.data],
+    [sessions.sessions, attempts.data, mistakes.data, problems.data, cards.data, subjects.data],
   )
 
   const stats = useMemo(() => {
-    if (!sessions.data) return null
+    if (!sessions.byDay) return null
     const now = new Date()
-    const byDay = minutesByDay(sessions.data)
-    return { now, heatmap: buildHeatmap(byDay, now), streak: streaks(byDay, now) }
-  }, [sessions.data])
+    return { now, heatmap: buildHeatmap(sessions.byDay, now), streak: streaks(sessions.byDay, now) }
+  }, [sessions.byDay])
 
   const week = useMemo(
     () =>
-      sessions.data && attempts.data && mistakes.data && problems.data
-        ? weeklyWrapUp({ sessions: sessions.data, attempts: attempts.data, mistakes: mistakes.data, problems: problems.data }, new Date())
+      sessions.sessions && attempts.data && mistakes.data && problems.data
+        ? weeklyWrapUp({ sessions: sessions.sessions, attempts: attempts.data, mistakes: mistakes.data, problems: problems.data }, new Date())
         : null,
-    [sessions.data, attempts.data, mistakes.data, problems.data],
+    [sessions.sessions, attempts.data, mistakes.data, problems.data],
   )
   const forecast = useMemo(() => (cards.data ? dueForecast(cards.data, new Date()) : null), [cards.data])
   const chapters = useMemo(() => (attempts.data ? chapterWeakness(attempts.data) : []), [attempts.data])
 
-  const error = [sessions, attempts, cards, mistakes, problems].find((q) => q.isError)?.error
+  const error = sessions.error ?? [attempts, cards, mistakes, problems].find((q) => q.isError)?.error
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">

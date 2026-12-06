@@ -37,6 +37,19 @@ export function readGoogleClientId(env: Record<string, unknown>): string | null 
 export const googleClientId = readGoogleClientId(import.meta.env)
 
 /**
+ * API key trình duyệt cho Google Picker (công khai như anon key, nhưng PHẢI giới hạn trên Google Cloud:
+ * chỉ Picker API + chỉ tên miền của app). Thiếu -> nút "Chọn bằng Google Picker" tự ẩn.
+ */
+const GoogleApiKeySchema = z.string().regex(/^AIza[\w-]{35}$/)
+
+export function readGoogleApiKey(env: Record<string, unknown>): string | null {
+  const parsed = GoogleApiKeySchema.safeParse(env.VITE_GOOGLE_API_KEY)
+  return parsed.success ? parsed.data : null
+}
+
+export const googleApiKey = readGoogleApiKey(import.meta.env)
+
+/**
  * Địa chỉ 2 app tiếng Anh nhúng vào trang /english. Chỉ nhận https (hoặc http://localhost khi dev).
  * Từ vựng có mặc định = bản LinhLamEnglish trên GitHub Pages; Phòng luyện IELTS chưa có bản host thì null.
  */

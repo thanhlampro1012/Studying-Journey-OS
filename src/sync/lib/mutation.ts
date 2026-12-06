@@ -7,7 +7,7 @@
  */
 import { z } from 'zod'
 
-export const SyncEntitySchema = z.enum(['notes', 'focus_sessions', 'sm2_cards', 'mistake_vault'])
+export const SyncEntitySchema = z.enum(['notes', 'focus_sessions', 'sm2_cards', 'mistake_vault', 'subjects'])
 export type SyncEntity = z.infer<typeof SyncEntitySchema>
 
 export const MutationOpSchema = z.enum(['insert', 'update', 'delete'])

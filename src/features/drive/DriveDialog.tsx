@@ -3,7 +3,7 @@
  * Quyền chỉ đọc: app không bao giờ sửa hay xóa file trên Drive.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CloudDownload, HardDriveDownload, Link2Off, RefreshCw, ScanSearch, X } from 'lucide-react'
+import { CloudDownload, FileSearch, HardDriveDownload, Link2Off, RefreshCw, ScanSearch, X } from 'lucide-react'
 import { useAuth } from '@/app/session/AuthProvider'
 import { useLocalDocuments } from '@/features/reader/useReaderData'
 import { formatBytes } from '@/features/reader/lib/pdfFile'
@@ -12,7 +12,7 @@ import { normalizeVi } from '@/lib/search'
 import { cn } from '@/lib/cn'
 import { DriveError, type DriveResource, type SyncSummary } from './driveService'
 import { folderSignature, needsFullSync, readSyncedSignature, writeSyncedSignature } from './lib/folderLinks'
-import { startDriveConnect, useDriveActions, useDriveFiles, useDriveStatus } from './useDrive'
+import { pickerAvailable, startDriveConnect, useDriveActions, useDriveFiles, useDriveStatus } from './useDrive'
 
 const dateFmt = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -58,7 +58,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
     return { linked, unlinked: counts.get(null) ?? 0 }
   }, [files.data, subjectById])
 
-  const error = [status.error, files.error, actions.sync.error, actions.open.error, actions.disconnect.error].find(Boolean)
+  const error = [status.error, files.error, actions.sync.error, actions.open.error, actions.pick.error, actions.disconnect.error].find(Boolean)
   const needsReconnect = error instanceof DriveError && error.reconnect
 
   const runSync = (full: boolean) => {
@@ -90,6 +90,15 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
         onClose()
       },
     })
+  const pick = () =>
+    actions.pick.mutate(files.data ?? [], {
+      onSuccess: (doc) => {
+        if (!doc) return // đóng Picker: giữ nguyên hộp thoại
+        onOpened(doc.id)
+        onClose()
+      },
+    })
+  const busy = actions.open.isPending || actions.pick.isPending
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto scrim p-4" onMouseDown={onClose}>
@@ -140,6 +149,17 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               >
                 <RefreshCw className={cn('size-4', actions.sync.isPending && 'animate-spin')} aria-hidden /> Đồng bộ
               </button>
+              {pickerAvailable && (
+                <button
+                  type="button"
+                  onClick={pick}
+                  disabled={busy}
+                  title="Mở hộp chọn tệp của Google: tìm kiếm, duyệt folder, xem gần đây"
+                  className="pressable flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-60"
+                >
+                  <FileSearch className="size-4" aria-hidden /> {actions.pick.isPending ? 'Đang mở…' : 'Duyệt Drive'}
+                </button>
+              )}
             </div>
 
             {(subjectOptions.linked.length > 0 || subjectFilter !== 'all') && (
@@ -170,14 +190,14 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               )}
               {shown.map((f) => {
                 const isPinned = pinned.has(f.driveFileId)
-                const busy = actions.open.isPending && actions.open.variables.driveFileId === f.driveFileId
+                const loading = actions.open.isPending && actions.open.variables.driveFileId === f.driveFileId
                 const subject = f.subjectId ? subjectById.get(f.subjectId) : undefined
                 return (
                   <li key={f.id}>
                     <button
                       type="button"
                       onClick={() => open(f)}
-                      disabled={actions.open.isPending}
+                      disabled={busy}
                       className="pressable flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm hover:bg-secondary disabled:opacity-60"
                     >
                       <HardDriveDownload className={cn('size-4 shrink-0', isPinned ? 'text-success' : 'text-muted-foreground')} aria-hidden />
@@ -198,7 +218,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
                           </span>
                         </span>
                       </span>
-                      <span className="text-xs text-primary">{busy ? 'Đang tải…' : isPinned ? 'Mở' : 'Tải & mở'}</span>
+                      <span className="text-xs text-primary">{loading ? 'Đang tải…' : isPinned ? 'Mở' : 'Tải & mở'}</span>
                     </button>
                   </li>
                 )

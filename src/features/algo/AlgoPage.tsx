@@ -9,6 +9,7 @@ import { AlgoFormDialog } from './AlgoFormDialog'
 import { AlgoItem } from './AlgoItem'
 import { AlgoStatsPanel } from './AlgoStatsPanel'
 import { CodeforcesSyncPanel } from './CodeforcesSyncPanel'
+import { DriveImportPanel } from './DriveImportPanel'
 import { filterAlgo, retryCandidates, summarizeAlgo } from './lib/algoStats'
 import { useAlgoProblems } from './useAlgo'
 
@@ -44,6 +45,7 @@ export default function AlgoPage() {
       </header>
 
       <CodeforcesSyncPanel />
+      <DriveImportPanel />
       <AlgoStatsPanel summary={summary} activeStatus={status} activeTag={tag} onStatus={setStatus} onTag={setTag} />
 
       {retry.length > 0 && (

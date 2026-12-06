@@ -71,6 +71,9 @@ async function accessToken(client: SupabaseClient, userId: string, force = false
   return t.accessToken
 }
 
+/** Access token cho Google Picker (cùng token trong RAM, không xin thêm quyền). */
+export const getDriveAccessToken = (client: SupabaseClient, userId: string) => accessToken(client, userId)
+
 export const driveApi = {
   status: (client: SupabaseClient) => call(client, { action: 'status' }, z.object({ connected: z.boolean() })),
 
@@ -126,11 +129,47 @@ export async function listDriveResources(client: SupabaseClient): Promise<DriveR
   }))
 }
 
+/** GET tới Drive API bằng access token trong RAM; 401 (token hết hạn sớm) -> xin token mới đúng một lần. */
+async function driveGet(client: SupabaseClient, userId: string, url: string): Promise<Response> {
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(client, userId)}` } })
+  if (res.status !== 401) return res
+  return fetch(url, { headers: { Authorization: `Bearer ${await accessToken(client, userId, true)}` } })
+}
+
+const FolderPageSchema = z.object({
+  files: z.array(z.object({ id: z.string().min(1), name: z.string(), parents: z.array(z.string()).optional() })).default([]),
+  nextPageToken: z.string().optional(),
+})
+export type DriveFolder = z.infer<typeof FolderPageSchema>['files'][number]
+
+/**
+ * Mọi folder (id, tên, cha) trong Drive: 1–2 request cho cả cây, thay vì hỏi từng folder một
+ * (cây CP 2 tháng × 8 buổi × 5 bài ~ 100 folder = 100 request). Chỉ cần quyền `drive.readonly` đã có.
+ */
+export async function listDriveFolders(client: SupabaseClient, userId: string): Promise<DriveFolder[]> {
+  const out: DriveFolder[] = []
+  let pageToken: string | undefined
+  for (let page = 0; page < 20; page++) {
+    const params = new URLSearchParams({
+      q: "mimeType='application/vnd.google-apps.folder' and trashed=false",
+      fields: 'nextPageToken,files(id,name,parents)',
+      pageSize: '1000',
+      spaces: 'drive',
+    })
+    if (pageToken) params.set('pageToken', pageToken)
+    const res = await driveGet(client, userId, `https://www.googleapis.com/drive/v3/files?${params.toString()}`)
+    if (!res.ok) throw new DriveError(`Google Drive từ chối liệt kê folder (mã ${res.status}).`, res.status === 401)
+    const data = FolderPageSchema.parse(await res.json())
+    out.push(...data.files)
+    if (!data.nextPageToken) break
+    pageToken = data.nextPageToken
+  }
+  return out
+}
+
 async function download(client: SupabaseClient, userId: string, fileId: string): Promise<ArrayBuffer> {
   const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
-  let res = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(client, userId)}` } })
-  // Token bị thu hồi / hết hạn sớm hơn dự kiến: xin token mới đúng một lần
-  if (res.status === 401) res = await fetch(url, { headers: { Authorization: `Bearer ${await accessToken(client, userId, true)}` } })
+  const res = await driveGet(client, userId, url)
   if (res.status === 404) throw new DriveError('File không còn trên Drive (hoặc bạn đã mất quyền xem).', false)
   if (!res.ok) throw new DriveError(`Google Drive từ chối tải file (mã ${res.status}).`, false)
   return res.arrayBuffer()

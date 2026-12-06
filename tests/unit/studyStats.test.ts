@@ -5,6 +5,7 @@ import {
   dayKey,
   dueForecast,
   heatLevel,
+  mergeDailyMinutes,
   minutesByDay,
   startOfWeek,
   streaks,
@@ -68,5 +69,28 @@ describe('dueForecast & weeklyWrapUp', () => {
     expect(w.lastWeek.minutes).toBe(25)
     expect(changePct(50, 25)).toBe(100)
     expect(changePct(5, 0)).toBeNull()
+  })
+})
+
+describe('mergeDailyMinutes — RPC (lịch sử) + phiên gần đây', () => {
+  it('trước mốc lấy từ server, từ mốc trở đi lấy từ client; không cộng trùng', () => {
+    const remote = new Map([
+      ['2026-11-20', 30],
+      ['2026-11-22', 40], // server cũng có ngày này nhưng thiếu phiên offline chưa gửi
+    ])
+    const recent = new Map([
+      ['2026-11-22', 65],
+      ['2026-11-23', 25],
+    ])
+    expect(Object.fromEntries(mergeDailyMinutes(remote, recent, '2026-11-22'))).toEqual({
+      '2026-11-20': 30,
+      '2026-11-22': 65,
+      '2026-11-23': 25,
+    })
+  })
+
+  it('phiên client cũ hơn mốc bị bỏ (server đã có, tránh cộng 2 lần)', () => {
+    const merged = mergeDailyMinutes(new Map([['2026-11-01', 10]]), new Map([['2026-11-01', 10]]), '2026-11-10')
+    expect(merged.get('2026-11-01')).toBe(10)
   })
 })

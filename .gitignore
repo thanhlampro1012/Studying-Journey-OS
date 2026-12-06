@@ -36,3 +36,6 @@ Thumbs.db
 
 # Tauri (v2.0 Desktop optional)
 src-tauri/target/
+
+# Cache build TypeScript (tsc -b)
+*.tsbuildinfo

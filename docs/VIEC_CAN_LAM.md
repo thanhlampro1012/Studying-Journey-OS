@@ -1,13 +1,13 @@
 # Việc bạn cần tự làm — từng bước
 
-> Viết cho: chủ dự án StudyOS. Cập nhật: 05/12/2026 (phiên bản 0.10.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
+> Viết cho: chủ dự án StudyOS. Cập nhật: 07/12/2026 (phiên bản 0.12.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
 >
 > Địa chỉ app: **https://thanhlampro1012.github.io/Studying-Journey-OS/**
 >
 > Phần code của **mọi chặng (0–5)** đã xong và có test, gồm cả Chặng 4: Offline Sync, tìm kiếm toàn văn, Realtime Pomodoro, Google Drive. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
 > Mình (Claude) không được giữ khóa hay mật khẩu của bạn. **Đừng dán khóa vào khung chat.**
 
-## Bạn đang ở đâu (Claude kiểm tra ngày 05/12/2026)
+## Bạn đang ở đâu (Claude kiểm tra ngày 07/12/2026)
 
 Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (khóa công khai, chỉ đọc được những gì RLS cho phép) và xem **tên** các biến trên GitHub. Mình không xem giá trị khóa nào. Những gì **không dò được từ xa** (bạn đã bấm thử trên app chưa, đã ghim Taskbar chưa) được ghi là "chưa rõ": bạn tự đánh dấu.
 
@@ -18,20 +18,21 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 | 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | ✅ Xong (Supabase đã bật Google) | Cần cho Cloud Mode | — |
 | 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Biến trên GitHub ✅ · còn **thử** 4.3–4.7 | Cần cho Cloud Mode | 15 phút |
 | 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ❌ Chưa (server báo "function not found") | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
-| 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (bản 0.10.0 đã lên) | Chỉ cần đọc | — |
+| 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (bản 0.12.0 đã lên) | Chỉ cần đọc | — |
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
 | 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | ⬜ Chưa (sau khi chạy lại `005`) | Cần cho Realtime | 10 phút |
 | 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ❌ Chưa (chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa deploy) | Cần cho Drive | 30 phút |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
-| 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ⬜ Mới (0.12.0) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
-| 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Mới (0.12.0) | Tùy chọn | 10 phút |
+| 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ❌ Chưa (server báo 404 cho `rpc/focus_minutes_by_day`) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
+| 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Chưa (chưa có biến `VITE_GOOGLE_API_KEY`; cần bước 11 trước) | Tùy chọn | 10 phút |
 | 15 | [Thử môn học offline + nhập bài CP](#15-thử-môn-học-offline--nhập-bài-cp-10-phút) | ⬜ Mới (0.12.0) | Nên làm | 10 phút |
 
 ### Làm tiếp theo thứ tự này
 
-1. **Chạy lại `005`** (2 phút): Supabase → **SQL Editor** → dán `database/005_realtime_focus.sql` → **Run**. File có `DROP POLICY IF EXISTS` nên chạy lại không sao. Tiện tay chạy câu kiểm RLS ở bước 2.5.
+0. **Thêm 4 môn của bạn** (1 phút, nếu chưa làm): chạy script SQL Claude đưa ngày 06/12 (Mạng máy tính, Vi tích phân 2, Competitive Programming, Hệ thống máy tính, đã gắn sẵn folder Drive). Script KHÔNG nằm trong repo vì có email của bạn; mất file thì nhờ Claude tạo lại, hoặc tự thêm từng môn trên app.
+1. **Chạy lại `005` + chạy `006`** (3 phút): Supabase → **SQL Editor** → dán `database/005_realtime_focus.sql` → **Run**, rồi `database/006_analytics_rpc.sql` → **Run**. Cả hai chạy lại nhiều lần không sao. Tiện tay chạy câu kiểm RLS ở bước 2.5.
 2. **Thử Cloud Mode** (15 phút): bước 4.3 → 4.7 (đăng nhập, thêm môn, Offline Sync, tìm kiếm toàn văn). Tìm kiếm toàn văn dùng được ngay vì `004` đã có trên server.
 3. **Thử Realtime** (10 phút): bước 10.
 4. **Deploy `codeforces-sync`** (15 phút, cần PowerShell): bước 5. Sau lần `npx supabase login` + `link` này, bước 11 đỡ được nửa việc.

@@ -136,7 +136,9 @@
   - Còn: chạy lại `005` (không dò được qua REST) → thử Cloud Mode 4.3–4.7 → Realtime (bước 10) → deploy `codeforces-sync` (bước 5, function chưa có) → Google Drive (bước 11: chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa có) → trang Tiếng Anh (12.1) → tùy chọn: Demo checklist, Taskbar, Sentry, Vercel.
   - Cách dò lại (không cần khóa bí mật): `gh variable get` lấy URL + anon key (công khai) → `GET /rest/v1/<bảng>?select=<cột>&limit=0` (200 = có, 400 = thiếu cột), `POST /functions/v1/<tên>` (`NOT_FOUND` = chưa deploy), `GET /auth/v1/settings` (nhà cung cấp đăng nhập).
 - [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
-- [ ] **Tùy chọn (v2):** Analytics bằng SQL RPC cho Cloud Mode (hiện tính ở client — đủ nhanh với dữ liệu cá nhân); kéo-thả chọn tệp Drive bằng Google Picker (hiện liệt kê PDF qua Edge Function).
+- [x] **Tùy chọn (v2):** Analytics bằng SQL RPC (`006`) + Google Picker — xong ở 0.12.0 (`2ec1796`, CI xanh).
+- **Dò server 07/12:** 001–004 ✅ (có `drive_folder_id`, `search_tsv`) · RPC `006` ❌ 404 (chưa chạy) · `005` không dò được · function `codeforces-sync` + `google-drive` ❌ chưa deploy · GitHub Variables chỉ có `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (chưa có `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`) · script thêm 4 môn: không dò được (RLS).
+- [ ] **(Claude, khi có Deno)** `deno check supabase/functions/google-drive/index.ts` (06/12 bị chặn tải Deno qua npx).
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
 

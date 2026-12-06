@@ -1120,3 +1120,60 @@ Phòng luyện là artifact trên claude.ai. claude.ai không cho trang khác nh
 - Commit: `8b09851` trang Tiếng Anh · commit tài liệu + `0.10.0`.
 
 **Câu hỏi phỏng vấn tự luyện:** Same-origin policy là gì, origin gồm những phần nào? · Vì sao không nên để 2 hệ thống cùng ghi một dữ liệu? · `sandbox` của iframe chặn được gì, và vì sao `allow-scripts` + `allow-same-origin` làm nó yếu đi? · `useSyncExternalStore` giải quyết vấn đề gì so với `useEffect` + `useState`?
+
+---
+
+# Phần 8 — Gắn folder Google Drive vào môn học (0.11.0, 06/12/2026)
+
+## 44. Vấn đề
+
+Bảng `subjects` có sẵn cột `drive_folder_id` từ `001`, nhưng app chưa dùng chỗ nào. Hộp thoại Drive liệt kê **mọi** PDF trong Drive, trộn lẫn tất cả các môn. Bạn đã xếp tài liệu theo folder (`Mạng máy tính`, `Vi tích phân 2`, `CP14`, `Hệ thống máy tính`), nên tận dụng luôn cách xếp đó.
+
+**Kết quả:** môn nào gắn folder thì mọi PDF trong folder đó (kể cả folder con) tự gắn vào môn khi đồng bộ. Hộp thoại Drive lọc được theo môn, và thẻ môn có nút mở folder.
+
+## 45. Từng bước
+
+1. **Domain** (`types/domain.ts`): thêm `driveFolderId` vào `Subject`.
+   - Dùng `.optional()`, **không** dùng `.default(null)`. Lý do: Zod 4 `.partial()` vẫn điền default (lỗi từng gặp ở `2f16d99`). Nếu dùng default, patch chỉ đổi tên môn sẽ gửi kèm `driveFolderId: null` và **xóa mất** folder. Có test canh lỗi này.
+   - Dữ liệu Demo cũ và bản sao lưu cũ không có trường này vẫn hợp lệ.
+   - Mapper Supabase đọc/ghi `drive_folder_id`. Không cần SQL mới.
+2. **Đọc link folder** (`subjects/lib/driveFolder.ts`, hàm thuần): nhận ID trần, link `/drive/folders/<id>` (kể cả `/u/1/` và `?usp=sharing`), link `open?id=`. Từ chối link tới **file** (`/file/d/`): gắn nhầm file thì không PDF nào khớp, mà lại rất khó phát hiện.
+3. **Form môn**: thêm ô "Folder Google Drive". Lỗi hiện ngay dưới ô. Form dài hơn nên cho cuộn được trên điện thoại (`max-h-[90dvh]`).
+4. **Edge Function**: xem mục 46.
+5. **Hộp thoại Drive**:
+   - Có ô chọn môn, chỉ liệt kê môn **đang có file**, kèm số file, cộng thêm mục "Chưa gắn môn".
+   - Mỗi file hiện chấm màu và tên môn.
+   - Có nút "Quét lại toàn bộ".
+
+## 46. Dò ngược cây folder (Edge Function)
+
+Drive chỉ cho biết **folder cha trực tiếp** của file (`parents`). Mà bài CP nằm sâu tới 4 tầng: `CP14/Thang12/Buoi1/Reversort/x.pdf`.
+
+**Cách làm:**
+1. Đọc các môn có folder bằng client **người dùng** (RLS: chỉ thấy môn của mình).
+2. Nếu có môn gắn folder **và** có file cần xét, hỏi Drive một lần danh sách mọi folder, chỉ lấy `id,parents`, rất nhẹ. Từ đó dựng bảng "con → cha".
+3. Với mỗi PDF, `resolveSubjectId` đi ngược lên **theo chiều rộng (BFS)**, gặp folder môn **gần nhất** thì dừng.
+   - Gần nhất thắng: folder môn A nằm trong folder môn B thì file trong A thuộc A.
+   - Có tập `seen` và giới hạn 32 tầng, nên dữ liệu lạ (vòng lặp) không làm treo function.
+4. Ghi `subject_id` vào `drive_resources`. File chuyển ra khỏi folder môn thì `subject_id` về `null`: môn của file **suy ra từ folder**, không ai nhập tay.
+
+**Ví dụ đời thường:** bạn biết địa chỉ nhà một người ("số 5, ngõ 3"), muốn biết thuộc quận nào thì đi ngược lên: ngõ → phố → phường → quận. Gặp quận đầu tiên là xong.
+
+## 47. Khi nào phải quét lại toàn bộ?
+
+Delta Sync chỉ báo những **file** đổi trên Drive. Có 2 trường hợp nó không thấy:
+
+1. **Bạn đổi folder của môn trong StudyOS.** Trên Drive không có gì đổi, nên file cũ không bao giờ được gắn lại.
+   → `drive/lib/folderLinks.ts` lưu một "chữ ký" của bảng môn → folder (`s1=f1|s2=f2`, đã sắp xếp) trong localStorage, riêng từng tài khoản. Mở hộp thoại Drive mà chữ ký khác lần trước thì app **tự** gửi `sync { full: true }` một lần. Chữ ký chỉ có id, không có gì bí mật.
+2. **Bạn di chuyển cả folder trên Drive.** Google chỉ báo folder đổi, không báo từng file bên trong.
+   → Bấm "Quét lại toàn bộ".
+
+**Lỗi tiềm ẩn đã vá luôn:** quét toàn bộ sẽ đặt lại mốc Delta. File bị xóa trên Drive từ sau lần sync trước sẽ không còn thay đổi nào báo nữa, nên nằm mãi trong danh sách. Vì vậy quét toàn bộ giờ tự so với `drive_resources` để đánh dấu xóa những file không còn trên Drive.
+
+## 48. Kiểm chứng
+
+- Oxlint sạch · `tsc` sạch · Vitest **450/450** (53 file, thêm `driveFolderLinks.test.ts` + test cây folder trong `googleDrive.test.ts`) · E2E **17/17**.
+- **Chưa** chạy `deno check` cho `google-drive/index.ts` (máy không có Deno). Phần logic ở `_shared/googleDrive.ts` thì `tsc` và Vitest đã kiểm.
+- **Chưa chạy với Google thật**, vì function `google-drive` chưa deploy (xem `VIEC_CAN_LAM.md` bước 11).
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao BFS chứ không phải DFS khi tìm folder môn gần nhất? · Delta Sync bỏ sót những trường hợp nào, và bạn bù lại thế nào? · Vì sao `subject_id` nên là dữ liệu *suy ra* thay vì để người dùng nhập tay song song?

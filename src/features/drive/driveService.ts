@@ -25,11 +25,20 @@ export class DriveError extends Error {
 }
 
 const ErrorBodySchema = z.object({ error: z.string(), reconnect: z.boolean().optional() })
-const SyncSummarySchema = z.object({ mode: z.enum(['full', 'delta']), added: z.number().int(), removed: z.number().int() })
+const SyncSummarySchema = z.object({
+  mode: z.enum(['full', 'delta']),
+  added: z.number().int(),
+  removed: z.number().int(),
+  /** Số file gắn được môn nhờ folder. Function bản cũ (chưa deploy lại) không trả -> 0. */
+  linked: z.number().int().default(0),
+})
 export type SyncSummary = z.infer<typeof SyncSummarySchema>
 const TokenSchema = z.object({ accessToken: z.string().min(1), expiresIn: z.number().int().positive() })
 
-type DriveBody = { action: 'status' | 'token' | 'sync' | 'disconnect' } | { action: 'exchange'; code: string; redirectUri: string }
+type DriveBody =
+  | { action: 'status' | 'token' | 'disconnect' }
+  | { action: 'sync'; full?: boolean }
+  | { action: 'exchange'; code: string; redirectUri: string }
 
 async function call<T>(client: SupabaseClient, body: DriveBody, schema: z.ZodType<T>): Promise<T> {
   const { data, error } = await client.functions.invoke(FUNCTION, { body })
@@ -71,7 +80,9 @@ export const driveApi = {
     return r.sync
   },
 
-  sync: async (client: SupabaseClient) => (await call(client, { action: 'sync' }, z.object({ sync: SyncSummarySchema }))).sync,
+  /** `full` = quét lại toàn bộ để gắn lại môn theo folder (khi folder của môn vừa đổi). */
+  sync: async (client: SupabaseClient, full = false) =>
+    (await call(client, { action: 'sync', full }, z.object({ sync: SyncSummarySchema }))).sync,
 
   disconnect: async (client: SupabaseClient) => {
     forgetDriveToken()

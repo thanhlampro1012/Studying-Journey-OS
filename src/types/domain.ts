@@ -50,6 +50,12 @@ export const SubjectSchema = z.object({
   completedChapters: z.number().int().nonnegative(),
   xp: z.number().int().nonnegative(),
   isArchived: z.boolean(),
+  /**
+   * ID folder Google Drive chứa tài liệu môn (PDF trong folder, kể cả folder con, tự gắn vào môn khi đồng bộ).
+   * Cố ý `.optional()` chứ KHÔNG `.default(null)`: Zod 4 `.partial()` vẫn điền default, patch chỉ đổi tên
+   * sẽ xóa mất folder (xem 07_CURRENT_STATE). Dữ liệu cũ / bản sao lưu cũ không có trường này vẫn hợp lệ.
+   */
+  driveFolderId: z.string().min(1).nullable().optional(),
 })
 export type Subject = z.infer<typeof SubjectSchema>
 
@@ -60,6 +66,7 @@ export const NewSubjectSchema = SubjectSchema.pick({
   colorHex: true,
   examDate: true,
   targetChapters: true,
+  driveFolderId: true,
 }).extend({ completedChapters: z.number().int().nonnegative().default(0) })
 export type NewSubject = z.input<typeof NewSubjectSchema>
 

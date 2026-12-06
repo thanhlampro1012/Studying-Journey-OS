@@ -28,6 +28,7 @@ export const SubjectRowSchema = z
     completed_chapters: z.number(),
     xp: z.number(),
     is_archived: z.boolean(),
+    drive_folder_id: z.string().nullable(),
   })
   .transform((r) =>
     SubjectSchema.parse({
@@ -40,6 +41,7 @@ export const SubjectRowSchema = z
       completedChapters: r.completed_chapters,
       xp: r.xp,
       isArchived: r.is_archived,
+      driveFolderId: r.drive_folder_id || null,
     }),
   )
 
@@ -52,6 +54,7 @@ export function newSubjectToRow(input: NewSubject, userId: string) {
     exam_date: input.examDate,
     target_chapters: input.targetChapters,
     completed_chapters: input.completedChapters ?? 0,
+    drive_folder_id: input.driveFolderId ?? null,
   }
 }
 
@@ -66,6 +69,7 @@ export function subjectPatchToRow(patch: SubjectPatch): Record<string, unknown> 
     completedChapters: 'completed_chapters',
     xp: 'xp',
     isArchived: 'is_archived',
+    driveFolderId: 'drive_folder_id',
   }
   const row: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(patch)) {

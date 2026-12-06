@@ -16,6 +16,7 @@ const row = {
   completed_chapters: 5,
   xp: 1340,
   is_archived: false,
+  drive_folder_id: '18OfRyCX0hmV3njg42MFKk9JX2hzH1RuB',
 }
 
 describe('Supabase mappers', () => {
@@ -30,7 +31,10 @@ describe('Supabase mappers', () => {
       completedChapters: 5,
       xp: 1340,
       isArchived: false,
+      driveFolderId: '18OfRyCX0hmV3njg42MFKk9JX2hzH1RuB',
     })
+    // Chuỗi rỗng trong DB coi như chưa gắn folder
+    expect(SubjectRowSchema.parse({ ...row, drive_folder_id: '' }).driveFolderId).toBeNull()
   })
 
   it('ném lỗi khi DB trả về dữ liệu lệch hợp đồng', () => {
@@ -52,6 +56,11 @@ describe('Supabase mappers', () => {
       is_archived: true,
     })
     expect(subjectPatchToRow({})).toEqual({})
+  })
+
+  it('folder Drive: gửi null để gỡ, vắng mặt thì không đụng tới', () => {
+    expect(subjectPatchToRow({ driveFolderId: null })).toEqual({ drive_folder_id: null })
+    expect(subjectPatchToRow({ name: 'OS' })).toEqual({ name: 'OS' })
   })
 })
 

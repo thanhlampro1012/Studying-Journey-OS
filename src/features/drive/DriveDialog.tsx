@@ -2,16 +2,29 @@
  * Hộp thoại Google Drive trong Reader (Cloud Mode): kết nối, Delta Sync, mở / ghim PDF về máy.
  * Quyền chỉ đọc: app không bao giờ sửa hay xóa file trên Drive.
  */
-import { useMemo, useState } from 'react'
-import { CloudDownload, HardDriveDownload, Link2Off, RefreshCw, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CloudDownload, HardDriveDownload, Link2Off, RefreshCw, ScanSearch, X } from 'lucide-react'
+import { useAuth } from '@/app/session/AuthProvider'
 import { useLocalDocuments } from '@/features/reader/useReaderData'
 import { formatBytes } from '@/features/reader/lib/pdfFile'
+import { useSubjects } from '@/features/subjects/useSubjects'
 import { normalizeVi } from '@/lib/search'
 import { cn } from '@/lib/cn'
-import { DriveError, type DriveResource } from './driveService'
+import { DriveError, type DriveResource, type SyncSummary } from './driveService'
+import { folderSignature, needsFullSync, readSyncedSignature, writeSyncedSignature } from './lib/folderLinks'
 import { startDriveConnect, useDriveActions, useDriveFiles, useDriveStatus } from './useDrive'
 
 const dateFmt = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+/** Bộ lọc theo môn: tất cả / chưa gắn môn / id môn. */
+type SubjectFilter = 'all' | 'none' | (string & {})
+
+function summaryText(s: SyncSummary): string {
+  const linked = s.linked > 0 ? ` ${s.linked} file gắn được môn theo folder.` : ''
+  return s.mode === 'delta'
+    ? `Đã đồng bộ thay đổi: ${s.added} file mới/sửa, ${s.removed} file bị gỡ.${linked}`
+    : `Đã quét toàn bộ: ${s.added} file PDF${s.removed > 0 ? `, gỡ ${s.removed} file không còn trên Drive` : ''}.${linked}`
+}
 
 export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpened: (localId: string) => void }) {
   const status = useDriveStatus()
@@ -19,23 +32,57 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
   const files = useDriveFiles(connected)
   const actions = useDriveActions()
   const local = useLocalDocuments()
+  const subjects = useSubjects()
+  const { userId } = useAuth()
   const [filter, setFilter] = useState('')
+  const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>('all')
   const [notice, setNotice] = useState<string | null>(null)
+
+  const subjectById = useMemo(() => new Map((subjects.data ?? []).map((s) => [s.id, s])), [subjects.data])
+  const signature = useMemo(() => (subjects.data ? folderSignature(subjects.data) : null), [subjects.data])
 
   const pinned = useMemo(() => new Set((local.data ?? []).map((d) => d.driveFileId).filter(Boolean)), [local.data])
   const shown = useMemo(() => {
     const q = normalizeVi(filter)
-    return (files.data ?? []).filter((f) => !q || normalizeVi(f.name).includes(q))
-  }, [files.data, filter])
+    return (files.data ?? []).filter((f) => {
+      if (subjectFilter === 'none' ? f.subjectId !== null : subjectFilter !== 'all' && f.subjectId !== subjectFilter) return false
+      return !q || normalizeVi(f.name).includes(q)
+    })
+  }, [files.data, filter, subjectFilter])
+
+  /** Chỉ hiện môn đang có file, kèm số file -> danh sách lọc ngắn, không có lựa chọn rỗng. */
+  const subjectOptions = useMemo(() => {
+    const counts = new Map<string | null, number>()
+    for (const f of files.data ?? []) counts.set(f.subjectId, (counts.get(f.subjectId) ?? 0) + 1)
+    const linked = [...subjectById.values()].filter((s) => counts.has(s.id)).map((s) => ({ id: s.id, name: s.name, count: counts.get(s.id) ?? 0 }))
+    return { linked, unlinked: counts.get(null) ?? 0 }
+  }, [files.data, subjectById])
 
   const error = [status.error, files.error, actions.sync.error, actions.open.error, actions.disconnect.error].find(Boolean)
   const needsReconnect = error instanceof DriveError && error.reconnect
 
-  const sync = () =>
-    actions.sync.mutate(undefined, {
-      onSuccess: (s) =>
-        setNotice(s.mode === 'delta' ? `Đã đồng bộ thay đổi: ${s.added} file mới/sửa, ${s.removed} file bị gỡ.` : `Đã quét toàn bộ: ${s.added} file PDF.`),
+  const runSync = (full: boolean) => {
+    const sigAtStart = signature
+    actions.sync.mutate(full, {
+      onSuccess: (s) => {
+        setNotice(summaryText(s))
+        // Quét toàn bộ đã gắn môn theo folder hiện tại -> nhớ lại, lần sau chỉ cần Delta Sync
+        if (s.mode === 'full' && userId && sigAtStart !== null) writeSyncedSignature(localStorage, userId, sigAtStart)
+      },
     })
+  }
+  const sync = () => runSync(signature !== null && userId !== null && needsFullSync(signature, readSyncedSignature(localStorage, userId)))
+
+  // Mở hộp thoại sau khi vừa gắn / đổi folder môn -> tự quét lại một lần để file cũ được gắn đúng môn
+  const autoSynced = useRef(false)
+  useEffect(() => {
+    if (autoSynced.current || !connected || needsReconnect || signature === null || userId === null) return
+    if (!needsFullSync(signature, readSyncedSignature(localStorage, userId))) return
+    autoSynced.current = true
+    setNotice('Folder của môn vừa thay đổi, đang quét lại Drive để gắn tài liệu vào môn…')
+    runSync(true)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- chạy một lần khi đủ dữ liệu; runSync đổi mỗi render
+  }, [connected, needsReconnect, signature, userId])
   const open = (r: DriveResource) =>
     actions.open.mutate(r, {
       onSuccess: (doc) => {
@@ -95,6 +142,25 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               </button>
             </div>
 
+            {(subjectOptions.linked.length > 0 || subjectFilter !== 'all') && (
+              <label className="flex items-center gap-2 text-sm">
+                <span className="shrink-0 text-muted-foreground">Môn</span>
+                <select
+                  value={subjectFilter}
+                  onChange={(e) => setSubjectFilter(e.target.value)}
+                  className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  <option value="all">Tất cả ({files.data?.length ?? 0})</option>
+                  {subjectOptions.linked.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.count})
+                    </option>
+                  ))}
+                  {subjectOptions.unlinked > 0 && <option value="none">Chưa gắn môn ({subjectOptions.unlinked})</option>}
+                </select>
+              </label>
+            )}
+
             <ul className="-mx-1 min-h-24 flex-1 space-y-0.5 overflow-y-auto" aria-label="Tài liệu PDF trên Drive" aria-busy={files.isPending}>
               {files.isPending && <li className="h-10 animate-pulse rounded-md bg-secondary/60" />}
               {files.data && shown.length === 0 && (
@@ -105,6 +171,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               {shown.map((f) => {
                 const isPinned = pinned.has(f.driveFileId)
                 const busy = actions.open.isPending && actions.open.variables.driveFileId === f.driveFileId
+                const subject = f.subjectId ? subjectById.get(f.subjectId) : undefined
                 return (
                   <li key={f.id}>
                     <button
@@ -116,10 +183,19 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
                       <HardDriveDownload className={cn('size-4 shrink-0', isPinned ? 'text-success' : 'text-muted-foreground')} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{f.name}</span>
-                        <span className="block text-xs text-muted-foreground">
+                        <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                          {subject && (
+                            <span className="flex shrink-0 items-center gap-1 text-foreground/80">
+                              <span aria-hidden className="size-2 rounded-full" style={{ backgroundColor: subject.colorHex }} />
+                              {subject.name}
+                              <span aria-hidden>·</span>
+                            </span>
+                          )}
+                          <span className="truncate">
                           {[f.sizeBytes !== null ? formatBytes(f.sizeBytes) : null, f.modifiedAt ? `sửa ${dateFmt.format(new Date(f.modifiedAt))}` : null, isPinned ? 'đã ghim trên máy' : null]
                             .filter(Boolean)
                             .join(' · ')}
+                          </span>
                         </span>
                       </span>
                       <span className="text-xs text-primary">{busy ? 'Đang tải…' : isPinned ? 'Mở' : 'Tải & mở'}</span>
@@ -129,13 +205,24 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               })}
             </ul>
 
-            <button
-              type="button"
-              onClick={() => window.confirm('Ngắt kết nối Google Drive? StudyOS sẽ thu hồi quyền; PDF đã ghim trên máy vẫn còn.') && actions.disconnect.mutate()}
-              className="pressable flex items-center gap-1.5 self-start rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-destructive"
-            >
-              <Link2Off className="size-3.5" aria-hidden /> Ngắt kết nối
-            </button>
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                onClick={() => runSync(true)}
+                disabled={actions.sync.isPending}
+                title="Dùng khi bạn vừa di chuyển folder trên Drive: Delta Sync chỉ thấy file đổi, không thấy folder bị chuyển"
+                className="pressable flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-60"
+              >
+                <ScanSearch className="size-3.5" aria-hidden /> Quét lại toàn bộ
+              </button>
+              <button
+                type="button"
+                onClick={() => window.confirm('Ngắt kết nối Google Drive? StudyOS sẽ thu hồi quyền; PDF đã ghim trên máy vẫn còn.') && actions.disconnect.mutate()}
+                className="pressable flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-destructive"
+              >
+                <Link2Off className="size-3.5" aria-hidden /> Ngắt kết nối
+              </button>
+            </div>
           </>
         )}
 

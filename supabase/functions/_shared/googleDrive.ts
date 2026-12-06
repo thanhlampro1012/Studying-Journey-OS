@@ -98,10 +98,13 @@ export const DriveFileSchema = z.object({
   size: z.string().regex(/^\d+$/).optional(), // Drive trả số byte dạng chuỗi
   modifiedTime: z.string().optional(),
   trashed: z.boolean().optional(),
+  /** Folder cha trực tiếp. Có thể vắng (file được chia sẻ mà ta không thấy folder cha). */
+  parents: z.array(z.string()).optional(),
 })
 export type DriveFile = z.infer<typeof DriveFileSchema>
 
-const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,trashed'
+const FILE_FIELDS = 'id,name,mimeType,size,modifiedTime,trashed,parents'
+export const FOLDER_MIME = 'application/vnd.google-apps.folder'
 
 const FileListSchema = z.object({ files: z.array(DriveFileSchema).default([]), nextPageToken: z.string().optional() })
 
@@ -120,25 +123,68 @@ export async function getStartPageToken(f: Fetch, accessToken: string): Promise<
   return (await readJson(res, z.object({ startPageToken: z.string().min(1) }))).startPageToken
 }
 
-/** Lần đồng bộ đầu tiên: mọi PDF chưa vào thùng rác. */
-export async function listAllPdfs(f: Fetch, accessToken: string): Promise<DriveFile[]> {
-  const files: DriveFile[] = []
+async function listFiles<T>(f: Fetch, accessToken: string, q: string, fields: string, schema: z.ZodType<{ files: T[]; nextPageToken?: string | undefined }>): Promise<T[]> {
+  const files: T[] = []
   let pageToken: string | undefined
   for (let page = 0; page < MAX_PAGES; page++) {
-    const params = new URLSearchParams({
-      q: `mimeType='${PDF_MIME}' and trashed=false`,
-      fields: `nextPageToken,files(${FILE_FIELDS})`,
-      pageSize: '1000',
-      spaces: 'drive',
-    })
+    const params = new URLSearchParams({ q, fields: `nextPageToken,files(${fields})`, pageSize: '1000', spaces: 'drive' })
     if (pageToken) params.set('pageToken', pageToken)
     const res = await f(`${DRIVE}/files?${params.toString()}`, auth(accessToken))
-    const data = await readJson(res, FileListSchema)
+    const data = await readJson(res, schema)
     files.push(...data.files)
     if (!data.nextPageToken) break
     pageToken = data.nextPageToken
   }
   return files
+}
+
+/** Lần đồng bộ đầu tiên: mọi PDF chưa vào thùng rác. */
+export function listAllPdfs(f: Fetch, accessToken: string): Promise<DriveFile[]> {
+  return listFiles(f, accessToken, `mimeType='${PDF_MIME}' and trashed=false`, FILE_FIELDS, FileListSchema)
+}
+
+const FolderListSchema = z.object({
+  files: z.array(z.object({ id: z.string().min(1), parents: z.array(z.string()).optional() })).default([]),
+  nextPageToken: z.string().optional(),
+})
+
+/**
+ * Cây folder dạng "con -> các cha". Chỉ lấy `id,parents` nên rất nhẹ (số folder ít hơn số file nhiều).
+ * Dùng để biết một PDF nằm SÂU bên trong folder của môn nào (CP14/Thang12/Buoi1/Bai/x.pdf).
+ */
+export async function listFolderParents(f: Fetch, accessToken: string): Promise<Map<string, string[]>> {
+  const folders = await listFiles(f, accessToken, `mimeType='${FOLDER_MIME}' and trashed=false`, 'id,parents', FolderListSchema)
+  return new Map(folders.map((x) => [x.id, x.parents ?? []]))
+}
+
+/** Đi ngược tối đa ngần này tầng. Chặn vòng lặp nếu dữ liệu Drive lạ (một folder có thể có nhiều cha). */
+const MAX_DEPTH = 32
+
+/**
+ * Tìm môn của một file: đi ngược lên từ folder cha theo chiều rộng (BFS), gặp folder môn nào GẦN NHẤT
+ * thì chọn môn đó. Gần nhất thắng -> folder môn con lồng trong folder môn cha vẫn đúng môn con.
+ * Không thuộc folder môn nào -> null.
+ */
+export function resolveSubjectId(
+  parents: readonly string[] | undefined,
+  folderParents: ReadonlyMap<string, readonly string[]>,
+  subjectByFolder: ReadonlyMap<string, string>,
+): string | null {
+  if (subjectByFolder.size === 0 || !parents?.length) return null
+  const seen = new Set<string>()
+  let level: readonly string[] = parents
+  for (let depth = 0; depth < MAX_DEPTH && level.length > 0; depth++) {
+    const next: string[] = []
+    for (const id of level) {
+      if (seen.has(id)) continue
+      seen.add(id)
+      const subject = subjectByFolder.get(id)
+      if (subject) return subject
+      next.push(...(folderParents.get(id) ?? []))
+    }
+    level = next
+  }
+  return null
 }
 
 /** Các lần sau: chỉ những thay đổi kể từ `pageToken`; trả kèm token cho lần đồng bộ tiếp theo. */
@@ -181,8 +227,11 @@ export function planDriveChanges(changes: DriveChange[]): { upserts: DriveFile[]
   return { upserts, removedIds }
 }
 
-/** File Drive -> hàng `drive_resources` (không đụng tiến độ đọc / môn học người dùng đã đặt). */
-export function toResourceRow(userId: string, file: DriveFile) {
+/**
+ * File Drive -> hàng `drive_resources` (không đụng tiến độ đọc).
+ * `subject_id` suy ra từ folder (xem `resolveSubjectId`): file chuyển ra khỏi folder môn thì về null.
+ */
+export function toResourceRow(userId: string, file: DriveFile, subjectId: string | null) {
   return {
     user_id: userId,
     drive_file_id: file.id,
@@ -190,6 +239,7 @@ export function toResourceRow(userId: string, file: DriveFile) {
     mime_type: file.mimeType,
     file_size_bytes: file.size ? Number(file.size) : null,
     drive_modified_at: file.modifiedTime ?? null,
+    subject_id: subjectId,
     is_deleted: false,
   }
 }

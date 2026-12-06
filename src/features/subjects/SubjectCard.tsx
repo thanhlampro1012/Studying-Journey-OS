@@ -1,9 +1,10 @@
 import { Link } from 'react-router'
-import { CalendarClock, Gauge, Pencil, Plus, Target } from 'lucide-react'
+import { CalendarClock, FolderOpen, Gauge, Pencil, Plus, Target } from 'lucide-react'
 import type { Readiness } from '@/lib/readiness'
 import { cn } from '@/lib/cn'
 import type { Subject } from '@/types/domain'
 import { computeDailyPace, paceMessage, type PaceStatus } from './lib/dailyPacer'
+import { driveFolderUrl } from './lib/driveFolder'
 import {
   chapterProgressPct,
   examCountdownLabel,
@@ -58,6 +59,18 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
           <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
             {subject.xp.toLocaleString('vi-VN')} XP
           </span>
+          {subject.driveFolderId && (
+            <a
+              href={driveFolderUrl(subject.driveFolderId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Mở folder Google Drive môn ${subject.name} (tab mới)`}
+              title="Mở folder Google Drive"
+              className="press-icon rounded-md p-1.5 text-muted-foreground opacity-60 transition hover:bg-secondary hover:text-foreground group-hover:opacity-100"
+            >
+              <FolderOpen className="size-4" />
+            </a>
+          )}
           <button
             type="button"
             onClick={onEdit}

@@ -4,6 +4,7 @@
  */
 import { z } from 'zod'
 import type { NewSubject } from '@/types/domain'
+import { parseDriveFolderInput } from './driveFolder'
 
 export interface SubjectFormValues {
   name: string
@@ -12,6 +13,8 @@ export interface SubjectFormValues {
   examDate: string
   targetChapters: string
   completedChapters: string
+  /** Link hoặc ID folder Google Drive; rỗng = không gắn. */
+  driveFolder: string
 }
 
 export type SubjectFormErrors = Partial<Record<keyof SubjectFormValues, string>>
@@ -38,6 +41,12 @@ const SubjectFormSchema = z
     examDate: z.union([z.literal('').transform(() => null), z.iso.date('Ngày thi không hợp lệ')]),
     targetChapters: intField('Tổng số chương', 1),
     completedChapters: intField('Số chương đã học', 0),
+    driveFolder: z.string().transform((v, ctx) => {
+      const r = parseDriveFolderInput(v)
+      if (r.ok) return r.id
+      ctx.addIssue({ code: 'custom', message: r.message })
+      return z.NEVER
+    }),
   })
   .refine((v) => v.completedChapters <= v.targetChapters, {
     path: ['completedChapters'],
@@ -48,7 +57,10 @@ export type SubjectFormResult = { ok: true; data: NewSubject } | { ok: false; er
 
 export function parseSubjectForm(values: SubjectFormValues): SubjectFormResult {
   const parsed = SubjectFormSchema.safeParse(values)
-  if (parsed.success) return { ok: true, data: parsed.data }
+  if (parsed.success) {
+    const { driveFolder, ...rest } = parsed.data
+    return { ok: true, data: { ...rest, driveFolderId: driveFolder } }
+  }
   const errors: SubjectFormErrors = {}
   for (const issue of parsed.error.issues) {
     const field = issue.path[0] as keyof SubjectFormValues | undefined
@@ -65,6 +77,7 @@ export function emptySubjectForm(colorIndex = 0): SubjectFormValues {
     examDate: '',
     targetChapters: '10',
     completedChapters: '0',
+    driveFolder: '',
   }
 }
 
@@ -75,6 +88,7 @@ export function subjectToForm(s: {
   examDate: string | null
   targetChapters: number
   completedChapters: number
+  driveFolderId?: string | null
 }): SubjectFormValues {
   return {
     name: s.name,
@@ -83,5 +97,6 @@ export function subjectToForm(s: {
     examDate: s.examDate ?? '',
     targetChapters: String(s.targetChapters),
     completedChapters: String(s.completedChapters),
+    driveFolder: s.driveFolderId ?? '',
   }
 }

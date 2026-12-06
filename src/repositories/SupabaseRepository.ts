@@ -38,7 +38,7 @@ import { createSupabaseSearch } from './supabase/supabaseSearch'
 import { unwrap } from './supabase/unwrap'
 
 const SUBJECT_COLUMNS =
-  'id, code, name, color_hex, exam_date, target_chapters, completed_chapters, xp, is_archived'
+  'id, code, name, color_hex, exam_date, target_chapters, completed_chapters, xp, is_archived, drive_folder_id'
 
 
 export class SupabaseRepository implements IRepository {

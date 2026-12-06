@@ -1,6 +1,8 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-05 · phiên bản `0.10.0` (thêm: dò trạng thái server, GIF demo, nâng action CI)
+- **Cập nhật lần cuối:** 2026-12-06 · phiên bản `0.11.0` (thêm: gắn folder Google Drive vào môn học)
+- **0.11.0 — Folder Drive ↔ môn** (nhật ký mục 44–48): `Subject.driveFolderId` (`.optional()`, KHÔNG default vì `.partial()`), mapper `drive_folder_id`; `subjects/lib/driveFolder.ts` (đọc link/ID, từ chối link file); ô trong `SubjectFormDialog`, nút mở folder trên `SubjectCard`. Edge Function: `parents` trong `FILE_FIELDS`, `listFolderParents` (chỉ `id,parents`), `resolveSubjectId` (BFS ngược, gần nhất thắng, `seen` + 32 tầng), `toResourceRow(userId, file, subjectId)` → `subject_id` SUY RA từ folder; `sync { full }`; quét toàn bộ tự đánh dấu xóa file không còn trên Drive (vì mốc Delta bị đặt lại). Client: `drive/lib/folderLinks.ts` (chữ ký môn→folder trong localStorage theo user → tự `full` khi đổi), `DriveDialog` lọc theo môn + "Quét lại toàn bộ"; `SyncSummary.linked` (default 0 cho function cũ). Vitest **450/450**, E2E 17/17. **Chưa `deno check` index.ts** (máy không có Deno; npx deno bị chặn) và chưa chạy với Google thật.
+  - Môn của chủ dự án (06/12): script SQL thêm 4 môn (MMT, VTP2, CP, HTMT kèm folder ID) đưa cho chủ dự án chạy trong SQL Editor, KHÔNG nằm trong repo (có email). Claude không ghi được vào tài khoản Cloud (RLS, không có service key).
 - **Git:** nhánh `main`.
   - Remote **`origin` = <https://github.com/thanhlampro1012/Studying-Journey-OS>** (public, repo chính từ 03/12/2026).
   - Remote `studyos-old` = repo cũ `StudyOS`, **KHÔNG push vào nữa**.

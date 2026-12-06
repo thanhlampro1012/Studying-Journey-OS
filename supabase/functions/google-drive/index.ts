@@ -5,7 +5,9 @@
  *  - `exchange` { code, redirectUri }: đổi authorization code lấy token. Refresh Token được MÃ HÓA
  *     AES-256-GCM rồi lưu vào `user_oauth_tokens`; KHÔNG BAO GIỜ trả về client. Sau đó đồng bộ lần đầu.
  *  - `token`: xin access_token mới (sống ~1 giờ) bằng refresh token đã lưu -> client giữ trong RAM.
- *  - `sync`: Delta Sync bằng `changes.list` + `startPageToken` đã lưu.
+ *  - `sync` { full? }: Delta Sync bằng `changes.list` + `startPageToken` đã lưu. `full: true` = quét lại
+ *     toàn bộ (client gửi khi người dùng đổi folder Drive của môn, để gắn lại môn cho file cũ).
+ *     Mỗi PDF được gắn `subject_id` của môn có folder chứa nó (đi ngược cây folder, xem resolveSubjectId).
  *  - `status`: đã kết nối chưa.
  *  - `disconnect`: thu hồi quyền phía Google + xóa token.
  *
@@ -26,8 +28,10 @@ import {
   getStartPageToken,
   listAllPdfs,
   listChangesSince,
+  listFolderParents,
   planDriveChanges,
   refreshAccessToken,
+  resolveSubjectId,
   revokeToken,
   toResourceRow,
   type DriveFile,
@@ -46,7 +50,7 @@ const json = (body: unknown, status = 200) =>
 const BodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('exchange'), code: z.string().min(1).max(2048), redirectUri: z.url() }),
   z.object({ action: z.literal('token') }),
-  z.object({ action: z.literal('sync') }),
+  z.object({ action: z.literal('sync'), full: z.boolean().optional() }),
   z.object({ action: z.literal('status') }),
   z.object({ action: z.literal('disconnect') }),
 ])
@@ -78,10 +82,30 @@ async function loadRefreshToken(ctx: Ctx): Promise<{ refreshToken: string; start
   return { refreshToken: await decryptToken(data.refresh_token_encrypted, ctx.key), startToken: data.drive_start_page_token }
 }
 
-/** Ghi (upsert) + đánh dấu xóa trong drive_resources bằng client của NGƯỜI DÙNG (RLS áp dụng). */
-async function applyToResources(ctx: Ctx, upserts: DriveFile[], removedIds: string[]) {
+/**
+ * Hàm gắn môn cho file. Đọc `subjects` bằng client NGƯỜI DÙNG (RLS: chỉ thấy môn của mình), rồi chỉ
+ * tải cây folder khi thật sự có môn gắn folder và có file cần xét -> không tốn request thừa.
+ */
+async function subjectResolver(ctx: Ctx, accessToken: string, files: DriveFile[]): Promise<(file: DriveFile) => string | null> {
+  if (files.length === 0) return () => null
+  const { data, error } = await ctx.userDb.from('subjects').select('id, drive_folder_id').eq('is_archived', false).not('drive_folder_id', 'is', null)
+  if (error) throw error
+  const subjectByFolder = new Map<string, string>()
+  for (const s of z.array(z.object({ id: z.string(), drive_folder_id: z.string() })).parse(data)) {
+    if (s.drive_folder_id) subjectByFolder.set(s.drive_folder_id, s.id)
+  }
+  if (subjectByFolder.size === 0) return () => null
+  const folderParents = await listFolderParents(fetch, accessToken)
+  return (file) => resolveSubjectId(file.parents, folderParents, subjectByFolder)
+}
+
+/** Ghi (upsert) + đánh dấu xóa trong drive_resources bằng client của NGƯỜI DÙNG (RLS áp dụng). Trả số file gắn được môn. */
+async function applyToResources(ctx: Ctx, accessToken: string, upserts: DriveFile[], removedIds: string[]): Promise<number> {
+  const subjectOf = await subjectResolver(ctx, accessToken, upserts)
+  let linked = 0
   for (let i = 0; i < upserts.length; i += 500) {
-    const rows = upserts.slice(i, i + 500).map((f) => toResourceRow(ctx.userId, f))
+    const rows = upserts.slice(i, i + 500).map((f) => toResourceRow(ctx.userId, f, subjectOf(f)))
+    linked += rows.filter((r) => r.subject_id !== null).length
     const { error } = await ctx.userDb.from('drive_resources').upsert(rows, { onConflict: 'user_id,drive_file_id' })
     if (error) throw error
   }
@@ -92,21 +116,28 @@ async function applyToResources(ctx: Ctx, upserts: DriveFile[], removedIds: stri
       .in('drive_file_id', removedIds.slice(i, i + 500))
     if (error) throw error
   }
+  return linked
 }
 
 /** Lần đầu: lấy startPageToken TRƯỚC khi liệt kê, để thay đổi xảy ra trong lúc liệt kê không bị lọt. */
 async function fullSync(ctx: Ctx, accessToken: string) {
   const startToken = await getStartPageToken(fetch, accessToken)
   const files = await listAllPdfs(fetch, accessToken)
-  await applyToResources(ctx, files, [])
-  return { startToken, added: files.length, removed: 0, mode: 'full' as const }
+  // Quét lại khi đã có dữ liệu: file đã mất trên Drive (bị xóa từ sau lần sync trước) không còn
+  // changes.list nào báo nữa vì mốc bị đặt lại -> tự so danh sách để đánh dấu xóa.
+  const { data, error } = await ctx.userDb.from('drive_resources').select('drive_file_id').eq('is_deleted', false)
+  if (error) throw error
+  const live = new Set(files.map((f) => f.id))
+  const gone = z.array(z.object({ drive_file_id: z.string() })).parse(data).map((r) => r.drive_file_id).filter((id) => !live.has(id))
+  const linked = await applyToResources(ctx, accessToken, files, gone)
+  return { startToken, added: files.length, removed: gone.length, linked, mode: 'full' as const }
 }
 
 async function deltaSync(ctx: Ctx, accessToken: string, startToken: string) {
   const { changes, nextStartToken } = await listChangesSince(fetch, accessToken, startToken)
   const { upserts, removedIds } = planDriveChanges(changes)
-  await applyToResources(ctx, upserts, removedIds)
-  return { startToken: nextStartToken, added: upserts.length, removed: removedIds.length, mode: 'delta' as const }
+  const linked = await applyToResources(ctx, accessToken, upserts, removedIds)
+  return { startToken: nextStartToken, added: upserts.length, removed: removedIds.length, linked, mode: 'delta' as const }
 }
 
 async function saveStartToken(ctx: Ctx, startToken: string) {
@@ -137,7 +168,7 @@ async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx): Promise<Respo
       const sync = await fullSync(ctx, tokens.access_token)
       await saveStartToken(ctx, sync.startToken)
       // Chỉ access_token ngắn hạn đi về client
-      return json({ accessToken: tokens.access_token, expiresIn: tokens.expires_in, sync: { mode: sync.mode, added: sync.added, removed: 0 } })
+      return json({ accessToken: tokens.access_token, expiresIn: tokens.expires_in, sync: { mode: sync.mode, added: sync.added, removed: sync.removed, linked: sync.linked } })
     }
     case 'token':
     case 'sync': {
@@ -145,9 +176,10 @@ async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx): Promise<Respo
       if (!stored) return json({ error: 'Chưa kết nối Google Drive', reconnect: true }, 409)
       const tokens = await refreshAccessToken(fetch, ctx.google, stored.refreshToken)
       if (body.action === 'token') return json({ accessToken: tokens.access_token, expiresIn: tokens.expires_in })
-      const sync = stored.startToken ? await deltaSync(ctx, tokens.access_token, stored.startToken) : await fullSync(ctx, tokens.access_token)
+      const full = body.action === 'sync' && body.full === true
+      const sync = stored.startToken && !full ? await deltaSync(ctx, tokens.access_token, stored.startToken) : await fullSync(ctx, tokens.access_token)
       await saveStartToken(ctx, sync.startToken)
-      return json({ sync: { mode: sync.mode, added: sync.added, removed: sync.removed } })
+      return json({ sync: { mode: sync.mode, added: sync.added, removed: sync.removed, linked: sync.linked } })
     }
     case 'disconnect': {
       const stored = await loadRefreshToken(ctx).catch(() => null)

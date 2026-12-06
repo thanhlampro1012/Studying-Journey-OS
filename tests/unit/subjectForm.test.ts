@@ -8,13 +8,14 @@ const valid = {
   examDate: '2027-01-20',
   targetChapters: '9',
   completedChapters: '2',
+  driveFolder: '',
 }
 
 describe('parseSubjectForm', () => {
   it('chuẩn hóa dữ liệu hợp lệ: trim tên, mã môn viết hoa, số nguyên', () => {
     expect(parseSubjectForm(valid)).toEqual({
       ok: true,
-      data: { name: 'Hệ điều hành', code: 'CS300', colorHex: '#EF4444', examDate: '2027-01-20', targetChapters: 9, completedChapters: 2 },
+      data: { name: 'Hệ điều hành', code: 'CS300', colorHex: '#EF4444', examDate: '2027-01-20', targetChapters: 9, completedChapters: 2, driveFolderId: null },
     })
   })
 
@@ -42,7 +43,7 @@ describe('parseSubjectForm', () => {
 
   it('form rỗng mặc định thiếu tên; subjectToForm <-> parse là khứ hồi', () => {
     expect(parseSubjectForm(emptySubjectForm())).toMatchObject({ ok: false, errors: { name: 'Nhập tên môn học' } })
-    const subject = { name: 'OS', code: null, colorHex: '#000000', examDate: null, targetChapters: 5, completedChapters: 1 }
+    const subject = { name: 'OS', code: null, colorHex: '#000000', examDate: null, targetChapters: 5, completedChapters: 1, driveFolderId: '18OfRyCX0hmV3njg42MFKk9JX2hzH1RuB' }
     expect(parseSubjectForm(subjectToForm(subject))).toEqual({ ok: true, data: subject })
   })
 })

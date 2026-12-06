@@ -61,7 +61,7 @@ export function useDriveActions() {
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY })
   return {
-    sync: useMutation({ mutationFn: () => driveApi.sync(need(session).client), onSuccess: refresh }),
+    sync: useMutation({ mutationFn: (full: boolean) => driveApi.sync(need(session).client, full), onSuccess: refresh }),
     disconnect: useMutation({ mutationFn: () => driveApi.disconnect(need(session).client), onSuccess: refresh }),
     open: useMutation({
       mutationFn: (r: DriveResource) => {

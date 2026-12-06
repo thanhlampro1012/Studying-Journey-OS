@@ -355,6 +355,16 @@ GitHub repo → **Settings** → **Secrets and variables** → **Actions** → *
 6. **Ngắt kết nối** trong hộp thoại → dòng trong `user_oauth_tokens` biến mất và Google thu hồi quyền (xem ở <https://myaccount.google.com/permissions>).
 7. Lỗi `redirect_uri_mismatch` → địa chỉ ở 11.1 và 11.3 phải giống hệt nhau (kể cả `/drive-callback`, không có `/` thừa ở cuối). Lỗi khác → chụp màn hình gửi mình.
 
+### 11.7. Gắn folder Drive vào môn (mới, 0.11.0)
+
+> Function `google-drive` phải là bản từ 0.11.0 trở đi. Nếu bạn deploy trước đó thì chạy lại `npx supabase functions deploy google-drive`.
+
+1. Trang **Môn học** → bút chì trên thẻ môn → ô **"Folder Google Drive"** → dán link folder (mở folder trên Drive, copy thanh địa chỉ) → **Lưu thay đổi**. Thẻ môn hiện thêm biểu tượng folder, bấm vào là mở đúng folder.
+2. Mở **Split Reader** → **Google Drive**. App tự quét lại toàn bộ một lần (vì folder vừa đổi), rồi báo "… N file gắn được môn theo folder".
+3. Ô **Môn** trong hộp thoại → chọn "Competitive Programming" → chỉ còn PDF trong `CP14` (kể cả folder con `Thang12/Buoi1/...`).
+4. Bấm một PDF để mở: tài liệu trên máy cũng được gắn đúng môn.
+5. Di chuyển cả một folder trên Drive → bấm **"Quét lại toàn bộ"** (Delta Sync không thấy folder bị chuyển).
+
 ---
 
 ## 12. Trang Tiếng Anh: thử + đưa Phòng luyện IELTS vào StudyOS (15–30 phút)

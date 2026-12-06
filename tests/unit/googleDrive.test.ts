@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  FOLDER_MIME,
   GoogleApiError,
   exchangeCode,
   listAllPdfs,
   listChangesSince,
+  listFolderParents,
   planDriveChanges,
   refreshAccessToken,
+  resolveSubjectId,
   toResourceRow,
   type DriveFile,
   type Fetch,
@@ -121,15 +124,72 @@ describe('Drive Delta Sync', () => {
     expect(plan.removedIds.sort()).toEqual(['b', 'c', 'd', 'e'])
   })
 
-  it('toResourceRow: đổi size chuỗi sang số, không đụng tiến độ đọc', () => {
-    expect(toResourceRow('u1', pdf('a', { size: '1048576', modifiedTime: '2027-01-01T00:00:00Z' }))).toEqual({
+  it('toResourceRow: đổi size chuỗi sang số, gắn môn, không đụng tiến độ đọc', () => {
+    expect(toResourceRow('u1', pdf('a', { size: '1048576', modifiedTime: '2027-01-01T00:00:00Z' }), 'subj-1')).toEqual({
       user_id: 'u1',
       drive_file_id: 'a',
       file_name: 'a.pdf',
       mime_type: 'application/pdf',
       file_size_bytes: 1048576,
       drive_modified_at: '2027-01-01T00:00:00Z',
+      subject_id: 'subj-1',
       is_deleted: false,
     })
+  })
+
+  it('listAllPdfs xin cả trường parents (để biết file nằm trong folder môn nào)', async () => {
+    const { f, calls } = fakeFetch([{ body: { files: [pdf('a', { parents: ['F1'] })] } }])
+    expect((await listAllPdfs(f, 'AT'))[0]!.parents).toEqual(['F1'])
+    expect(decodeURIComponent(calls[0]!.url)).toContain('parents')
+  })
+})
+
+describe('Gắn môn theo folder', () => {
+  it('listFolderParents: chỉ hỏi folder, gom nhiều trang thành map con -> cha', async () => {
+    const { f, calls } = fakeFetch([
+      { body: { files: [{ id: 'B', parents: ['A'] }], nextPageToken: 'p2' } },
+      { body: { files: [{ id: 'A' }] } },
+    ])
+    const map = await listFolderParents(f, 'AT')
+    expect(map.get('B')).toEqual(['A'])
+    expect(map.get('A')).toEqual([])
+    expect(decodeURIComponent(calls[0]!.url)).toContain(`mimeType='${FOLDER_MIME}'`)
+  })
+
+  // Cây giống Drive thật: CP14/Thang12/Buoi1/Reversort/x.pdf
+  const tree = new Map<string, string[]>([
+    ['CP14', ['root']],
+    ['Thang12', ['CP14']],
+    ['Buoi1', ['Thang12']],
+    ['Reversort', ['Buoi1']],
+    ['MMT', ['root']],
+    ['DeThi', ['MMT']],
+  ])
+  const subjects = new Map([
+    ['CP14', 'cp'],
+    ['MMT', 'mmt'],
+  ])
+
+  it('file nằm sâu nhiều tầng vẫn tìm ra môn', () => {
+    expect(resolveSubjectId(['Reversort'], tree, subjects)).toBe('cp')
+    expect(resolveSubjectId(['MMT'], tree, subjects)).toBe('mmt')
+  })
+
+  it('không thuộc folder môn nào / không có cha / chưa môn nào gắn folder -> null', () => {
+    expect(resolveSubjectId(['root'], tree, subjects)).toBeNull()
+    expect(resolveSubjectId(undefined, tree, subjects)).toBeNull()
+    expect(resolveSubjectId(['Reversort'], tree, new Map())).toBeNull()
+  })
+
+  it('folder môn lồng trong folder môn khác -> chọn môn GẦN NHẤT', () => {
+    expect(resolveSubjectId(['DeThi'], tree, new Map([['MMT', 'mmt'], ['DeThi', 'de-thi']]))).toBe('de-thi')
+  })
+
+  it('cây có vòng lặp (dữ liệu lạ) không treo', () => {
+    const loop = new Map([
+      ['X', ['Y']],
+      ['Y', ['X']],
+    ])
+    expect(resolveSubjectId(['X'], loop, subjects)).toBeNull()
   })
 })

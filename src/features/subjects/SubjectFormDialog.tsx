@@ -72,7 +72,7 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
         onSubmit={(e) => void onSubmit(e)}
         onMouseDown={(e) => e.stopPropagation()}
         noValidate
-        className="w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-soft"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-soft"
       >
         <header className="flex items-center justify-between">
           <h2 id="subject-form-title" className="text-lg font-semibold">
@@ -102,6 +102,23 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
           <Field label="Đã học" error={errors.completedChapters}>
             <input inputMode="numeric" value={values.completedChapters} onChange={(e) => set('completedChapters')(e.target.value)} className={inputClass} />
           </Field>
+        </div>
+
+        <div className="mt-4">
+          <Field label="Folder Google Drive (không bắt buộc)" error={errors.driveFolder}>
+            <input
+              value={values.driveFolder}
+              onChange={(e) => set('driveFolder')(e.target.value)}
+              placeholder="Dán link folder, VD: https://drive.google.com/drive/folders/…"
+              aria-describedby="drive-folder-hint"
+              inputMode="url"
+              spellCheck={false}
+              className={inputClass}
+            />
+          </Field>
+          <p id="drive-folder-hint" className="mt-1 text-xs text-muted-foreground">
+            Khi đồng bộ Google Drive (Cloud Mode), mọi PDF trong folder này, kể cả folder con, sẽ tự gắn vào môn.
+          </p>
         </div>
 
         <fieldset className="mt-4">

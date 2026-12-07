@@ -66,7 +66,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Build production
-        run: npx vite build
+        run: npx vite build --mode e2e
 
       - name: E2E (chạy ở đúng đường dẫn con như trên GitHub Pages)
         run: npx playwright test
@@ -108,7 +108,7 @@ jobs:
 
       # Cloud Mode: URL + anon key lấy từ Settings -> Secrets and variables -> Actions -> Variables.
       # Cả hai đều là giá trị CÔNG KHAI (dữ liệu được bảo vệ bằng RLS); KHÔNG BAO GIỜ đặt service_role ở đây.
-      # Chỉ bản deploy có Cloud Mode; verify/e2e vẫn build bản Demo thuần (không gọi Supabase thật).
+      # Chỉ bản deploy có Cloud Mode; E2E dùng cấu hình giả lập trong .env.e2e.
       - name: Build production (đường dẫn con)
         run: npx vite build
         env:

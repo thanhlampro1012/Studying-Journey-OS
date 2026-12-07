@@ -18,7 +18,12 @@ export function loadSupabase(): Promise<SupabaseClient | null> {
   const config = supabaseConfig
   loading ??= import('@supabase/supabase-js').then(({ createClient }) => {
     client = createClient(config.url, config.anonKey, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        // Mã Google trả về trang Drive được xử lý riêng bởi Edge Function.
+        detectSessionInUrl: window.location.pathname.replace(/\/$/, '') !== `${import.meta.env.BASE_URL}drive-callback`,
+      },
     })
     return client
   })

@@ -162,15 +162,16 @@ async function listFiles<T>(f: Fetch, accessToken: string, q: string, fields: st
   const files: T[] = []
   let pageToken: string | undefined
   for (let page = 0; page < MAX_PAGES; page++) {
-    const params = new URLSearchParams({ q, fields: `nextPageToken,files(${fields})`, pageSize: '1000', spaces: 'drive' })
+    const params = new URLSearchParams({ q, fields: `incompleteSearch,nextPageToken,files(${fields})`, pageSize: '1000', spaces: 'drive' })
     if (pageToken) params.set('pageToken', pageToken)
     const res = await f(`${DRIVE}/files?${params.toString()}`, auth(accessToken))
-    const data = await readJson(res, schema)
+    const data = await readJson(res, schema.and(z.object({ incompleteSearch: z.boolean().optional() })))
+    if (data.incompleteSearch) throw new GoogleApiError('Google chưa trả đủ danh sách. Hãy thử đồng bộ lại.', 502, 'partial_listing')
     files.push(...data.files)
-    if (!data.nextPageToken) break
+    if (!data.nextPageToken) return files
     pageToken = data.nextPageToken
   }
-  return files
+  throw new GoogleApiError('Drive còn trang chưa đọc. Hãy thử đồng bộ lại.', 502, 'partial_listing')
 }
 
 /** Lần đồng bộ đầu tiên: mọi tài liệu xem được trong app, chưa vào thùng rác. */

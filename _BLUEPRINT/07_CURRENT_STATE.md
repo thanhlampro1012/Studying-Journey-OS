@@ -1,6 +1,7 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 07/12/2026 · phiên bản `0.17.0`. Đối tượng chính là sinh viên nhiều ngành tự học và ôn thi. Tour kỹ thuật ở Demo dành cho người muốn xem dự án.
+- **Cập nhật lần cuối:** 08/12/2026 · phiên bản `0.17.0`. Đối tượng chính là sinh viên nhiều ngành tự học và ôn thi. Tour kỹ thuật ở Demo dành cho người muốn xem dự án.
+- **08/12/2026 · Sửa màn hình chờ Google Drive sau khi cấp quyền.** Trang callback chuyển sang thư viện ngay khi Edge lưu kết nối. Thư viện tự chạy lần đồng bộ đầu và đọc danh sách theo trang. Tải lại callback đã xử lý sẽ mở thư viện. Edge vẫn hỗ trợ PWA cũ. Các ca hồi quy ở `tests/e2e/drive-callback.spec.ts` dùng dữ liệu giả lập.
 - **0.17.0 · Hôm nay, đầu việc và tài liệu học tập** (nhật ký mục 65)
   - `StudyTasks.tsx` dùng repository và hàng đợi offline. Dexie v8 bổ sung đầu việc. Bỏ trống số chương khi học theo dự án. Backup cũ vẫn khôi phục được.
   - Trình soạn đề lưu nháp theo không gian học, môn và bộ đề. Hỗ trợ sửa bốn dạng câu hỏi và nhập nhiều đáp án ngắn. Lượt thi đã nộp giữ bản chụp cũ.

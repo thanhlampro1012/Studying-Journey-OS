@@ -147,6 +147,11 @@ describe('Drive Delta Sync', () => {
     })
   })
 
+  it('dừng quét khi Google báo danh sách chưa đủ để đối chiếu file bị gỡ', async () => {
+    const { f } = fakeFetch([{ body: { incompleteSearch: true, files: [] } }])
+    await expect(listAllDocuments(f, 'AT')).rejects.toMatchObject({ code: 'partial_listing' })
+  })
+
   it('listAllDocuments xin cả trường parents (để biết file nằm trong folder môn nào)', async () => {
     const { f, calls } = fakeFetch([{ body: { files: [pdf('a', { parents: ['F1'] })] } }])
     expect((await listAllDocuments(f, 'AT'))[0]!.parents).toEqual(['F1'])

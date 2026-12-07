@@ -10,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { getLocalDocumentStore, type LocalDocument } from '@/features/reader/lib/localDocuments'
+import { readPages } from '@/repositories/supabase/readPages'
 import { GOOGLE_EXPORTS, MAX_FILE_BYTES } from '@/features/viewer/lib/fileKind'
 
 const FUNCTION = 'google-drive'
@@ -40,10 +41,10 @@ const TokenSchema = z.object({ accessToken: z.string().min(1), expiresIn: z.numb
 type DriveBody =
   | { action: 'status' | 'token' | 'disconnect' }
   | { action: 'sync'; full?: boolean }
-  | { action: 'exchange'; code: string; redirectUri: string }
+  | { action: 'exchange'; code: string; redirectUri: string; deferSync: true }
 
 async function call<T>(client: SupabaseClient, body: DriveBody, schema: z.ZodType<T>): Promise<T> {
-  const { data, error } = await client.functions.invoke(FUNCTION, { body })
+  const { data, error } = await client.functions.invoke(FUNCTION, { body, timeout: body.action === 'sync' ? 150_000 : 30_000 })
   if (error) {
     // FunctionsHttpError giữ Response gốc trong `context`: đọc thông báo tiếng Việt server gửi
     const context: unknown = (error as { context?: unknown }).context
@@ -77,13 +78,10 @@ async function accessToken(client: SupabaseClient, userId: string, force = false
 export const getDriveAccessToken = (client: SupabaseClient, userId: string) => accessToken(client, userId)
 
 export const driveApi = {
-  status: (client: SupabaseClient) => call(client, { action: 'status' }, z.object({ connected: z.boolean() })),
+  status: (client: SupabaseClient) => call(client, { action: 'status' }, z.object({ connected: z.boolean(), initialSyncPending: z.boolean().default(false) })),
 
-  exchange: async (client: SupabaseClient, userId: string, code: string, redirectUri: string): Promise<SyncSummary> => {
-    const r = await call(client, { action: 'exchange', code, redirectUri }, TokenSchema.extend({ sync: SyncSummarySchema }))
-    remember(userId, r)
-    return r.sync
-  },
+  exchange: (client: SupabaseClient, code: string, redirectUri: string) =>
+    call(client, { action: 'exchange', code, redirectUri, deferSync: true }, z.object({ connected: z.literal(true) })),
 
   /** `full` = quét lại toàn bộ để gắn lại môn theo folder (khi folder của môn vừa đổi). */
   sync: async (client: SupabaseClient, full = false) =>
@@ -116,14 +114,13 @@ export interface DriveResource {
 }
 
 export async function listDriveResources(client: SupabaseClient): Promise<DriveResource[]> {
-  const { data, error } = await client
+  const rows = await readPages(ResourceRowSchema, (from, to, options) => client
     .from('drive_resources')
-    .select('id, drive_file_id, file_name, mime_type, file_size_bytes, drive_modified_at, subject_id')
+    .select('id, drive_file_id, file_name, mime_type, file_size_bytes, drive_modified_at, subject_id', options)
     .eq('is_deleted', false)
-    .order('drive_modified_at', { ascending: false, nullsFirst: false })
-    .limit(500)
-  if (error) throw new DriveError('Không đọc được danh sách tài liệu Drive.', false)
-  return z.array(ResourceRowSchema).parse(data).map((r) => ({
+    .order('drive_modified_at', { ascending: false, nullsFirst: false }).order('id')
+    .range(from, to))
+  return rows.map((r) => ({
     id: r.id,
     driveFileId: r.drive_file_id,
     name: r.file_name,

@@ -45,6 +45,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
   const subjects = useSubjects()
   const { userId } = useAuth()
   const [filter, setFilter] = useState('')
+  const [visibleCount, setVisibleCount] = useState(80)
   const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>('all')
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -74,6 +75,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
   const runSync = (full: boolean) => {
     const sigAtStart = signature
     actions.sync.mutate(full, {
+      onError: () => setNotice(null),
       onSuccess: (s) => {
         setNotice(summaryText(s))
         // Quét toàn bộ đã gắn môn theo folder hiện tại -> nhớ lại, lần sau chỉ cần Delta Sync
@@ -86,13 +88,14 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
   // Mở hộp thoại sau khi vừa gắn / đổi folder môn -> tự quét lại một lần để file cũ được gắn đúng môn
   const autoSynced = useRef(false)
   useEffect(() => {
-    if (autoSynced.current || !connected || needsReconnect || signature === null || userId === null) return
-    if (!needsFullSync(signature, readSyncedSignature(localStorage, userId))) return
+    if (autoSynced.current || !connected || needsReconnect || !userId) return
+    const first = status.data?.initialSyncPending
+    if (!first && (signature === null || !needsFullSync(signature, readSyncedSignature(localStorage, userId)))) return
     autoSynced.current = true
-    setNotice('Folder của môn vừa thay đổi, đang quét lại Drive để gắn tài liệu vào môn…')
+    setNotice(first ? 'Đã kết nối. Đang đồng bộ tài liệu lần đầu…' : 'Folder của môn vừa thay đổi, đang quét lại Drive để gắn tài liệu vào môn…')
     runSync(true)
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- chạy một lần khi đủ dữ liệu; runSync đổi mỗi render
-  }, [connected, needsReconnect, signature, userId])
+  }, [connected, needsReconnect, signature, userId, status.data?.initialSyncPending])
   const open = (r: DriveResource) =>
     actions.open.mutate(r, {
       onSuccess: (doc) => {
@@ -151,7 +154,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
             <div className="flex flex-wrap items-center gap-2">
               <input
                 value={filter}
-                onChange={(e) => setFilter(e.target.value)}
+                onChange={(e) => { setFilter(e.target.value); setVisibleCount(80) }}
                 placeholder="Lọc theo tên (không cần dấu)"
                 aria-label="Lọc tài liệu Drive"
                 className="min-w-0 flex-1 rounded-md border border-border bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
@@ -182,7 +185,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
                 <span className="shrink-0 text-muted-foreground">Môn</span>
                 <select
                   value={subjectFilter}
-                  onChange={(e) => setSubjectFilter(e.target.value)}
+                  onChange={(e) => { setSubjectFilter(e.target.value); setVisibleCount(80) }}
                   className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
                   <option value="all">Tất cả ({files.data?.length ?? 0})</option>
@@ -198,12 +201,12 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
 
             <ul className="-mx-1 min-h-24 flex-1 space-y-0.5 overflow-y-auto" aria-label="Tài liệu trên Drive" aria-busy={files.isPending}>
               {files.isPending && <li className="h-10 animate-pulse rounded-md bg-secondary/60" />}
-              {files.data && shown.length === 0 && (
+              {files.data && !actions.sync.isPending && shown.length === 0 && (
                 <li className="px-2 py-6 text-center text-sm text-muted-foreground">
                   {filter ? 'Không có file nào khớp.' : 'Chưa thấy tài liệu nào. Bấm "Đồng bộ" sau khi thêm file vào Drive.'}
                 </li>
               )}
-              {shown.map((f) => {
+              {shown.slice(0, visibleCount).map((f) => {
                 const isPinned = pinned.has(f.driveFileId)
                 const loading = actions.open.isPending && actions.open.variables.driveFileId === f.driveFileId
                 const subject = f.subjectId ? subjectById.get(f.subjectId) : undefined
@@ -238,6 +241,9 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
                   </li>
                 )
               })}
+              {visibleCount < shown.length && <li><button type="button" className="px-2 py-2 text-sm text-primary" onClick={() => setVisibleCount((n) => n + 80)}>
+                Xem thêm ({Math.min(visibleCount, shown.length)}/{shown.length})
+              </button></li>}
             </ul>
 
             <div className="flex flex-wrap items-center gap-1">

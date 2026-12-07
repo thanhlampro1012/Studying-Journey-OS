@@ -48,7 +48,7 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
 const BodySchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('exchange'), code: z.string().min(1).max(2048), redirectUri: z.url() }),
+  z.object({ action: z.literal('exchange'), code: z.string().min(1).max(2048), redirectUri: z.url(), deferSync: z.boolean().optional() }),
   z.object({ action: z.literal('token') }),
   z.object({ action: z.literal('sync'), full: z.boolean().optional() }),
   z.object({ action: z.literal('status') }),
@@ -125,10 +125,20 @@ async function fullSync(ctx: Ctx, accessToken: string) {
   const files = await listAllDocuments(fetch, accessToken)
   // Quét lại khi đã có dữ liệu: file đã mất trên Drive (bị xóa từ sau lần sync trước) không còn
   // changes.list nào báo nữa vì mốc bị đặt lại -> tự so danh sách để đánh dấu xóa.
-  const { data, error } = await ctx.userDb.from('drive_resources').select('drive_file_id').eq('is_deleted', false)
-  if (error) throw error
   const live = new Set(files.map((f) => f.id))
-  const gone = z.array(z.object({ drive_file_id: z.string() })).parse(data).map((r) => r.drive_file_id).filter((id) => !live.has(id))
+  const gone: string[] = []
+  let after: string | null = null
+  for (;;) {
+    let query = ctx.userDb.from('drive_resources').select('drive_file_id').eq('is_deleted', false)
+      .order('drive_file_id').limit(500)
+    if (after !== null) query = query.gt('drive_file_id', after)
+    const { data, error } = await query
+    if (error) throw error
+    const rows = z.array(z.object({ drive_file_id: z.string() })).parse(data)
+    if (!rows.length) break
+    for (const row of rows) if (!live.has(row.drive_file_id)) gone.push(row.drive_file_id)
+    after = rows[rows.length - 1]!.drive_file_id
+  }
   const linked = await applyToResources(ctx, accessToken, files, gone)
   return { startToken, added: files.length, removed: gone.length, linked, mode: 'full' as const }
 }
@@ -148,9 +158,9 @@ async function saveStartToken(ctx: Ctx, startToken: string) {
 async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx): Promise<Response> {
   switch (body.action) {
     case 'status': {
-      const { count, error } = await ctx.adminDb.from(TOKENS).select('user_id', { count: 'exact', head: true }).eq('user_id', ctx.userId)
+      const { data, error } = await ctx.adminDb.from(TOKENS).select('drive_start_page_token').eq('user_id', ctx.userId).maybeSingle()
       if (error) throw error
-      return json({ connected: (count ?? 0) > 0 })
+      return json({ connected: data !== null, initialSyncPending: data !== null && !data.drive_start_page_token })
     }
     case 'exchange': {
       const allowed = env('ALLOWED_REDIRECT_URIS').split(',').map((s) => s.trim())
@@ -165,6 +175,8 @@ async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx): Promise<Respo
         drive_start_page_token: null,
       })
       if (error) throw error
+      // Các bản PWA cũ vẫn nhận kết quả quét ngay trong phản hồi exchange.
+      if (body.deferSync) return json({ connected: true })
       const sync = await fullSync(ctx, tokens.access_token)
       await saveStartToken(ctx, sync.startToken)
       // Chỉ access_token ngắn hạn đi về client

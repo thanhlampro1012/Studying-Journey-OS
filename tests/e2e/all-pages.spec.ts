@@ -45,7 +45,7 @@ test('mọi trang trong thanh bên đều mở được, không lỗi console, k
   await nav.getByRole('link', { name: 'Split Reader' }).click()
   await expect(page).toHaveURL(/\/reader/)
   await expect(page.getByRole('combobox', { name: 'Chọn tài liệu' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Tài liệu PDF' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Tài liệu', exact: true })).toBeVisible()
 
   // Báo cáo học kỳ (không có trong thanh bên)
   await page.goto('report')

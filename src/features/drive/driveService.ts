@@ -1,6 +1,7 @@
 /**
  * Google Drive phía client (chỉ Cloud Mode): gọi Edge Function `google-drive`, đọc `drive_resources`
- * (RLS), tải PDF về và GHIM vào kho tài liệu trên máy để đọc được cả khi offline.
+ * (RLS), tải file về và GHIM vào kho tài liệu trên máy để đọc được cả khi offline. Google Docs/Sheets/Slides
+ * không có "file gốc" -> xuất ra PDF qua Drive API.
  *
  * Access token (sống ~1 giờ) chỉ nằm trong RAM của tab: không localStorage, không sessionStorage.
  * Sắp hết hạn (< 5 phút) hoặc Google trả 401 -> xin token mới từ server; người dùng không phải
@@ -9,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { getLocalDocumentStore, type LocalDocument } from '@/features/reader/lib/localDocuments'
+import { GOOGLE_EXPORTS, MAX_FILE_BYTES } from '@/features/viewer/lib/fileKind'
 
 const FUNCTION = 'google-drive'
 const REFRESH_MARGIN_MS = 5 * 60_000
@@ -97,6 +99,7 @@ const ResourceRowSchema = z.object({
   id: z.string(),
   drive_file_id: z.string().min(1),
   file_name: z.string(),
+  mime_type: z.string().default('application/pdf'),
   file_size_bytes: z.number().nullable(),
   drive_modified_at: z.string().nullable(),
   subject_id: z.string().nullable(),
@@ -106,6 +109,7 @@ export interface DriveResource {
   id: string
   driveFileId: string
   name: string
+  mimeType: string
   sizeBytes: number | null
   modifiedAt: string | null
   subjectId: string | null
@@ -114,7 +118,7 @@ export interface DriveResource {
 export async function listDriveResources(client: SupabaseClient): Promise<DriveResource[]> {
   const { data, error } = await client
     .from('drive_resources')
-    .select('id, drive_file_id, file_name, file_size_bytes, drive_modified_at, subject_id')
+    .select('id, drive_file_id, file_name, mime_type, file_size_bytes, drive_modified_at, subject_id')
     .eq('is_deleted', false)
     .order('drive_modified_at', { ascending: false, nullsFirst: false })
     .limit(500)
@@ -123,6 +127,7 @@ export async function listDriveResources(client: SupabaseClient): Promise<DriveR
     id: r.id,
     driveFileId: r.drive_file_id,
     name: r.file_name,
+    mimeType: r.mime_type,
     sizeBytes: r.file_size_bytes,
     modifiedAt: r.drive_modified_at,
     subjectId: r.subject_id,
@@ -167,23 +172,40 @@ export async function listDriveFolders(client: SupabaseClient, userId: string): 
   return out
 }
 
-async function download(client: SupabaseClient, userId: string, fileId: string): Promise<ArrayBuffer> {
-  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`
+/** File thường: tải nguyên bản. Google Docs/Sheets/Slides: xuất ra `exportMime` (PDF). */
+async function download(client: SupabaseClient, userId: string, fileId: string, exportMime?: string): Promise<ArrayBuffer> {
+  const id = encodeURIComponent(fileId)
+  const url = exportMime
+    ? `https://www.googleapis.com/drive/v3/files/${id}/export?mimeType=${encodeURIComponent(exportMime)}`
+    : `https://www.googleapis.com/drive/v3/files/${id}?alt=media`
   const res = await driveGet(client, userId, url)
   if (res.status === 404) throw new DriveError('File không còn trên Drive (hoặc bạn đã mất quyền xem).', false)
+  // Drive chỉ cho xuất file Google tối đa ~10 MB
+  if (exportMime && res.status === 403) throw new DriveError('File Google này quá lớn để xuất ra PDF (giới hạn của Drive ~10 MB). Hãy mở trên Drive.', false)
   if (!res.ok) throw new DriveError(`Google Drive từ chối tải file (mã ${res.status}).`, false)
   return res.arrayBuffer()
 }
 
+/** Tên lưu trên máy: thêm đuôi .pdf cho bản xuất / PDF thiếu đuôi để nhận diện đúng loại. */
+export function pinnedFileName(name: string, mimeType: string): string {
+  const isPdf = mimeType === 'application/pdf' || GOOGLE_EXPORTS[mimeType] === 'application/pdf'
+  return isPdf && !/\.pdf$/i.test(name) ? `${name}.pdf` : name
+}
+
 /**
  * Mở một file Drive trong Reader: đã ghim trước đó thì dùng ngay (không tốn mạng), chưa thì tải về
- * rồi lưu vào kho trên máy (validate chữ ký %PDF + dung lượng như file tự thêm).
+ * rồi lưu vào kho trên máy (validate như file tự thêm: chữ ký %PDF với PDF, dung lượng với mọi loại).
  */
 export async function pinDriveFile(client: SupabaseClient, userId: string, resource: DriveResource): Promise<LocalDocument> {
   const store = getLocalDocumentStore()
   const existing = await store.findByDriveFileId(resource.driveFileId)
   if (existing) return existing
-  const data = await download(client, userId, resource.driveFileId)
-  const name = resource.name.toLowerCase().endsWith('.pdf') ? resource.name : `${resource.name}.pdf`
-  return store.add({ name, size: data.byteLength, arrayBuffer: async () => data }, resource.subjectId, { driveFileId: resource.driveFileId })
+  // Biết trước kích thước -> không tải cả video vài GB rồi mới báo quá lớn
+  if (resource.sizeBytes !== null && resource.sizeBytes > MAX_FILE_BYTES) throw new DriveError(`"${resource.name}" lớn hơn 150 MB — hãy mở trên Drive.`, false)
+  const exportMime = GOOGLE_EXPORTS[resource.mimeType]
+  const data = await download(client, userId, resource.driveFileId, exportMime)
+  const name = pinnedFileName(resource.name, resource.mimeType)
+  return store.add({ name, size: data.byteLength, type: exportMime ?? resource.mimeType, arrayBuffer: async () => data }, resource.subjectId, {
+    driveFileId: resource.driveFileId,
+  })
 }

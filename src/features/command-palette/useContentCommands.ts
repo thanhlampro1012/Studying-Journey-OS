@@ -12,6 +12,8 @@ import { useNavigate } from 'react-router'
 import { FileText, Layers, NotebookPen, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useLocalDocuments } from '@/features/reader/useReaderData'
+import { kindOfDocument } from '@/features/viewer/lib/fileKind'
+import { useViewerStore } from '@/features/viewer/viewerStore'
 import { normalizeVi } from '@/lib/search'
 import { MIN_SEARCH_QUERY } from '@/lib/workspaceSearch'
 import type { SearchHit, SearchKind } from '@/types/search'
@@ -81,9 +83,10 @@ export function useContentCommands(query: string): CommandItem[] {
       group: 'Tài liệu',
       label: d.name,
       hint: d.totalPages ? `Đang ở trang ${d.lastPage}/${d.totalPages}` : undefined,
-      keywords: ['pdf'],
+      keywords: ['pdf', 'file', 'tai lieu', d.fileName],
       icon: FileText,
-      run: () => void navigate(`/reader?doc=${encodeURIComponent(d.id)}`),
+      // PDF -> Reader (nhớ trang, tạo thẻ); loại khác -> panel xem nhanh, không rời trang đang ở
+      run: () => (kindOfDocument(d) === 'pdf' ? void navigate(`/reader?doc=${encodeURIComponent(d.id)}`) : useViewerStore.getState().show(d.id)),
     })
   }
   return items

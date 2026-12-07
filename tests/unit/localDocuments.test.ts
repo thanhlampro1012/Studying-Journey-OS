@@ -65,6 +65,18 @@ describe('LocalDocumentStore', () => {
     expect(await store.list()).toHaveLength(1)
   })
 
+  it('nhận mọi loại file (md, csv, ảnh...), lưu MIME; file rỗng vẫn bị từ chối', async () => {
+    const store = setup()
+    const md = await store.add({ ...fakeFile('Ghi chu.md', '# Tiêu đề'), type: 'text/markdown' }, null)
+    expect(md).toMatchObject({ fileName: 'Ghi chu.md', mimeType: 'text/markdown' })
+    const csv = await store.add(fakeFile('diem.csv', 'a,b\n1,2'), null)
+    expect(csv.fileName).toBe('diem.csv')
+    await expect(store.add(fakeFile('rong.txt', ''), null)).rejects.toThrow('rỗng')
+    // Đuôi .pdf nhưng không có chữ ký PDF -> vẫn chặn như cũ
+    await expect(store.add({ ...fakeFile('gia.pdf', 'MZ'), type: 'application/pdf' }, null)).rejects.toThrow('không phải file PDF hợp lệ')
+    expect(await store.list()).toHaveLength(2)
+  })
+
   it('nhớ trang đọc dở và xếp tài liệu vừa mở lên đầu', async () => {
     const store = setup()
     const a = await store.add(fakeFile('a.pdf', '%PDF-a'), null)

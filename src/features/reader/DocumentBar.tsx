@@ -1,10 +1,11 @@
-/** Thanh trên cùng của Reader: chọn tài liệu, thêm PDF, gắn môn, xóa; Cloud Mode: mở Google Drive. */
+/** Thanh trên cùng của Reader: chọn tài liệu, thêm file (mọi loại), gắn môn, mở ở panel bên, xóa; Cloud Mode: mở Google Drive. */
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { FileUp, HardDrive, Trash2 } from 'lucide-react'
+import { FileUp, HardDrive, PanelRight, Trash2 } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { googleClientId } from '@/lib/env'
+import { useViewerStore } from '@/features/viewer/viewerStore'
 import type { LocalDocument } from './lib/localDocuments'
 import { formatBytes, readingProgressPct } from './lib/pdfFile'
 import { useDocumentActions, useLocalDocuments } from './useReaderData'
@@ -61,7 +62,7 @@ export function DocumentBar({ current, onSelect }: Props) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
       <select value={current?.id ?? ''} onChange={(e) => onSelect(e.target.value || null)} aria-label="Chọn tài liệu" className={`${selectClass} max-w-72 flex-1`}>
-        <option value="">— Chọn tài liệu PDF —</option>
+        <option value="">— Chọn tài liệu —</option>
         {docs.data?.map((d) => (
           <option key={d.id} value={d.id}>
             {d.name} {d.totalPages ? `· ${readingProgressPct(d.lastPage, d.totalPages)}%` : ''}
@@ -85,6 +86,15 @@ export function DocumentBar({ current, onSelect }: Props) {
             ))}
           </select>
           <span className="text-xs text-muted-foreground">{formatBytes(current.sizeBytes)}</span>
+          <button
+            type="button"
+            onClick={() => useViewerStore.getState().show(current.id)}
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+            aria-label="Mở ở panel bên (xem kèm khi sang trang khác)"
+            title="Mở ở panel bên"
+          >
+            <PanelRight className="size-4" />
+          </button>
           <button type="button" onClick={remove} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive" aria-label="Xóa tài liệu khỏi máy">
             <Trash2 className="size-4" />
           </button>
@@ -112,9 +122,9 @@ export function DocumentBar({ current, onSelect }: Props) {
         disabled={actions.add.isPending}
         className={`${driveEnabled ? '' : 'ml-auto '}flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60`}
       >
-        <FileUp className="size-4" aria-hidden /> {actions.add.isPending ? 'Đang thêm…' : 'Thêm PDF'}
+        <FileUp className="size-4" aria-hidden /> {actions.add.isPending ? 'Đang thêm…' : 'Thêm file'}
       </button>
-      <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple hidden onChange={(e) => void addFiles(e.target.files)} />
+      <input ref={fileInput} type="file" multiple hidden aria-label="Thêm file vào Reader" onChange={(e) => void addFiles(e.target.files)} />
       {error && (
         <p role="alert" className="w-full text-xs text-destructive">
           {error}

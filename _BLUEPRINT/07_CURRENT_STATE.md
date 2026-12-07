@@ -1,6 +1,12 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-07 · phiên bản `0.14.0` (thêm: nguồn âm thanh mưa/sóng não/YouTube; trước đó 0.13.0 offline thẻ + cache bền)
+- **Cập nhật lần cuối:** 2026-12-07 · phiên bản `0.15.0` (thêm: trình xem mọi loại file + panel bên kiểu artifact; trước đó 0.14.0 âm thanh mưa/sóng não/YouTube)
+- **0.15.0** (nhật ký mục 60–63):
+  - `features/viewer/`: `lib/fileKind.ts` (`detectKind` magic bytes → đuôi/MIME, `GOOGLE_EXPORTS`, `checkFile`, `kindOfDocument`), `lib/zip.ts` (EOCD + `DecompressionStream('deflate-raw')`, trần 64MB/entry), `lib/xml.ts` (parser regex, chạy được trong worker/node), `lib/ooxml.ts` (`parseDocx/Xlsx/Pptx`), `lib/textFile.ts` (CSV RFC 4180, JSON), `office.worker.ts` + `lib/officeClient.ts` (fallback main thread). Views lazy: PDF (dùng lại PdfViewer), ảnh, audio/video, md, code (Shiki), CSV/JSON, HTML (`iframe sandbox=""`), Word/Excel/PowerPoint. **0 dependency mới.**
+  - `ViewerPanel.tsx` (aside trong AppShell ngoài Outlet, kéo đổi bề rộng 320px–75%, phím ← →, phóng to, Esc, điện thoại phủ toàn màn hình), `viewerStore.ts` (chỉ lưu width), `FileDropZone.tsx` (Alt+O, kéo thả file vào bất kỳ đâu), lệnh Ctrl+K "Mở / xem file".
+  - `localDocuments.add` nhận mọi file (.pdf vẫn phải có chữ ký PDF), lưu `mimeType`; `markOpened`. ReaderPage: PDF → PdfPane, còn lại → FilePane.
+  - Drive: `googleDrive.ts` `isViewableMime`/`VIEWABLE_QUERY`/`listAllDocuments`/`isLiveDocument`; Google Docs/Sheets/Slides xuất PDF khi ghim; Picker `pickDriveFile` mọi loại (trừ folder). **Cần deploy lại Edge Function `google-drive`** để đồng bộ loại file mới.
+  - Vitest **540/540** (62 file; mới `fileViewerLib`, fixture `tests/fixtures/makeZip.ts`), E2E **19/19** (mới `file-viewer.spec.ts`).
 - **0.14.0** (nhật ký mục 57–59):
   - `focus-studio/lib/youtube.ts` thuần (`parseYouTubeInput`, `embedUrl` nocookie + `enablejsapi` + `origin`, `playerCommand`, `parsePlayerMessage`, `playerErrorText`); `STARTER_YOUTUBE = []` (Lofi Girl chặn nhúng, lỗi 150).
   - `PersistedFocus` thêm `audioSource` ('mix'|'youtube'), `youtubeList` (≤30, `.catch`), `youtubeActiveId`; store: `setAudioSource/addYouTube/removeYouTube/selectYouTube/closeYouTube`, `youtubeShown` (không lưu), `usesYouTube` (danh sách trống → bộ trộn), `activeYouTube`. `audioMix` của phiên chỉ ghi khi nghe bộ trộn.

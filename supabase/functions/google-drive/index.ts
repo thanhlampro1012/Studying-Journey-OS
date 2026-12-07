@@ -26,7 +26,7 @@ import {
   GoogleApiError,
   exchangeCode,
   getStartPageToken,
-  listAllPdfs,
+  listAllDocuments,
   listChangesSince,
   listFolderParents,
   planDriveChanges,
@@ -122,7 +122,7 @@ async function applyToResources(ctx: Ctx, accessToken: string, upserts: DriveFil
 /** Lần đầu: lấy startPageToken TRƯỚC khi liệt kê, để thay đổi xảy ra trong lúc liệt kê không bị lọt. */
 async function fullSync(ctx: Ctx, accessToken: string) {
   const startToken = await getStartPageToken(fetch, accessToken)
-  const files = await listAllPdfs(fetch, accessToken)
+  const files = await listAllDocuments(fetch, accessToken)
   // Quét lại khi đã có dữ liệu: file đã mất trên Drive (bị xóa từ sau lần sync trước) không còn
   // changes.list nào báo nữa vì mốc bị đặt lại -> tự so danh sách để đánh dấu xóa.
   const { data, error } = await ctx.userDb.from('drive_resources').select('drive_file_id').eq('is_deleted', false)

@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useAuth } from '@/app/session/AuthProvider'
 import type { LocalDocument } from '@/features/reader/lib/localDocuments'
 import { googleApiKey, googleClientId } from '@/lib/env'
-import { pickPdf } from './lib/googlePicker'
+import { pickDriveFile } from './lib/googlePicker'
 import { peekSupabase } from '@/lib/supabaseClient'
 import { buildDriveAuthUrl, createState, driveRedirectUri, STATE_KEY } from './lib/driveOAuth'
 import { DriveError, driveApi, getDriveAccessToken, listDriveResources, pinDriveFile, type DriveResource } from './driveService'
@@ -80,10 +80,10 @@ export function useDriveActions() {
       mutationFn: async (known: readonly DriveResource[]): Promise<LocalDocument | null> => {
         const s = need(session)
         if (!googleApiKey || !googleClientId) return null
-        const picked = await pickPdf({ accessToken: await getDriveAccessToken(s.client, s.userId), apiKey: googleApiKey, clientId: googleClientId })
+        const picked = await pickDriveFile({ accessToken: await getDriveAccessToken(s.client, s.userId), apiKey: googleApiKey, clientId: googleClientId })
         if (!picked) return null
         const synced = known.find((r) => r.driveFileId === picked.id)
-        return pinDriveFile(s.client, s.userId, synced ?? { id: picked.id, driveFileId: picked.id, name: picked.name, sizeBytes: picked.sizeBytes, modifiedAt: null, subjectId: null })
+        return pinDriveFile(s.client, s.userId, synced ?? { id: picked.id, driveFileId: picked.id, name: picked.name, mimeType: picked.mimeType, sizeBytes: picked.sizeBytes, modifiedAt: null, subjectId: null })
       },
       onSuccess: () => queryClient.invalidateQueries({ queryKey: ['device', 'documents'] }),
     }),

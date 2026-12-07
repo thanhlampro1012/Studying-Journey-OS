@@ -16,6 +16,9 @@ import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
 import { YouTubePlayer } from '@/features/focus-studio/YouTubePlayer'
+import { FileDropZone } from '@/features/viewer/FileDropZone'
+import { ViewerPanel } from '@/features/viewer/ViewerPanel'
+import { useViewerStore } from '@/features/viewer/viewerStore'
 import { ConflictNotices, SyncIndicator } from '@/features/sync/SyncIndicator'
 import { MobileNav } from './MobileNav'
 import { NAV_ITEMS, SidebarLink } from './navigation'
@@ -32,6 +35,7 @@ export function AppShell() {
   const isGuest = useRepository().mode === 'guest'
   const togglePalette = usePaletteStore((s) => s.toggle)
   const toggleScratchpad = useScratchpadStore((s) => s.toggle)
+  const toggleViewer = useViewerStore((s) => s.toggle)
   return (
     // print:* -> khi in (Báo cáo học kỳ) chỉ còn nội dung trang, không còn khung app
     <div className="flex h-dvh flex-col bg-background text-foreground print:block print:h-auto">
@@ -76,6 +80,13 @@ export function AppShell() {
             >
               <kbd className="rounded border border-border bg-background px-1 font-mono">Alt D</kbd> bảng nháp
             </button>
+            <button
+              type="button"
+              onClick={toggleViewer}
+              className="w-full rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
+            >
+              <kbd className="rounded border border-border bg-background px-1 font-mono">Alt O</kbd> mở / xem file
+            </button>
             <ThemeToggle />
           </div>
         </nav>
@@ -91,12 +102,15 @@ export function AppShell() {
             </ErrorBoundary>
           </div>
         </main>
+        {/* Panel xem file kiểu artifact: cùng hàng với nội dung, mở ở mọi trang */}
+        <ViewerPanel />
       </div>
       <div className="print:hidden">
         <FocusDock />
       </div>
       {/* Ngoài <Outlet/>: chuyển trang nhạc YouTube vẫn phát */}
       <YouTubePlayer />
+      <FileDropZone />
       <MicroLogDialog />
       <ConflictNotices />
       <CommandPalette />

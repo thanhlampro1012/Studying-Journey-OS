@@ -1,5 +1,5 @@
 /**
- * Hộp thoại Google Drive trong Reader (Cloud Mode): kết nối, Delta Sync, mở / ghim PDF về máy.
+ * Hộp thoại Google Drive trong Reader (Cloud Mode): kết nối, Delta Sync, mở / ghim file về máy (PDF, Office, ảnh, Google Docs...).
  * Quyền chỉ đọc: app không bao giờ sửa hay xóa file trên Drive.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -7,6 +7,8 @@ import { CloudDownload, FileSearch, HardDriveDownload, Link2Off, RefreshCw, Scan
 import { useAuth } from '@/app/session/AuthProvider'
 import { useLocalDocuments } from '@/features/reader/useReaderData'
 import { formatBytes } from '@/features/reader/lib/pdfFile'
+import { detectKind } from '@/features/viewer/lib/fileKind'
+import { KIND_LABEL } from '@/features/viewer/fileIcons'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { normalizeVi } from '@/lib/search'
 import { cn } from '@/lib/cn'
@@ -23,8 +25,16 @@ function summaryText(s: SyncSummary): string {
   const linked = s.linked > 0 ? ` ${s.linked} file gắn được môn theo folder.` : ''
   return s.mode === 'delta'
     ? `Đã đồng bộ thay đổi: ${s.added} file mới/sửa, ${s.removed} file bị gỡ.${linked}`
-    : `Đã quét toàn bộ: ${s.added} file PDF${s.removed > 0 ? `, gỡ ${s.removed} file không còn trên Drive` : ''}.${linked}`
+    : `Đã quét toàn bộ: ${s.added} file${s.removed > 0 ? `, gỡ ${s.removed} file không còn trên Drive` : ''}.${linked}`
 }
+
+const GOOGLE_LABEL: Record<string, string> = {
+  'application/vnd.google-apps.document': 'Google Docs',
+  'application/vnd.google-apps.spreadsheet': 'Google Sheets',
+  'application/vnd.google-apps.presentation': 'Google Slides',
+}
+/** Nhãn loại file cạnh tên (file Google được xuất ra PDF khi mở). */
+const driveKindLabel = (name: string, mime: string) => GOOGLE_LABEL[mime] ?? KIND_LABEL[detectKind(name, mime)]
 
 export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpened: (localId: string) => void }) {
   const status = useDriveStatus()
@@ -124,7 +134,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
         ) : !connected || needsReconnect ? (
           <section className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Kết nối để đọc giáo trình PDF trên Drive ngay trong Split Reader. StudyOS chỉ xin quyền <strong className="text-foreground">xem</strong>,
+              Kết nối để mở giáo trình, slide, file Word/Excel, ảnh trên Drive ngay trong Split Reader. StudyOS chỉ xin quyền <strong className="text-foreground">xem</strong>,
               không sửa hay xóa file nào. Bạn không phải đăng nhập lại mỗi giờ.
             </p>
             <button type="button" onClick={startDriveConnect} className="pressable flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90">
@@ -181,11 +191,11 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               </label>
             )}
 
-            <ul className="-mx-1 min-h-24 flex-1 space-y-0.5 overflow-y-auto" aria-label="Tài liệu PDF trên Drive" aria-busy={files.isPending}>
+            <ul className="-mx-1 min-h-24 flex-1 space-y-0.5 overflow-y-auto" aria-label="Tài liệu trên Drive" aria-busy={files.isPending}>
               {files.isPending && <li className="h-10 animate-pulse rounded-md bg-secondary/60" />}
               {files.data && shown.length === 0 && (
                 <li className="px-2 py-6 text-center text-sm text-muted-foreground">
-                  {filter ? 'Không có file nào khớp.' : 'Chưa thấy PDF nào. Bấm "Đồng bộ" sau khi thêm file vào Drive.'}
+                  {filter ? 'Không có file nào khớp.' : 'Chưa thấy tài liệu nào. Bấm "Đồng bộ" sau khi thêm file vào Drive.'}
                 </li>
               )}
               {shown.map((f) => {
@@ -212,7 +222,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
                             </span>
                           )}
                           <span className="truncate">
-                          {[f.sizeBytes !== null ? formatBytes(f.sizeBytes) : null, f.modifiedAt ? `sửa ${dateFmt.format(new Date(f.modifiedAt))}` : null, isPinned ? 'đã ghim trên máy' : null]
+                          {[driveKindLabel(f.name, f.mimeType), f.sizeBytes !== null ? formatBytes(f.sizeBytes) : null, f.modifiedAt ? `sửa ${dateFmt.format(new Date(f.modifiedAt))}` : null, isPinned ? 'đã ghim trên máy' : null]
                             .filter(Boolean)
                             .join(' · ')}
                           </span>
@@ -237,7 +247,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
               </button>
               <button
                 type="button"
-                onClick={() => window.confirm('Ngắt kết nối Google Drive? StudyOS sẽ thu hồi quyền; PDF đã ghim trên máy vẫn còn.') && actions.disconnect.mutate()}
+                onClick={() => window.confirm('Ngắt kết nối Google Drive? StudyOS sẽ thu hồi quyền; file đã ghim trên máy vẫn còn.') && actions.disconnect.mutate()}
                 className="pressable flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-destructive"
               >
                 <Link2Off className="size-3.5" aria-hidden /> Ngắt kết nối

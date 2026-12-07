@@ -3,7 +3,7 @@
  * `fetch` được truyền vào -> unit test chạy bằng fetch giả, không gọi Google thật.
  * Mọi phản hồi từ Google đều validate bằng Zod trước khi dùng.
  *
- * Delta Sync: lần đầu liệt kê toàn bộ PDF (files.list) và lấy `startPageToken`; từ đó trở đi chỉ hỏi
+ * Delta Sync: lần đầu liệt kê toàn bộ tài liệu xem được trong app (files.list) và lấy `startPageToken`; từ đó trở đi chỉ hỏi
  * `changes.list(pageToken)` = "có gì thay đổi kể từ lần trước", rồi lưu `newStartPageToken` cho lần sau.
  */
 import { z } from 'zod'
@@ -14,6 +14,33 @@ const OAUTH_TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const OAUTH_REVOKE_URL = 'https://oauth2.googleapis.com/revoke'
 const DRIVE = 'https://www.googleapis.com/drive/v3'
 export const PDF_MIME = 'application/pdf'
+
+/**
+ * Loại file app xem trực tiếp được (viewer phía client): PDF, ảnh, văn bản/code, âm thanh, video, JSON,
+ * Word/Excel/PowerPoint (.docx/.xlsx/.pptx) và Google Docs/Sheets/Slides (client xuất ra PDF).
+ * Office đời cũ (.doc/.xls/.ppt) không đọc được trên trình duyệt -> không đồng bộ.
+ */
+const EXACT_MIMES = [
+  PDF_MIME,
+  'application/json',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.google-apps.document',
+  'application/vnd.google-apps.spreadsheet',
+  'application/vnd.google-apps.presentation',
+]
+const MIME_PREFIXES = ['image/', 'text/', 'audio/', 'video/']
+
+export function isViewableMime(mime: string): boolean {
+  return EXACT_MIMES.includes(mime) || MIME_PREFIXES.some((p) => mime.startsWith(p))
+}
+
+/** Điều kiện `q` của Drive API tương ứng với isViewableMime. */
+export const VIEWABLE_QUERY = `trashed=false and (${[
+  ...EXACT_MIMES.map((m) => `mimeType='${m}'`),
+  ...MIME_PREFIXES.map((p) => `mimeType contains '${p}'`),
+].join(' or ')})`
 /** Chặn vòng lặp phân trang vô hạn nếu Google trả token lạ: 50 trang × 1000 = 50.000 file. */
 const MAX_PAGES = 50
 
@@ -138,9 +165,9 @@ async function listFiles<T>(f: Fetch, accessToken: string, q: string, fields: st
   return files
 }
 
-/** Lần đồng bộ đầu tiên: mọi PDF chưa vào thùng rác. */
-export function listAllPdfs(f: Fetch, accessToken: string): Promise<DriveFile[]> {
-  return listFiles(f, accessToken, `mimeType='${PDF_MIME}' and trashed=false`, FILE_FIELDS, FileListSchema)
+/** Lần đồng bộ đầu tiên: mọi tài liệu xem được trong app, chưa vào thùng rác. */
+export function listAllDocuments(f: Fetch, accessToken: string): Promise<DriveFile[]> {
+  return listFiles(f, accessToken, VIEWABLE_QUERY, FILE_FIELDS, FileListSchema)
 }
 
 const FolderListSchema = z.object({
@@ -209,11 +236,11 @@ export async function listChangesSince(f: Fetch, accessToken: string, startToken
   return { changes, nextStartToken: pageToken }
 }
 
-export const isLivePdf = (file: DriveFile | undefined): file is DriveFile => !!file && file.mimeType === PDF_MIME && !file.trashed
+export const isLiveDocument = (file: DriveFile | undefined): file is DriveFile => !!file && isViewableMime(file.mimeType) && !file.trashed
 
 /**
  * Gộp danh sách thay đổi thành việc cần làm với bảng `drive_resources`. Một file có thể đổi nhiều lần
- * trong cùng đợt: chỉ thay đổi CUỐI CÙNG có giá trị. Bị xóa, vào thùng rác hoặc không còn là PDF -> đánh dấu xóa.
+ * trong cùng đợt: chỉ thay đổi CUỐI CÙNG có giá trị. Bị xóa, vào thùng rác hoặc không còn là loại xem được -> đánh dấu xóa.
  */
 export function planDriveChanges(changes: DriveChange[]): { upserts: DriveFile[]; removedIds: string[] } {
   const last = new Map<string, DriveChange>()
@@ -221,7 +248,7 @@ export function planDriveChanges(changes: DriveChange[]): { upserts: DriveFile[]
   const upserts: DriveFile[] = []
   const removedIds: string[] = []
   for (const c of last.values()) {
-    if (!c.removed && isLivePdf(c.file)) upserts.push(c.file)
+    if (!c.removed && isLiveDocument(c.file)) upserts.push(c.file)
     else removedIds.push(c.fileId)
   }
   return { upserts, removedIds }

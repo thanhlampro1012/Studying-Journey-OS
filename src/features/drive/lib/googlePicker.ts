@@ -1,7 +1,7 @@
 /**
  * Google Picker: hộp chọn tệp "chính chủ" của Google (tìm kiếm, xem trước, duyệt folder, "Gần đây"...).
  *
- * Bổ sung cho danh sách PDF qua Edge Function, không thay thế: Delta Sync vẫn cần quyền `drive.readonly`
+ * Bổ sung cho danh sách tài liệu qua Edge Function, không thay thế: Delta Sync vẫn cần quyền `drive.readonly`
  * để thấy thay đổi của MỌI tệp, còn Picker chỉ là giao diện chọn nhanh một tệp.
  * Picker dùng chính access token (trong RAM) mà app đã có -> không xin thêm quyền nào.
  *
@@ -77,24 +77,26 @@ const PickedSchema = z.object({
 export interface PickedFile {
   id: string
   name: string
+  mimeType: string
   sizeBytes: number | null
 }
 
-/** Kết quả callback -> tệp PDF đã chọn; bấm Hủy / chọn tệp không phải PDF -> null. Hàm thuần. */
+const FOLDER_MIME = 'application/vnd.google-apps.folder'
+
+/** Kết quả callback -> tệp đã chọn (mọi loại trừ folder; trình xem tự xử lý loại chưa hỗ trợ); Hủy -> null. Hàm thuần. */
 export function parsePickerResult(data: unknown): PickedFile | null {
   const r = PickedSchema.safeParse(data)
   if (!r.success || r.data.action !== 'picked') return null
   const doc = r.data.docs?.[0]
-  if (!doc || (doc.mimeType && doc.mimeType !== PDF_MIME)) return null
-  return { id: doc.id, name: doc.name, sizeBytes: doc.sizeBytes ?? null }
+  if (!doc || doc.mimeType === FOLDER_MIME) return null
+  return { id: doc.id, name: doc.name, mimeType: doc.mimeType ?? PDF_MIME, sizeBytes: doc.sizeBytes ?? null }
 }
 
-/** Mở Picker chỉ hiện PDF (vẫn duyệt được folder); trả tệp đã chọn hoặc null nếu người dùng đóng. */
-export async function pickPdf(opts: { accessToken: string; apiKey: string; clientId: string }): Promise<PickedFile | null> {
+/** Mở Picker hiện mọi tệp (duyệt được folder); trả tệp đã chọn hoặc null nếu người dùng đóng. */
+export async function pickDriveFile(opts: { accessToken: string; apiKey: string; clientId: string }): Promise<PickedFile | null> {
   const picker = await loadPicker()
   return new Promise((resolve) => {
     const view = new picker.DocsView(picker.ViewId.DOCS)
-    view.setMimeTypes(PDF_MIME)
     view.setIncludeFolders(true)
     view.setMode(picker.DocsViewMode.LIST)
     let builder = new picker.PickerBuilder()
@@ -102,7 +104,7 @@ export async function pickPdf(opts: { accessToken: string; apiKey: string; clien
       .setOAuthToken(opts.accessToken)
       .setDeveloperKey(opts.apiKey)
       .setLocale('vi')
-      .setTitle('Chọn tài liệu PDF')
+      .setTitle('Chọn tài liệu')
       .setCallback((data) => {
         const action = z.object({ action: z.string() }).safeParse(data)
         if (!action.success || (action.data.action !== 'picked' && action.data.action !== 'cancel')) return // 'loaded'...

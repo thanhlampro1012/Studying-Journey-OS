@@ -222,6 +222,13 @@
   }
 }
 
+/* Nền ô caro sau ảnh trong trình xem file: thấy được vùng trong suốt của PNG/SVG ở cả 2 giao diện. */
+@utility checkerboard {
+  background-color: var(--background);
+  background-image: conic-gradient(var(--secondary) 25%, transparent 0 50%, var(--secondary) 0 75%, transparent 0);
+  background-size: 20px 20px;
+}
+
 /* Lớp phủ nền sau hộp thoại (thay cho bg-black + backdrop-blur kiểu "kính mờ"). */
 @utility scrim {
   background-color: var(--scrim);

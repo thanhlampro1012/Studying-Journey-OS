@@ -1,9 +1,11 @@
 /**
- * Split-Screen Study Reader: trái = PDF, phải = ghi chú Markdown/LaTeX/code của môn đó.
+ * Split-Screen Study Reader: trái = tài liệu (PDF, ảnh, Word, Excel, PowerPoint, code...), phải = ghi chú
+ * Markdown/LaTeX/code của môn đó. PDF có thêm nhớ trang + tạo thẻ Alt+N; loại khác dùng trình xem chung (viewer/).
  * Tài liệu đang mở nằm trên URL (?doc=) -> F5 hay mở từ Ctrl+K đều về đúng chỗ.
  * Trang này được lazy-load: pdf.js (~1.6MB) chỉ tải khi người dùng mở Reader.
  */
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { BookOpenText, Layers } from 'lucide-react'
 import { DocumentBar } from './DocumentBar'
@@ -13,7 +15,10 @@ import { QuickCaptureDialog } from './QuickCaptureDialog'
 import { useDocumentCards, useQuickCaptureShortcut } from './useCards'
 import { usePdfDocument } from './usePdfDocument'
 import { useDocumentActions, useDocumentData, useLocalDocuments } from './useReaderData'
-import type { LocalDocument } from './lib/localDocuments'
+import { kindOfDocument } from '@/features/viewer/lib/fileKind'
+import { getLocalDocumentStore, type LocalDocument } from './lib/localDocuments'
+
+const FileViewer = lazy(() => import('@/features/viewer/FileViewer').then((m) => ({ default: m.FileViewer })))
 
 const SAVE_PAGE_DELAY_MS = 600
 
@@ -61,8 +66,14 @@ export default function ReaderPage() {
       <h1 className="sr-only">Split Reader</h1>
       <DocumentBar current={current} onSelect={select} />
       <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-1">
-        <section className="min-h-0 border-b border-border lg:border-b-0 lg:border-r" aria-label="Tài liệu PDF">
-          {current ? <PdfPane key={`${current.id}-${jumpPage ?? ''}`} doc={current} initialPage={jumpPage ?? current.lastPage} /> : <EmptyPdf hasDocs={(docs.data?.length ?? 0) > 0} />}
+        <section className="min-h-0 border-b border-border lg:border-b-0 lg:border-r" aria-label="Tài liệu">
+          {!current ? (
+            <EmptyPdf hasDocs={(docs.data?.length ?? 0) > 0} />
+          ) : kindOfDocument(current) === 'pdf' ? (
+            <PdfPane key={`${current.id}-${jumpPage ?? ''}`} doc={current} initialPage={jumpPage ?? current.lastPage} />
+          ) : (
+            <FilePane key={current.id} doc={current} />
+          )}
         </section>
         <section className="min-h-0" aria-label="Ghi chú">
           <NotesPanel subjectId={current?.subjectId ?? null} focusNoteId={focusNoteId} />
@@ -149,6 +160,26 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
   )
 }
 
+/** Tài liệu không phải PDF: trình xem chung; ghi "mở gần đây" để lần sau Reader tự mở lại. */
+function FilePane({ doc }: { doc: LocalDocument }) {
+  const data = useDocumentData(doc.id)
+  const queryClient = useQueryClient()
+  useEffect(() => {
+    void getLocalDocumentStore()
+      .markOpened(doc.id)
+      .then(() => queryClient.invalidateQueries({ queryKey: ['device', 'documents'] }))
+  }, [doc.id, queryClient])
+  const file = useMemo(() => (data.data ? { name: doc.fileName, mime: doc.mimeType ?? '', data: data.data } : null), [data.data, doc.fileName, doc.mimeType])
+  if (data.isError) return <p className="p-6 text-sm text-destructive">Không mở được tài liệu: lỗi đọc dữ liệu</p>
+  const loading = <p className="p-6 text-sm text-muted-foreground">Đang mở {doc.name}…</p>
+  if (!file) return loading
+  return (
+    <Suspense fallback={loading}>
+      <FileViewer file={file} />
+    </Suspense>
+  )
+}
+
 function EmptyPdf({ hasDocs }: { hasDocs: boolean }) {
   return (
     <div className="grid h-full place-items-center p-6 text-center text-sm text-muted-foreground">
@@ -156,8 +187,8 @@ function EmptyPdf({ hasDocs }: { hasDocs: boolean }) {
         <BookOpenText className="mx-auto size-10 text-primary/70" aria-hidden />
         <p className="mt-3 font-medium text-foreground">{hasDocs ? 'Chọn một tài liệu ở thanh trên' : 'Chưa có tài liệu nào'}</p>
         <p className="mt-1">
-          Bấm <strong>Thêm PDF</strong> để mở giáo trình, slide hay đề cương từ máy. File được lưu ngay trên máy này — mở lại
-          không cần mạng và tự nhớ trang đang đọc. (Kết nối Google Drive sẽ có sau khi cấu hình Supabase.)
+          Bấm <strong>Thêm file</strong> (hoặc kéo thả) để mở giáo trình PDF, slide PowerPoint, file Word/Excel, ảnh, code...
+          File được lưu ngay trên máy này — mở lại không cần mạng, PDF tự nhớ trang đang đọc.
         </p>
       </div>
     </div>

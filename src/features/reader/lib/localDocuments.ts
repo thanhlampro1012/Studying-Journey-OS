@@ -1,5 +1,6 @@
 /**
- * Kho tài liệu PDF trên MÁY NÀY (IndexedDB riêng `studyos-files`), dùng chung cho Guest và Cloud.
+ * Kho tài liệu trên MÁY NÀY (IndexedDB riêng `studyos-files`), dùng chung cho Guest và Cloud.
+ * Nhận mọi loại file (PDF, ảnh, văn bản/code, Office, audio/video...) — loại được nhận diện lúc mở (viewer/lib/fileKind).
  * Đây là nguồn tài liệu tạm trước khi nối Google Drive; về sau cũng là chỗ "ghim offline" file Drive.
  *
  * Metadata và nội dung nhị phân nằm ở 2 bảng riêng: liệt kê danh sách chỉ đọc vài trăm byte/tài liệu,
@@ -7,6 +8,7 @@
  */
 import Dexie, { type EntityTable } from 'dexie'
 import { z } from 'zod'
+import { checkFile, detectKind } from '@/features/viewer/lib/fileKind'
 import { checkPdf, clampPage, displayNameFromFile } from './pdfFile'
 
 export const LocalDocumentSchema = z.object({
@@ -21,6 +23,8 @@ export const LocalDocumentSchema = z.object({
   lastOpenedAt: z.iso.datetime().nullable(),
   /** Bản ghim offline của một file Google Drive (không có = file người dùng tự thêm từ máy). */
   driveFileId: z.string().min(1).optional(),
+  /** MIME lúc thêm (bản ghi cũ trước 0.15.0 không có = PDF). */
+  mimeType: z.string().optional(),
 })
 export type LocalDocument = z.infer<typeof LocalDocumentSchema>
 
@@ -58,19 +62,24 @@ export class LocalDocumentStore {
     return this.db.documents.get(id)
   }
 
-  /** Validate (chữ ký %PDF, dung lượng) rồi lưu metadata + nhị phân trong MỘT transaction. */
   /** Bản ghim của file Drive này (nếu đã tải về trước đó) -> mở lại không tải lại. */
   async findByDriveFileId(driveFileId: string): Promise<LocalDocument | undefined> {
     return (await this.db.documents.toArray()).find((d) => d.driveFileId === driveFileId)
   }
 
+  /**
+   * Validate rồi lưu metadata + nhị phân trong MỘT transaction. File đuôi .pdf / MIME PDF phải có chữ ký %PDF
+   * (chặn file đổi đuôi); loại khác chỉ kiểm tra rỗng / quá 150 MB.
+   */
   async add(
-    file: { name: string; size: number; arrayBuffer: () => Promise<ArrayBuffer> },
+    file: { name: string; size: number; type?: string; arrayBuffer: () => Promise<ArrayBuffer> },
     subjectId: string | null,
     origin: { driveFileId?: string } = {},
   ): Promise<LocalDocument> {
     const data = await file.arrayBuffer()
-    const check = checkPdf(file.name, file.size, new Uint8Array(data, 0, Math.min(data.byteLength, 1100)))
+    const head = new Uint8Array(data, 0, Math.min(data.byteLength, 4096))
+    const claimsPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf'
+    const check = claimsPdf || detectKind(file.name, file.type, head) === 'pdf' ? checkPdf(file.name, file.size, head) : checkFile(file.name, file.size)
     if (!check.ok) throw new Error(check.reason)
     const doc = LocalDocumentSchema.parse({
       id: this.generateId(),
@@ -83,6 +92,7 @@ export class LocalDocumentStore {
       addedAt: this.now().toISOString(),
       lastOpenedAt: null,
       ...(origin.driveFileId ? { driveFileId: origin.driveFileId } : {}),
+      ...(file.type ? { mimeType: file.type } : {}),
     })
     await this.db.transaction('rw', this.db.documents, this.db.blobs, async () => {
       await this.db.documents.add(doc)
@@ -102,6 +112,11 @@ export class LocalDocumentStore {
       totalPages,
       lastOpenedAt: this.now().toISOString(),
     })
+  }
+
+  /** File không có số trang (ảnh, Word...): chỉ ghi "mở gần đây" để xếp lên đầu danh sách. */
+  async markOpened(id: string): Promise<void> {
+    await this.db.documents.update(id, { lastOpenedAt: this.now().toISOString() })
   }
 
   async setSubject(id: string, subjectId: string | null): Promise<void> {

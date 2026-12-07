@@ -5,6 +5,7 @@
  */
 import { useNavigate } from 'react-router'
 import { useScratchpadStore } from '@/features/scratchpad/scratchpadStore'
+import { useViewerStore } from '@/features/viewer/viewerStore'
 import {
   BarChart3,
   BookOpen,
@@ -24,6 +25,7 @@ import {
   Monitor,
   Moon,
   Network,
+  PanelRight,
   Sun,
   Pause,
   Play,
@@ -89,6 +91,7 @@ export function useCommands(query: string): CommandItem[] {
     { id: 'nav-graph', group: 'Điều hướng', label: 'Đồ thị tri thức', keywords: ['knowledge graph', 'do thi', 'lien ket', 'wiki', 'mind map', 'ban do'], icon: Network, run: () => void navigate('/graph') },
     { id: 'nav-analytics', group: 'Điều hướng', label: 'Thống kê · Readiness', keywords: ['thong ke', 'analytics', 'heatmap', 'readiness', 'san sang', 'streak'], icon: BarChart3, run: () => void navigate('/analytics') },
     { id: 'scratchpad', group: 'Điều hướng', label: 'Bảng nháp (Alt + D)', keywords: ['bang nhap', 'nhap', 've', 'scratchpad', 'canvas', 'draw'], icon: PencilRuler, run: () => useScratchpadStore.getState().toggle() },
+    { id: 'viewer', group: 'Điều hướng', label: 'Mở / xem file (Alt + O)', keywords: ['mo file', 'xem file', 'word', 'excel', 'powerpoint', 'anh', 'pdf', 'viewer', 'artifact'], icon: PanelRight, run: () => useViewerStore.getState().toggle() },
     { id: 'report', group: 'Điều hướng', label: 'Báo cáo học kỳ (PDF)', keywords: ['bao cao', 'hoc ky', 'semester', 'report', 'pdf', 'in'], icon: FileText, run: () => void navigate('/report') },
     { id: 'wrapup', group: 'Điều hướng', label: 'Tải ảnh tổng kết tuần', keywords: ['tong ket tuan', 'weekly', 'wrap up', 'png', 'chia se', 'anh'], icon: ImageDown, run: () => void navigate('/analytics?wrapup=1') },
     { id: 'nav-mistakes', group: 'Điều hướng', label: 'Kho lỗi sai', keywords: ['loi sai', 'mistake', 'sai'], icon: TriangleAlert, run: () => void navigate('/mistakes') },

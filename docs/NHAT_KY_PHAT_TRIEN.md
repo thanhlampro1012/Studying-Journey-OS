@@ -1297,3 +1297,38 @@ Nút tai nghe ở Focus Dock và thanh âm lượng tổng điều khiển ngu�
 - Oxlint sạch · `tsc` sạch · Vitest **510/510** (61 file; mới: `youtube`, `focusAudioSource`, `supabaseApplier`) · E2E **18/18** (mới: `focus-youtube.spec.ts`, YouTube được thay bằng trang giả nên không cần Internet).
 
 **Câu hỏi phỏng vấn tự luyện:** Vì sao trình phát phải nằm ngoài Router? · `postMessage` với `targetOrigin` cụ thể bảo vệ được gì? · Vì sao dùng `.catch()` cho từng trường khi đọc localStorage?
+
+# Phần 12 — Mở mọi loại file ngay trong app: panel bên kiểu artifact (0.15.0, 07/12/2026)
+
+## 60. Dùng thế nào
+
+- **Panel bên phải** mở được ở MỌI trang: bấm `Alt + O`, nút "mở / xem file" ở thanh bên, lệnh Ctrl+K "Mở / xem file", hoặc **kéo thả file vào bất kỳ đâu**.
+- Kéo cạnh trái để đổi bề rộng (hoặc chọn tay nắm rồi bấm ← →), nút phóng to, `Esc` để đóng. Điện thoại: panel phủ toàn màn hình.
+- Mở được: **PDF, ảnh, Word (.docx), Excel (.xlsx), PowerPoint (.pptx), Markdown, code, CSV, JSON, HTML, âm thanh, video, file chữ**. File Google Docs/Sheets/Slides trên Drive được xuất ra PDF khi ghim.
+- Split Reader cũng mở được mọi loại file trên (PDF vẫn có ghi chú/tiến độ như cũ). Nút 📖 trong panel mở cùng file trong Reader.
+- File Office đời cũ (.doc/.xls/.ppt) là định dạng nhị phân → chưa đọc được, app gợi ý lưu lại thành .docx/.xlsx/.pptx hoặc tải về.
+
+## 61. Vì sao không thêm thư viện mà vẫn đọc được Word/Excel/PowerPoint
+
+- File `.docx/.xlsx/.pptx` thực chất là **file ZIP chứa XML**. Trình duyệt hiện đại có sẵn `DecompressionStream('deflate-raw')` → chỉ cần tự đọc mục lục ZIP (End Of Central Directory → Central Directory → từng file) là giải nén được.
+- XML được parse bằng parser nhỏ tự viết (không dùng `DOMParser` vì Web Worker không có).
+- Ví dụ đời thường: thay vì mua cả bộ dụng cụ (thư viện vài trăm KB), mình chỉ dùng cái tua vít có sẵn trong nhà (API trình duyệt) cho đúng việc cần làm.
+- Đổi lại: chỉ hiển thị **nội dung** (chữ, tiêu đề, danh sách, bảng, ảnh, slide, ghi chú) — bố cục có thể khác bản gốc, app ghi rõ điều này.
+
+## 62. An toàn & hiệu năng
+
+- Loại file đoán theo **magic bytes trước** (`%PDF-`, `PK..`, PNG...), sau đó mới tới đuôi/MIME → đổi đuôi không lừa được. File `.pdf` giả vẫn bị chặn.
+- **ZIP bomb**: mỗi file bên trong giới hạn 64MB sau giải nén.
+- Parse Office chạy trong **Web Worker** (đúng quy tắc không chặn main thread); worker lỗi thì tự chạy lại ở main thread.
+- HTML hiển thị trong `iframe sandbox=""` (không chạy script, không gửi form); SVG qua `<img>` (script trong SVG không chạy). Object URL được thu hồi khi đóng.
+- Code chỉ tô màu khi < 150k ký tự, bảng chia trang 300 dòng → file lớn không làm treo.
+- File luôn lưu ở IndexedDB trên máy → mở lại không cần mạng; Reader và panel dùng chung một nguồn.
+
+## 63. Kiểm chứng
+
+- `tests/unit/fileViewerLib.test.ts` (29 test: nhận diện loại, ZIP có/không nén, XML, docx/xlsx/pptx mẫu dựng bằng `tests/fixtures/makeZip.ts`, CSV, JSON); `localDocuments` thêm ca nhận file không phải PDF; `googleDrive`/`googlePicker` cập nhật.
+- E2E mới `file-viewer.spec.ts`: Alt+O → chọn .md/.csv/.docx (nén deflate, qua Worker thật) → xem → chuyển trang vẫn còn → mở trong Reader → Esc đóng.
+- Oxlint sạch · `tsc` sạch · Vitest **540/540** (62 file) · E2E **19/19** · chụp màn hình desktop (tối) + điện thoại (sáng).
+- **Việc của chủ dự án:** deploy lại Edge Function `google-drive` (`supabase functions deploy google-drive`) để đồng bộ Drive lấy được các loại file mới.
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao nhận diện file bằng magic bytes an toàn hơn đuôi file? · ZIP bomb là gì, chặn thế nào? · `sandbox=""` trên iframe tắt những gì?

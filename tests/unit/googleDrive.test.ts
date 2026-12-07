@@ -3,7 +3,7 @@ import {
   FOLDER_MIME,
   GoogleApiError,
   exchangeCode,
-  listAllPdfs,
+  listAllDocuments,
   listChangesSince,
   listFolderParents,
   planDriveChanges,
@@ -89,14 +89,20 @@ describe('Google OAuth', () => {
 })
 
 describe('Drive Delta Sync', () => {
-  it('listAllPdfs đi hết các trang, gửi access token', async () => {
+  it('listAllDocuments đi hết các trang, gửi access token', async () => {
     const { f, calls } = fakeFetch([
       { body: { files: [pdf('a')], nextPageToken: 'p2' } },
       { body: { files: [pdf('b', { size: '2048' })] } },
     ])
-    expect((await listAllPdfs(f, 'AT')).map((x) => x.id)).toEqual(['a', 'b'])
+    expect((await listAllDocuments(f, 'AT')).map((x) => x.id)).toEqual(['a', 'b'])
     expect(calls[1]!.url).toContain('pageToken=p2')
     expect(calls[0]!.auth).toBe('Bearer AT')
+    // Không chỉ PDF: ảnh, Office mới, Google Docs... (bỏ thùng rác)
+    const q = new URL(calls[0]!.url).searchParams.get('q') ?? ''
+    expect(q).toContain("trashed=false")
+    expect(q).toContain("mimeType contains 'image/'")
+    expect(q).toContain("mimeType='application/vnd.google-apps.document'")
+    expect(q).not.toContain('application/msword')
   })
 
   it('listChangesSince gom thay đổi nhiều trang và trả newStartPageToken cho lần sau', async () => {
@@ -110,18 +116,22 @@ describe('Drive Delta Sync', () => {
     expect(calls[0]!.url).toContain('pageToken=t1')
   })
 
-  it('planDriveChanges: chỉ thay đổi cuối của mỗi file có giá trị; xóa / thùng rác / hết là PDF -> đánh dấu xóa', () => {
+  it('planDriveChanges: chỉ thay đổi cuối của mỗi file có giá trị; xóa / thùng rác / không còn xem được (Office cũ, folder) -> đánh dấu xóa', () => {
     const plan = planDriveChanges([
       { fileId: 'a', file: pdf('a', { name: 'cũ.pdf' }) },
       { fileId: 'a', file: pdf('a', { name: 'mới.pdf' }) },
       { fileId: 'b', removed: true },
       { fileId: 'c', file: pdf('c', { trashed: true }) },
-      { fileId: 'd', file: { id: 'd', name: 'x.docx', mimeType: 'application/msword' } },
+      { fileId: 'd', file: { id: 'd', name: 'cu.doc', mimeType: 'application/msword' } },
       { fileId: 'e', file: pdf('e') },
       { fileId: 'e', removed: true },
+      { fileId: 'f', file: { id: 'f', name: 'slide.pptx', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' } },
+      { fileId: 'g', file: { id: 'g', name: 'So do', mimeType: 'image/png' } },
+      { fileId: 'h', file: { id: 'h', name: 'Bai giang', mimeType: 'application/vnd.google-apps.document' } },
+      { fileId: 'i', file: { id: 'i', name: 'Thu muc', mimeType: 'application/vnd.google-apps.folder' } },
     ])
-    expect(plan.upserts.map((f) => f.name)).toEqual(['mới.pdf'])
-    expect(plan.removedIds.sort()).toEqual(['b', 'c', 'd', 'e'])
+    expect(plan.upserts.map((f) => f.name)).toEqual(['mới.pdf', 'slide.pptx', 'So do', 'Bai giang'])
+    expect(plan.removedIds.sort()).toEqual(['b', 'c', 'd', 'e', 'i'])
   })
 
   it('toResourceRow: đổi size chuỗi sang số, gắn môn, không đụng tiến độ đọc', () => {
@@ -137,9 +147,9 @@ describe('Drive Delta Sync', () => {
     })
   })
 
-  it('listAllPdfs xin cả trường parents (để biết file nằm trong folder môn nào)', async () => {
+  it('listAllDocuments xin cả trường parents (để biết file nằm trong folder môn nào)', async () => {
     const { f, calls } = fakeFetch([{ body: { files: [pdf('a', { parents: ['F1'] })] } }])
-    expect((await listAllPdfs(f, 'AT'))[0]!.parents).toEqual(['F1'])
+    expect((await listAllDocuments(f, 'AT'))[0]!.parents).toEqual(['F1'])
     expect(decodeURIComponent(calls[0]!.url)).toContain('parents')
   })
 })

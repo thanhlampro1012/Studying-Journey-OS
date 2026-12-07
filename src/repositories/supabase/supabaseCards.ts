@@ -45,7 +45,7 @@ export const CardRowSchema = z
     }),
   )
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function createSupabaseCards(client: SupabaseClient, requireUserId: () => Promise<string>): CardRepository {
   return {

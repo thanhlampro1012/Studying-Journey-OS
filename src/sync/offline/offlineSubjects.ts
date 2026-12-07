@@ -10,7 +10,8 @@
 import { compareByExamDate, type SubjectRepository } from '@/repositories/IRepository'
 import { NewSubjectSchema, SubjectPatchSchema, SubjectSchema, type Subject } from '@/types/domain'
 import { mergeDefined, overlayPending } from '../lib/overlay'
-import { ReadCache, definedOnly, type SyncQueue } from './readCache'
+import { z } from 'zod'
+import { ReadCache, definedOnly, persistIn, type ReadStore, type SyncQueue } from './readCache'
 
 const fromInsert = (payload: Record<string, unknown>): Subject | null => {
   const parsed = SubjectSchema.safeParse(payload)
@@ -22,11 +23,11 @@ const applyPatch = (row: Subject, payload: Record<string, unknown>): Subject => 
   return p.success ? mergeDefined(row, p.data) : row
 }
 
-export function createOfflineSubjects(inner: SubjectRepository, queue: SyncQueue): SubjectRepository {
+export function createOfflineSubjects(inner: SubjectRepository, queue: SyncQueue, store?: ReadStore): SubjectRepository {
   /** Môn đã đọc từ server hoặc vừa tạo offline: có bản này mới tính được kết quả sửa khi chưa có mạng. */
   const known = new Map<string, Subject>()
-  const lists = new ReadCache<Subject[]>()
-  const single = new ReadCache<Subject | null>()
+  const lists = new ReadCache(persistIn(store, 'subjects:list', z.array(SubjectSchema)))
+  const single = new ReadCache(persistIn(store, 'subjects:one', SubjectSchema.nullable()))
 
   const overlay = async (rows: Subject[]) => overlayPending(rows, await queue.pendingMutations(), 'subjects', fromInsert, applyPatch)
 

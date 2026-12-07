@@ -1,7 +1,7 @@
 /**
  * OfflineRepository — bọc SupabaseRepository mà KHÔNG đổi interface `IRepository`:
  * UI và hook TanStack Query không biết dữ liệu đang chờ trong hàng đợi hay đã lên server.
- * Nhóm offline: môn học, ghi chú, phiên tập trung, chấm thẻ, cập nhật lỗi sai. Phần còn lại đi thẳng server.
+ * Nhóm offline: môn học, ghi chú, phiên tập trung, thẻ ôn, lỗi sai. Phần còn lại đi thẳng server.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DataMode, IRepository } from '@/repositories/IRepository'
@@ -12,7 +12,8 @@ import { createOfflineSubjects } from './offline/offlineSubjects'
 import { createSupabaseApplier } from './supabaseApplier'
 import { SyncEngine, type ApplyResult, type SyncSnapshot } from './syncEngine'
 import type { QueuedMutation } from './lib/mutation'
-import type { SyncQueue } from './offline/readCache'
+import type { ReadStore, SyncQueue } from './offline/readCache'
+import { createReadStore } from './readStore'
 import { createLocalSearch } from '@/repositories/localSearch'
 import { RemoteError, isRetryableError } from '@/repositories/supabase/unwrap'
 
@@ -30,15 +31,16 @@ export class OfflineRepository implements IRepository {
   /** `updated_at` của server theo id ghi chú (mốc phát hiện xung đột). */
   private readonly noteStamps = new Map<string, string>()
 
-  constructor(inner: IRepository, queue: SyncQueue) {
+  /** `store`: bản đệm đọc bền (IndexedDB) — có thì tải lại trang lúc offline vẫn thấy dữ liệu đã đọc. */
+  constructor(inner: IRepository, queue: SyncQueue, store?: ReadStore) {
     this.profile = inner.profile
-    this.subjects = createOfflineSubjects(inner.subjects, queue)
+    this.subjects = createOfflineSubjects(inner.subjects, queue, store)
     this.algoProblems = inner.algoProblems
     this.exams = inner.exams
-    this.notes = createOfflineNotes(inner.notes, queue, this.noteStamps)
-    this.focusSessions = createOfflineFocusSessions(inner.focusSessions, queue)
-    this.cards = createOfflineCards(inner.cards, queue)
-    this.mistakes = createOfflineMistakes(inner.mistakes, queue)
+    this.notes = createOfflineNotes(inner.notes, queue, this.noteStamps, undefined, store)
+    this.focusSessions = createOfflineFocusSessions(inner.focusSessions, queue, store)
+    this.cards = createOfflineCards(inner.cards, queue, store)
+    this.mistakes = createOfflineMistakes(inner.mistakes, queue, store)
     this.search = createOfflineSearch(inner.search, createLocalSearch(this))
   }
 
@@ -94,6 +96,6 @@ export function createCloudSync(
       hooks.onApplied?.(m, r)
     },
   })
-  repository = new OfflineRepository(inner, engine)
+  repository = new OfflineRepository(inner, engine, createReadStore(ownerId))
   return { repository, engine, store }
 }

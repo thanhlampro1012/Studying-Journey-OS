@@ -11,7 +11,8 @@ import { EntityNotFoundError, type NoteRepository } from '@/repositories/IReposi
 import { NewNoteSchema, NotePatchSchema, NoteSchema, type Note } from '@/types/domain'
 import type { QueuedMutation } from '../lib/mutation'
 import { mergeDefined, overlayPending } from '../lib/overlay'
-import { ReadCache, byTimeDesc, definedOnly, type SyncQueue } from './readCache'
+import { z } from 'zod'
+import { ReadCache, byTimeDesc, definedOnly, persistIn, type ReadStore, type SyncQueue } from './readCache'
 
 export function noteFromInsert(payload: Record<string, unknown>, m: QueuedMutation): Note | null {
   const contentMd = typeof payload.contentMd === 'string' ? payload.contentMd : ''
@@ -35,10 +36,11 @@ export function createOfflineNotes(
   queue: SyncQueue,
   stamps: Map<string, string>,
   now: () => Date = () => new Date(),
+  store?: ReadStore,
 ): NoteRepository {
   const known = new Map<string, Note>()
-  const lists = new ReadCache<Note[]>()
-  const singles = new ReadCache<Note | null>()
+  const lists = new ReadCache(persistIn(store, 'notes:list', z.array(NoteSchema)))
+  const singles = new ReadCache(persistIn(store, 'notes:one', NoteSchema.nullable()))
 
   const fromServer = (notes: Note[]) => {
     for (const n of notes) stamps.set(n.id, n.updatedAt)

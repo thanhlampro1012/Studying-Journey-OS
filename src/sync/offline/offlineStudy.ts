@@ -1,22 +1,38 @@
 /**
- * Phiên tập trung, chấm thẻ ôn, đánh dấu lỗi sai — ba thao tác ghi xảy ra nhiều nhất khi đang học,
- * nên đi qua hàng đợi offline. Các thao tác hiếm (tạo/xóa thẻ, tạo lỗi sai) vẫn gọi thẳng server.
+ * Phiên tập trung, thẻ ôn (tạo / chấm / xóa), lỗi sai (tạo / sửa / xóa) — các thao tác ghi xảy ra nhiều nhất
+ * khi đang học, nên đi qua hàng đợi offline. Bản ghi mới có id do CLIENT sinh (UUID), nên gửi lại không trùng.
  */
 import type { CardRepository, FocusSessionRepository, MistakeRepository } from '@/repositories/IRepository'
-import { ReviewResultSchema, type ReviewCard } from '@/types/cards'
-import { FocusSessionSchema, MistakePatchSchema, NewFocusSessionSchema, type FocusSession, type Mistake } from '@/types/domain'
+import { NewReviewCardSchema, ReviewCardSchema, ReviewResultSchema, freshCardState, type ReviewCard } from '@/types/cards'
+import {
+  FocusSessionSchema,
+  MistakePatchSchema,
+  MistakeSchema,
+  NewFocusSessionSchema,
+  NewMistakeSchema,
+  type FocusSession,
+  type Mistake,
+} from '@/types/domain'
 import { mergeDefined, overlayPending } from '../lib/overlay'
-import { ReadCache, byTimeDesc, definedOnly, type SyncQueue } from './readCache'
+import { z } from 'zod'
+import { ReadCache, byTimeDesc, definedOnly, persistIn, type ReadStore, type SyncQueue } from './readCache'
 
 const sessionFromInsert = (payload: Record<string, unknown>) => {
   const parsed = FocusSessionSchema.safeParse(payload)
   return parsed.success ? parsed.data : null
 }
-const noInsert = () => null
+const cardFromInsert = (payload: Record<string, unknown>) => {
+  const parsed = ReviewCardSchema.safeParse(payload)
+  return parsed.success ? parsed.data : null
+}
+const mistakeFromInsert = (payload: Record<string, unknown>) => {
+  const parsed = MistakeSchema.safeParse(payload)
+  return parsed.success ? parsed.data : null
+}
 
-export function createOfflineFocusSessions(inner: FocusSessionRepository, queue: SyncQueue): FocusSessionRepository {
-  const recent = new ReadCache<FocusSession[]>()
-  const since = new ReadCache<FocusSession[]>()
+export function createOfflineFocusSessions(inner: FocusSessionRepository, queue: SyncQueue, store?: ReadStore): FocusSessionRepository {
+  const recent = new ReadCache(persistIn(store, 'sessions:recent', z.array(FocusSessionSchema)))
+  const since = new ReadCache(persistIn(store, 'sessions:since', z.array(FocusSessionSchema)))
   const overlay = async (rows: FocusSession[]) =>
     overlayPending(rows, await queue.pendingMutations(), 'focus_sessions', sessionFromInsert, (r) => r)
 
@@ -38,43 +54,61 @@ export function createOfflineFocusSessions(inner: FocusSessionRepository, queue:
   }
 }
 
-export function createOfflineCards(inner: CardRepository, queue: SyncQueue): CardRepository {
+export function createOfflineCards(inner: CardRepository, queue: SyncQueue, store?: ReadStore): CardRepository {
   const known = new Map<string, ReviewCard>()
-  const lists = new ReadCache<ReviewCard[]>()
-  const due = new ReadCache<ReviewCard[]>()
-  const counts = new ReadCache<number>()
+  const lists = new ReadCache(persistIn(store, 'cards:list', z.array(ReviewCardSchema)))
+  const due = new ReadCache(persistIn(store, 'cards:due', z.array(ReviewCardSchema)))
+  const counts = new ReadCache(persistIn(store, 'cards:count', z.number().int().nonnegative()))
   const patch = (row: ReviewCard, payload: Record<string, unknown>) => {
     const r = ReviewResultSchema.safeParse(payload)
     return r.success ? { ...row, ...r.data } : row
   }
   const overlay = async (rows: ReviewCard[]) => {
     for (const c of rows) known.set(c.id, c)
-    return overlayPending(rows, await queue.pendingMutations(), 'sm2_cards', noInsert, patch)
+    return overlayPending(rows, await queue.pendingMutations(), 'sm2_cards', cardFromInsert, patch)
   }
 
   return {
     async list(filter) {
-      return overlay(await lists.read(JSON.stringify(filter ?? {}), () => inner.list(filter)))
+      const rows = await overlay(await lists.read(JSON.stringify(filter ?? {}), () => inner.list(filter)))
+      // Thẻ vừa tạo offline cũng phải qua đúng bộ lọc (môn / tài liệu nguồn)
+      return rows.filter((c) => (!filter?.subjectId || c.subjectId === filter.subjectId) && (!filter?.sourceRefId || c.sourceRefId === filter.sourceRefId))
     },
     async listDue(query) {
-      const key = JSON.stringify({ ...query, at: query.at.toISOString().slice(0, 16) })
+      // Khóa KHÔNG chứa `at`: mất mạng thì dùng lần đọc gần nhất (kể cả trước khi tải lại trang), lọc lại theo `at` bên dưới
+      const key = JSON.stringify({ subjectId: query.subjectId ?? null, limit: query.limit })
       const rows = await overlay(await due.read(key, () => inner.listDue(query)))
       const at = query.at.getTime()
-      return rows.filter((c) => Date.parse(c.nextReviewAt) <= at)
+      return rows
+        .filter((c) => Date.parse(c.nextReviewAt) <= at && (!query.subjectId || c.subjectId === query.subjectId))
+        .sort((a, b) => Date.parse(a.nextReviewAt) - Date.parse(b.nextReviewAt))
+        .slice(0, query.limit)
     },
     async countDue(at) {
-      const base = await counts.read(at.toISOString().slice(0, 16), () => inner.countDue(at))
-      // Thẻ vừa chấm (chưa gửi) mà trước đó đến hạn -> không còn đến hạn nữa
+      const base = await counts.read('due', () => inner.countDue(at))
       const t = at.getTime()
-      let reviewed = 0
+      let delta = 0
       for (const m of await queue.pendingMutations()) {
-        const card = m.entity === 'sm2_cards' && m.status === 'pending' ? known.get(m.recordId) : undefined
+        if (m.entity !== 'sm2_cards' || m.status !== 'pending') continue
+        if (m.op === 'insert') {
+          // Thẻ tạo offline (server chưa đếm) và đang đến hạn -> cộng thêm
+          const c = cardFromInsert(m.payload)
+          if (c && Date.parse(c.nextReviewAt) <= t) delta++
+          continue
+        }
+        // Thẻ vừa chấm (chưa gửi) mà trước đó đến hạn -> không còn đến hạn nữa
+        const card = known.get(m.recordId)
         const r = ReviewResultSchema.safeParse(m.payload)
-        if (card && r.success && Date.parse(card.nextReviewAt) <= t && Date.parse(r.data.nextReviewAt) > t) reviewed++
+        if (card && r.success && Date.parse(card.nextReviewAt) <= t && Date.parse(r.data.nextReviewAt) > t) delta--
       }
-      return Math.max(0, base - reviewed)
+      return Math.max(0, base + delta)
     },
-    create: (input) => inner.create(input),
+    async create(input) {
+      const card = ReviewCardSchema.parse({ id: crypto.randomUUID(), ...NewReviewCardSchema.parse(input), ...freshCardState(new Date()) })
+      await queue.enqueue({ entity: 'sm2_cards', op: 'insert', recordId: card.id, payload: { ...card } })
+      known.set(card.id, card)
+      return card
+    },
     async saveReview(id, result) {
       const r = ReviewResultSchema.parse(result)
       const current = known.get(id)
@@ -84,13 +118,16 @@ export function createOfflineCards(inner: CardRepository, queue: SyncQueue): Car
       known.set(id, next)
       return next
     },
-    remove: (id) => inner.remove(id),
+    async remove(id) {
+      await queue.enqueue({ entity: 'sm2_cards', op: 'delete', recordId: id, payload: {} })
+      known.delete(id)
+    },
   }
 }
 
-export function createOfflineMistakes(inner: MistakeRepository, queue: SyncQueue): MistakeRepository {
+export function createOfflineMistakes(inner: MistakeRepository, queue: SyncQueue, store?: ReadStore): MistakeRepository {
   const known = new Map<string, Mistake>()
-  const lists = new ReadCache<Mistake[]>()
+  const lists = new ReadCache(persistIn(store, 'mistakes:list', z.array(MistakeSchema)))
   const patch = (row: Mistake, payload: Record<string, unknown>) => {
     const p = MistakePatchSchema.safeParse(payload)
     return p.success ? mergeDefined(row, p.data) : row
@@ -100,9 +137,15 @@ export function createOfflineMistakes(inner: MistakeRepository, queue: SyncQueue
     async list(filter) {
       const rows = await lists.read(JSON.stringify(filter ?? {}), () => inner.list(filter))
       for (const m of rows) known.set(m.id, m)
-      return overlayPending(rows, await queue.pendingMutations(), 'mistake_vault', noInsert, patch)
+      const merged = overlayPending(rows, await queue.pendingMutations(), 'mistake_vault', mistakeFromInsert, patch)
+      return filter?.subjectId ? merged.filter((m) => m.subjectId === filter.subjectId) : merged
     },
-    create: (input) => inner.create(input),
+    async create(input) {
+      const mistake = MistakeSchema.parse({ id: crypto.randomUUID(), ...NewMistakeSchema.parse(input), mastered: false, createdAt: new Date().toISOString() })
+      await queue.enqueue({ entity: 'mistake_vault', op: 'insert', recordId: mistake.id, payload: { ...mistake } })
+      known.set(mistake.id, mistake)
+      return mistake
+    },
     async update(id, input) {
       const changes = definedOnly(MistakePatchSchema.parse(input))
       const current = known.get(id)
@@ -112,6 +155,9 @@ export function createOfflineMistakes(inner: MistakeRepository, queue: SyncQueue
       known.set(id, next)
       return next
     },
-    remove: (id) => inner.remove(id),
+    async remove(id) {
+      await queue.enqueue({ entity: 'mistake_vault', op: 'delete', recordId: id, payload: {} })
+      known.delete(id)
+    },
   }
 }

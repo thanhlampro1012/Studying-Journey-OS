@@ -52,6 +52,25 @@ export const BINAURAL_BANDS = [
   { hz: 40, label: 'Gamma 40Hz', hint: 'Học sâu' },
 ] as const
 
+type SceneGains = Pick<AudioMix, 'binauralGain' | 'brownNoiseGain' | 'pinkNoiseGain' | 'rainGain'>
+
+/** Cảnh âm thanh 1 chạm: đặt cả 4 lớp cùng lúc (dải sóng não giữ nguyên lựa chọn của người dùng). */
+export const SOUND_SCENES: { id: string; label: string; hint: string; gains: SceneGains }[] = [
+  { id: 'rain', label: 'Tiếng mưa', hint: 'Chỉ mưa rào', gains: { binauralGain: 0, brownNoiseGain: 0, pinkNoiseGain: 0, rainGain: 0.6 } },
+  { id: 'brainwave', label: 'Sóng não', hint: 'Chỉ binaural — cần tai nghe', gains: { binauralGain: 0.2, brownNoiseGain: 0, pinkNoiseGain: 0, rainGain: 0 } },
+  { id: 'rain-brainwave', label: 'Mưa + sóng não', hint: 'Mưa nền, sóng não nhẹ', gains: { binauralGain: 0.12, brownNoiseGain: 0, pinkNoiseGain: 0, rainGain: 0.5 } },
+  { id: 'brown', label: 'Brown noise', hint: 'Trầm, che tiếng ồn', gains: { binauralGain: 0, brownNoiseGain: 0.4, pinkNoiseGain: 0, rainGain: 0 } },
+]
+
+/** Bộ trộn đang khớp đúng cảnh nào (để tô sáng nút). */
+export function matchScene(mix: AudioMix): string | null {
+  const same = (a: number, b: number) => Math.abs(a - b) < 0.005
+  const scene = SOUND_SCENES.find(({ gains: g }) =>
+    same(g.binauralGain, mix.binauralGain) && same(g.brownNoiseGain, mix.brownNoiseGain) && same(g.pinkNoiseGain, mix.pinkNoiseGain) && same(g.rainGain, mix.rainGain),
+  )
+  return scene?.id ?? null
+}
+
 export const TIMER_PATTERNS = [
   { focus: 25, rest: 5 },
   { focus: 50, rest: 10 },

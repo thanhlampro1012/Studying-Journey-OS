@@ -5,14 +5,16 @@
  *   Server đã đổi (sửa ở thiết bị khác) -> KHÔNG ghi đè; lưu bản của client thành ghi chú "(Conflict Copy)".
  *   Bản sao dùng id = id của mutation, nên gửi lại cũng không tạo 2 bản sao.
  * - thẻ ôn / lỗi sai / môn học: last-write-wins (xung đột hiếm và vô hại: lịch ôn, cờ "đã khắc phục", số chương).
+ * - delete: xóa theo id; gửi lại khi bản ghi đã mất cũng không lỗi (DELETE 0 dòng vẫn thành công).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { extractWikiLinks } from '@/lib/wikiLinks'
-import { ReviewResultSchema } from '@/types/cards'
-import { FocusSessionSchema, MistakePatchSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema } from '@/types/domain'
+import { ReviewCardSchema, ReviewResultSchema } from '@/types/cards'
+import { FocusSessionSchema, MistakePatchSchema, MistakeSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema } from '@/types/domain'
 import { EntityNotFoundError, type IRepository } from '@/repositories/IRepository'
 import { newFocusSessionToRow, newSubjectToRow } from '@/repositories/supabase/mappers'
+import { UUID } from '@/repositories/supabase/supabaseCards'
 import { unwrap } from '@/repositories/supabase/unwrap'
 import type { QueuedMutation } from './lib/mutation'
 import type { Applier, ApplyResult } from './syncEngine'
@@ -113,12 +115,60 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
           unwrap(await client.from('focus_sessions').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
           return { kind: 'applied' }
         }
-        case 'sm2_cards':
-          await inner.cards.saveReview(m.recordId, ReviewResultSchema.parse(m.payload))
+        case 'sm2_cards': {
+          if (m.op === 'update') {
+            await inner.cards.saveReview(m.recordId, ReviewResultSchema.parse(m.payload))
+            return { kind: 'applied' }
+          }
+          if (m.op === 'delete') {
+            unwrap(await client.from('sm2_cards').delete().eq('id', m.recordId))
+            return { kind: 'applied' }
+          }
+          const c = ReviewCardSchema.parse(m.payload)
+          const row = {
+            id: c.id,
+            user_id: await requireUserId(),
+            subject_id: c.subjectId,
+            source_type: c.sourceType,
+            source_ref_id: c.sourceRefId && UUID.test(c.sourceRefId) ? c.sourceRefId : null,
+            source_page: c.sourcePage,
+            front_md: c.frontMd,
+            back_md: c.backMd,
+            ease_factor: c.easeFactor,
+            interval_days: c.intervalDays,
+            repetitions: c.repetitions,
+            next_review_at: c.nextReviewAt,
+            last_reviewed_at: c.lastReviewedAt,
+          }
+          unwrap(await client.from('sm2_cards').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
           return { kind: 'applied' }
-        case 'mistake_vault':
-          await inner.mistakes.update(m.recordId, MistakePatchSchema.parse(m.payload))
+        }
+        case 'mistake_vault': {
+          if (m.op === 'update') {
+            await inner.mistakes.update(m.recordId, MistakePatchSchema.parse(m.payload))
+            return { kind: 'applied' }
+          }
+          if (m.op === 'delete') {
+            unwrap(await client.from('mistake_vault').delete().eq('id', m.recordId))
+            return { kind: 'applied' }
+          }
+          const x = MistakeSchema.parse(m.payload)
+          const row = {
+            id: x.id,
+            user_id: await requireUserId(),
+            subject_id: x.subjectId,
+            source_attempt_id: x.sourceAttemptId,
+            chapter_tag: x.chapterTag,
+            title: x.title,
+            problem_md: x.problemMd,
+            wrong_approach_md: x.wrongApproachMd,
+            correct_solution_md: x.correctSolutionMd,
+            root_cause: x.rootCause,
+            mastered: x.mastered,
+          }
+          unwrap(await client.from('mistake_vault').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
           return { kind: 'applied' }
+        }
         case 'subjects': {
           if (m.op === 'update') {
             await inner.subjects.update(m.recordId, SubjectPatchSchema.parse(m.payload))

@@ -1,8 +1,20 @@
 import { Headphones, Power } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import type { AudioMix } from '@/types/domain'
-import { useFocusStore } from './focusStore'
-import { BINAURAL_BANDS } from './presets'
+import { useFocusStore, type AudioSource } from './focusStore'
+import { BINAURAL_BANDS, SOUND_SCENES, matchScene } from './presets'
+import { YouTubeLibrary } from './YouTubeLibrary'
+
+const SOURCES: { id: AudioSource; label: string }[] = [
+  { id: 'mix', label: 'Mưa · sóng não · noise' },
+  { id: 'youtube', label: 'Nhạc YouTube' },
+]
+
+const pill = (active: boolean) =>
+  cn(
+    'rounded-full border px-3 py-1 text-xs transition',
+    active ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:text-foreground',
+  )
 
 type GainKey = 'binauralGain' | 'brownNoiseGain' | 'pinkNoiseGain' | 'rainGain'
 
@@ -18,6 +30,9 @@ export function AudioMixer() {
   const audioOn = useFocusStore((s) => s.audioOn)
   const setMix = useFocusStore((s) => s.setMix)
   const setAudioOn = useFocusStore((s) => s.setAudioOn)
+  const source = useFocusStore((s) => s.audioSource)
+  const setAudioSource = useFocusStore((s) => s.setAudioSource)
+  const scene = matchScene(mix)
 
   return (
     <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="mixer-title">
@@ -37,36 +52,76 @@ export function AudioMixer() {
           <Power className="size-4" aria-hidden /> {audioOn ? 'Đang phát' : 'Đang tắt'}
         </button>
       </header>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Tổng hợp trực tiếp bằng Web Audio API — không tải file nhạc nào, độ trễ 0.
-      </p>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Dải sóng não">
-        {BINAURAL_BANDS.map((band) => (
+      <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1" role="radiogroup" aria-label="Nguồn âm thanh">
+        {SOURCES.map((s) => (
           <button
-            key={band.hz}
+            key={s.id}
             type="button"
             role="radio"
-            aria-checked={mix.binauralHz === band.hz}
-            title={band.hint}
-            onClick={() => setMix({ binauralHz: band.hz })}
+            aria-checked={source === s.id}
+            onClick={() => setAudioSource(s.id)}
             className={cn(
-              'rounded-full border px-3 py-1 text-xs transition',
-              mix.binauralHz === band.hz
-                ? 'border-primary bg-primary/15 text-primary'
-                : 'border-border text-muted-foreground hover:text-foreground',
+              'rounded-md px-2 py-1.5 text-xs font-medium transition',
+              source === s.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            {band.label}
+            {s.label}
           </button>
         ))}
       </div>
 
-      <ul className="mt-5 space-y-4">
-        {LAYERS.map((layer) => (
-          <MixerSlider key={layer.key} layer={layer} value={mix[layer.key]} onChange={setMix} />
-        ))}
-      </ul>
+      {source === 'youtube' ? (
+        <div className="mt-4">
+          <YouTubeLibrary />
+        </div>
+      ) : (
+        <>
+          <p className="mt-3 text-xs text-muted-foreground">Tổng hợp trực tiếp bằng Web Audio API — không tải file nhạc nào, chạy cả khi offline.</p>
+
+          <p className="mt-4 text-xs font-medium text-muted-foreground">Chọn nhanh</p>
+          <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Cảnh âm thanh">
+            {SOUND_SCENES.map((sc) => (
+              <button
+                key={sc.id}
+                type="button"
+                aria-pressed={scene === sc.id}
+                title={sc.hint}
+                onClick={() => {
+                  setMix(sc.gains)
+                  if (!audioOn) setAudioOn(true)
+                }}
+                className={pill(scene === sc.id)}
+              >
+                {sc.label}
+              </button>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs font-medium text-muted-foreground">Dải sóng não</p>
+          <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Dải sóng não">
+            {BINAURAL_BANDS.map((band) => (
+              <button
+                key={band.hz}
+                type="button"
+                role="radio"
+                aria-checked={mix.binauralHz === band.hz}
+                title={band.hint}
+                onClick={() => setMix({ binauralHz: band.hz })}
+                className={pill(mix.binauralHz === band.hz)}
+              >
+                {band.label}
+              </button>
+            ))}
+          </div>
+
+          <ul className="mt-5 space-y-4">
+            {LAYERS.map((layer) => (
+              <MixerSlider key={layer.key} layer={layer} value={mix[layer.key]} onChange={setMix} />
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
 }

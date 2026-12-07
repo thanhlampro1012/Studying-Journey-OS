@@ -15,6 +15,7 @@ import { useScratchpadStore } from '@/features/scratchpad/scratchpadStore'
 import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
+import { YouTubePlayer } from '@/features/focus-studio/YouTubePlayer'
 import { ConflictNotices, SyncIndicator } from '@/features/sync/SyncIndicator'
 import { MobileNav } from './MobileNav'
 import { NAV_ITEMS, SidebarLink } from './navigation'
@@ -94,6 +95,8 @@ export function AppShell() {
       <div className="print:hidden">
         <FocusDock />
       </div>
+      {/* Ngoài <Outlet/>: chuyển trang nhạc YouTube vẫn phát */}
+      <YouTubePlayer />
       <MicroLogDialog />
       <ConflictNotices />
       <CommandPalette />

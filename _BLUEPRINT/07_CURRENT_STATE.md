@@ -1,6 +1,15 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-06 · phiên bản `0.12.0` (thêm: môn học offline, nhập bài CP từ Drive, Analytics RPC, Google Picker)
+- **Cập nhật lần cuối:** 2026-12-07 · phiên bản `0.14.0` (thêm: nguồn âm thanh mưa/sóng não/YouTube; trước đó 0.13.0 offline thẻ + cache bền)
+- **0.14.0** (nhật ký mục 57–59):
+  - `focus-studio/lib/youtube.ts` thuần (`parseYouTubeInput`, `embedUrl` nocookie + `enablejsapi` + `origin`, `playerCommand`, `parsePlayerMessage`, `playerErrorText`); `STARTER_YOUTUBE = []` (Lofi Girl chặn nhúng, lỗi 150).
+  - `PersistedFocus` thêm `audioSource` ('mix'|'youtube'), `youtubeList` (≤30, `.catch`), `youtubeActiveId`; store: `setAudioSource/addYouTube/removeYouTube/selectYouTube/closeYouTube`, `youtubeShown` (không lưu), `usesYouTube` (danh sách trống → bộ trộn), `activeYouTube`. `audioMix` của phiên chỉ ghi khi nghe bộ trộn.
+  - UI: `AudioMixer` 2 tab + `SOUND_SCENES`/`matchScene` (presets.ts); `YouTubeLibrary.tsx`; `YouTubePlayer.tsx` nổi trong AppShell ngoài Outlet (postMessage chỉ tới `YOUTUBE_ORIGIN`, kiểm `e.source`, sandbox + oxlint-disable có lý do).
+  - `tests/unit/supabaseApplier.test.ts` (client giả). Vitest **510/510**, E2E **18/18**; đã thử YouTube thật (play/pause/volume/chuyển trang).
+- **0.13.0** (nhật ký mục 54–56):
+  - `offlineStudy.ts`: thẻ ôn tạo (UUID + `freshCardState`) / chấm / xóa và lỗi sai tạo / sửa / xóa đều qua hàng đợi; list lọc lại theo bộ lọc, `listDue` sắp theo hạn, `countDue` cộng thẻ tạo offline đang đến hạn. Applier: `sm2_cards`/`mistake_vault` insert = upsert `ignoreDuplicates` (`source_ref_id` chỉ khi là UUID — `UUID` export từ `supabaseCards.ts`), delete = xóa theo id. Applier chưa có unit test.
+  - `ReadCache(persist?)` + `persistIn(store, namespace, schema)`; `sync/readStore.ts` (Dexie `studyos-cache-<userId>`, bảng `entries`); lỗi mạng + RAM trống → đọc đĩa qua Zod. Khóa `cards:due` bỏ `at`, `cards:count` cố định. `AuthProvider.signOut` → `deleteReadStore(userId)` (hàng đợi giữ nguyên).
+  - Vitest **473/473** (58 file), E2E 17/17, lint/tsc sạch.
 - **0.12.0** (nhật ký mục 49–53):
   - `sync/offline/offlineSubjects.ts`: `SyncEntity` thêm `subjects`; tạo bằng UUID client (FIFO giữ khóa ngoại), sửa LWW, `getById` xem insert đang chờ TRƯỚC khi hỏi server; applier upsert `ignoreDuplicates`; `QUERY_ROOT.subjects`.
   - `algo/lib/driveImport.ts` (`planDriveImport`: tên có số đầu hoặc folder lá = bài, folder giữa = tag, `externalId = gd-<id>` cắt 40 ký tự) + `DriveImportPanel.tsx`; `driveService.listDriveFolders` (1–2 request, `driveGet` thử lại 401); `useDriveSession` export.
@@ -138,7 +147,7 @@
 - [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
 - [x] **Tùy chọn (v2):** Analytics bằng SQL RPC (`006`) + Google Picker — xong ở 0.12.0 (`2ec1796`, CI xanh).
 - **Dò server 07/12:** 001–004 ✅ (có `drive_folder_id`, `search_tsv`) · RPC `006` ❌ 404 (chưa chạy) · `005` không dò được · function `codeforces-sync` + `google-drive` ❌ chưa deploy · GitHub Variables chỉ có `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (chưa có `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`) · script thêm 4 môn: không dò được (RLS).
-- [ ] **(Claude, khi có Deno)** `deno check supabase/functions/google-drive/index.ts` (06/12 bị chặn tải Deno qua npx).
+- [x] Kiểm Edge Function thay `deno check` (07/12): `tsc` + shim Deno (map `npm:` vào `node_modules`) cho `google-drive` + `codeforces-sync` → sạch, lỗi cài thử bị bắt. Vẫn nên `deno check` thật khi có Deno.
 
 ## Vấn đề / Quyết định kỹ thuật mới phát sinh
 
@@ -154,7 +163,7 @@
 - **Drive dùng `drive.readonly` + Edge Function liệt kê PDF** thay vì Google Picker (`drive.file`): Delta Sync cần đọc được thay đổi của MỌI tệp PDF; Picker chỉ cấp quyền từng tệp đã chọn.
 - **Trả focus sau khi đóng menu phải làm trong `useEffect`**: gọi `focus()` ngay trong handler bị React render lại làm mất (focus rơi về `body`).
 
-- **Offline Sync — giới hạn có chủ đích:** bộ nhớ đọc gần nhất chỉ trong RAM (tải lại trang lúc offline thì cần mạng lần đầu); chỉ 4 nhóm ghi đi qua hàng đợi (ghi chú, phiên tập trung, chấm thẻ, cập nhật lỗi sai), thao tác hiếm (tạo môn, đề thi...) vẫn gọi thẳng server. Chấm thẻ/sửa lỗi sai chưa từng đọc → gửi thẳng.
+- **Offline Sync — giới hạn có chủ đích:** bản đệm đọc lưu RAM + IndexedDB (0.13.0; chỉ những truy vấn đã từng đọc online mới có bản offline); nhóm ghi qua hàng đợi: môn học, ghi chú, phiên tập trung, thẻ ôn, lỗi sai; còn lại (đề thi, bài thuật toán, hồ sơ...) gọi thẳng server. Chấm thẻ/sửa lỗi sai chưa từng đọc → gửi thẳng.
 - **Hàng đợi tách theo tài khoản** (`studyos-sync-<userId>`): đăng xuất khi còn thay đổi chưa gửi, người khác đăng nhập cùng máy cũng không bao giờ gửi nhầm vào tài khoản của họ.
 
 - **Zod 4: `.partial()` VẪN điền `.default()`** cho key vắng mặt → patch chỉ đổi tiêu đề từng xóa sạch nội dung ghi chú (`2f16d99`).
@@ -179,7 +188,7 @@
 - Flowtime dùng `endTimestamp: null` (không dùng `Infinity`, JSON hóa thành `null`).
 - PDF trên máy là dữ liệu của thiết bị (queryKey `['device', ...]`), không đồng bộ cloud và không nằm trong bản sao lưu.
 - pdf.js 6 bỏ `isEvalSupported`; worker nạp qua `pdfjs-dist/build/pdf.worker.min.mjs?url`. katex ép một phiên bản qua `overrides`.
-- **`npm audit` (04/12):** cảnh báo *moderate* ở `glob`/`minimatch` qua `vite-plugin-pwa` → `workbox-build` (chỉ lúc build). `npm audit fix --force` sẽ hạ vite-plugin-pwa (breaking) → KHÔNG làm, chờ workbox.
+- **`npm audit` (04/12):** cảnh báo *moderate* ở `glob`/`minimatch` qua `vite-plugin-pwa` → `workbox-build` (chỉ lúc build). `npm audit fix --force` sẽ hạ vite-plugin-pwa (breaking) → KHÔNG làm, chờ workbox. Kiểm lại 07/12: vẫn vậy.
 - **Lint: không dùng typescript-eslint** (chưa hỗ trợ TS 7) → Oxlint. Khi thêm chỗ cố ý vi phạm luật, dùng `// oxlint-disable-next-line <rule> -- lý do`.
 - **Không có `VITE_SENTRY_DSN` lúc build thì chunk Sentry không tồn tại** (`if (!import.meta.env.VITE_SENTRY_DSN) return` trước `import()` để Rollup loại nhánh chết). Đổi DSN trên Vercel phải Redeploy.
 - **Cloud Repository dùng `peekSupabase()`** — chỉ hợp lệ vì ModeGate chỉ dựng `RepositoryProvider` cloud khi `status === 'signed-in'`. Nếu sau này cho vào Cloud Mode trước khi đăng nhập thì phải đổi sang chờ `loadSupabase()`.

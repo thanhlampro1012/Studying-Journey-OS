@@ -24,11 +24,14 @@ import {
 } from './lib/timer'
 import { localizeTimer, nextRev, shouldApply, type FocusSyncMessage } from './lib/focusSync'
 import { mergePersisted, type FinishedSession, type FocusConfig, type PersistedFocus } from './focusPersistence'
+import { MAX_YOUTUBE_ITEMS, STARTER_YOUTUBE, type YouTubeItem } from './lib/youtube'
 import { SILENT_MIX } from './presets'
 
 export interface FocusState extends PersistedFocus {
   /** Âm thanh đang phát — không lưu lại vì trình duyệt yêu cầu thao tác người dùng để phát tiếng. */
   audioOn: boolean
+  /** Trình phát YouTube đang hiện (giữ lại khi tạm dừng để phát tiếp đúng chỗ; nút X mới gỡ hẳn). */
+  youtubeShown: boolean
   start: () => void
   pause: () => void
   resume: () => void
@@ -43,6 +46,11 @@ export interface FocusState extends PersistedFocus {
   setMix: (patch: Partial<AudioMix>) => void
   setAudioOn: (on: boolean) => void
   setMasterVolume: (volume: number) => void
+  setAudioSource: (source: AudioSource) => void
+  addYouTube: (item: YouTubeItem) => void
+  removeYouTube: (id: string) => void
+  selectYouTube: (id: string) => void
+  closeYouTube: () => void
   setSubject: (subjectId: string | null) => void
   setZenMode: (on: boolean) => void
   clearPendingLog: () => void
@@ -62,7 +70,20 @@ const DEFAULTS: PersistedFocus = {
   pendingLog: null,
   owner: null,
   rev: 0,
+  audioSource: 'mix',
+  youtubeList: STARTER_YOUTUBE,
+  youtubeActiveId: null,
 }
+
+export type AudioSource = PersistedFocus['audioSource']
+
+/** Mục YouTube đang chọn (id không còn trong danh sách -> mục đầu tiên). */
+export function activeYouTube(s: Pick<PersistedFocus, 'youtubeList' | 'youtubeActiveId'>): YouTubeItem | null {
+  return s.youtubeList.find((x) => x.id === s.youtubeActiveId) ?? s.youtubeList[0] ?? null
+}
+
+/** YouTube chỉ "có hiệu lực" khi có ít nhất 1 mục; danh sách trống -> dùng bộ trộn, để nút tai nghe luôn ra tiếng. */
+export const usesYouTube = (s: Pick<PersistedFocus, 'audioSource' | 'youtubeList'>) => s.audioSource === 'youtube' && s.youtubeList.length > 0
 
 /** Phiên focus ngắn hơn 1 phút không đáng ghi nhật ký (bấm nhầm, thử nút). */
 export const MIN_LOGGED_MINUTES = 1
@@ -122,7 +143,7 @@ export const useFocusStore = create<FocusState>()(
                 subjectId: s.subjectId,
                 plannedMinutes: Math.round(finished.plannedMs / 60_000),
                 actualMinutes,
-                audioMix: s.audioOn ? s.mix : null,
+                audioMix: s.audioOn && !usesYouTube(s) ? s.mix : null,
                 startedAt: finished.startedAt,
                 endedAt: finished.endedAt,
               }
@@ -132,11 +153,12 @@ export const useFocusStore = create<FocusState>()(
       return {
         ...DEFAULTS,
         audioOn: false,
+        youtubeShown: false,
 
         start: () => {
           const { config, audioOn, mix } = get()
           set({ timer: startTimer({ mode: config.mode, minutes: config.focusMinutes }, Date.now()), pendingLog: null, owner: getDeviceId() })
-          if (audioOn) void audioEngine.play(mix)
+          if (audioOn && !usesYouTube(get())) void audioEngine.play(mix)
           publish()
         },
         pause: () => {
@@ -186,13 +208,47 @@ export const useFocusStore = create<FocusState>()(
         setMix: (patch) => {
           const mix = { ...get().mix, ...patch }
           set({ mix })
-          if (get().audioOn) void audioEngine.play(mix)
+          if (get().audioOn && !usesYouTube(get())) void audioEngine.play(mix)
         },
+        // YouTube tự phát / dừng theo `audioOn` (xem YouTubePlayer); bộ trộn thì điều khiển audioEngine
         setAudioOn: (on) => {
-          set({ audioOn: on })
-          if (on) void audioEngine.play(get().mix)
+          const youtube = usesYouTube(get())
+          set(on && youtube ? { audioOn: on, youtubeShown: true } : { audioOn: on })
+          if (on && !youtube) void audioEngine.play(get().mix)
           else void audioEngine.pause()
         },
+        setAudioSource: (audioSource) => {
+          set({ audioSource })
+          const youtube = usesYouTube(get())
+          set({ youtubeShown: youtube && get().audioOn })
+          if (!get().audioOn) return
+          if (youtube) void audioEngine.pause()
+          else void audioEngine.play(get().mix)
+        },
+        addYouTube: (item) => {
+          const list = get().youtubeList
+          if (list.length >= MAX_YOUTUBE_ITEMS) return
+          const wasYouTube = usesYouTube(get())
+          set({ youtubeList: [...list, item], youtubeActiveId: item.id })
+          // Mục đầu tiên khi đang chọn nguồn YouTube + đang phát bộ trộn dự phòng -> chuyển sang YouTube
+          if (!wasYouTube && usesYouTube(get()) && get().audioOn) {
+            set({ youtubeShown: true })
+            void audioEngine.pause()
+          }
+        },
+        removeYouTube: (id) => {
+          const youtubeList = get().youtubeList.filter((x) => x.id !== id)
+          const youtubeActiveId = get().youtubeActiveId === id ? (youtubeList[0]?.id ?? null) : get().youtubeActiveId
+          const wasYouTube = usesYouTube(get())
+          set({ youtubeList, youtubeActiveId })
+          // Xóa hết nhạc khi đang nghe YouTube -> quay về bộ trộn (nút tai nghe vẫn "đang phát" thì phải có tiếng)
+          if (wasYouTube && !usesYouTube(get())) {
+            set({ youtubeShown: false })
+            if (get().audioOn) void audioEngine.play(get().mix)
+          }
+        },
+        selectYouTube: (youtubeActiveId) => set({ youtubeActiveId }),
+        closeYouTube: () => set({ youtubeShown: false, audioOn: false }),
         setMasterVolume: (volume) => {
           set({ masterVolume: volume })
           audioEngine.setMasterVolume(volume)
@@ -237,6 +293,9 @@ export const useFocusStore = create<FocusState>()(
         pendingLog: s.pendingLog,
         owner: s.owner,
         rev: s.rev,
+        audioSource: s.audioSource,
+        youtubeList: s.youtubeList,
+        youtubeActiveId: s.youtubeActiveId,
       }),
       merge: (persisted, current) => mergePersisted(persisted, current),
       onRehydrateStorage: () => (state) => audioEngine.setMasterVolume(state?.masterVolume ?? 0.8),

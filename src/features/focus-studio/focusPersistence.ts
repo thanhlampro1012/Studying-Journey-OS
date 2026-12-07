@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import { AudioMixSchema } from '@/types/domain'
+import { MAX_YOUTUBE_ITEMS, STARTER_YOUTUBE, YouTubeItemSchema } from './lib/youtube'
 
 const base = {
   mode: z.enum(['pomodoro', 'flowtime']),
@@ -60,6 +61,11 @@ export const PersistedFocusSchema = z.object({
   owner: z.string().nullable().default(null),
   /** Realtime Pomodoro: số thứ tự thay đổi gần nhất đã thấy (xem lib/focusSync.ts). */
   rev: z.number().int().nonnegative().default(0),
+  /** Nguồn âm thanh: bộ trộn tổng hợp (mưa, sóng não, noise) hoặc nhạc YouTube của người dùng. */
+  audioSource: z.enum(['mix', 'youtube']).catch('mix').default('mix'),
+  // `.catch`: một mục hỏng (sửa tay / bản cũ) chỉ làm mất danh sách nhạc, KHÔNG làm mất đồng hồ + cấu hình
+  youtubeList: z.array(YouTubeItemSchema).max(MAX_YOUTUBE_ITEMS).catch(STARTER_YOUTUBE).default(STARTER_YOUTUBE),
+  youtubeActiveId: z.string().nullable().catch(null).default(null),
 })
 export type PersistedFocus = z.infer<typeof PersistedFocusSchema>
 

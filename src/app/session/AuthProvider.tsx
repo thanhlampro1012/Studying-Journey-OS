@@ -74,8 +74,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         if (!supabase) return
+        const ownerId = session?.user.id
         const { error } = await supabase.auth.signOut()
         if (error) throw error
+        // Máy dùng chung: xóa bản đệm đọc của tài khoản (hàng đợi thay đổi chưa gửi thì GIỮ, để lần sau gửi tiếp)
+        if (ownerId) await import('@/sync/readStore').then((m) => m.deleteReadStore(ownerId)).catch(() => undefined)
       },
     }),
     [status, session, supabase],

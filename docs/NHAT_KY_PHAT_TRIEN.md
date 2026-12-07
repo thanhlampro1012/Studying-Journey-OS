@@ -1237,3 +1237,63 @@ Hộp chọn tệp "chính chủ" của Google: tìm kiếm, duyệt folder, m�
 - **Chưa chạy với server thật:** RPC `006` (bạn cần chạy SQL), Picker (cần API key), nhập bài CP (cần Drive đã kết nối).
 
 **Câu hỏi phỏng vấn tự luyện:** Vì sao id do client sinh lại quan trọng cho offline-first? · Hàng đợi FIFO giúp giữ toàn vẹn khóa ngoại thế nào? · `SECURITY INVOKER` khác `SECURITY DEFINER` ra sao, và vì sao chọn INVOKER ở đây? · Vì sao vẫn tính 14 ngày gần nhất ở client dù đã có RPC? · API key "công khai" thì bảo vệ bằng cách nào?
+
+---
+
+# Phần 10 — Thẻ ôn + lỗi sai offline, bản đệm đọc bền (0.13.0, 07/12/2026)
+
+## 54. Tạo / xóa thẻ ôn và lỗi sai khi mất mạng
+
+Trước đây chỉ *chấm* thẻ và *sửa* lỗi sai đi qua hàng đợi; *tạo* và *xóa* vẫn gọi thẳng server → đang offline mà bôi đen PDF + `Alt + N` là báo lỗi. Giờ cả 3 thao tác đều vào hàng đợi, giống ghi chú:
+- **Tạo:** id là UUID do app sinh, thẻ mới mang trạng thái SM-2 ban đầu (`freshCardState`) → hiện ngay trong danh sách, trong "đến hạn hôm nay" và bộ đếm. Ví dụ đời thường: viết phiếu có số thứ tự sẵn rồi mới bỏ vào hòm thư — gửi 2 lần thì bưu điện thấy trùng số, chỉ nhận 1 (`upsert ... ignoreDuplicates`).
+- **Chấm thẻ vừa tạo offline:** hàng đợi *gộp* vào lệnh insert (chỉ gửi 1 bản ghi đầy đủ).
+- **Xóa thẻ vừa tạo offline:** hàng đợi bỏ cả insert lẫn delete — server không bao giờ biết thẻ đó từng tồn tại.
+- Danh sách đọc offline giờ **lọc lại** theo môn/tài liệu và **sắp lại** theo hạn ôn, vì bản ghi tạo offline không đi qua câu truy vấn của server.
+
+## 55. Tải lại trang lúc offline vẫn thấy dữ liệu
+
+`ReadCache` có thêm tầng IndexedDB (`studyos-cache-<userId>`):
+- Đọc online thành công → lưu RAM + ghi đĩa (không chờ ghi, để trang không chậm).
+- Lỗi **mạng** + RAM trống (vừa tải lại trang) → đọc đĩa. Lỗi khác (RLS chặn...) vẫn báo lỗi như cũ — không che lỗi thật.
+- Dữ liệu từ đĩa có thể là phiên bản cũ hoặc bị sửa tay → **qua Zod**; sai thì coi như không có.
+- Tách DB với hàng đợi (`studyos-sync-<userId>`) để **đăng xuất xóa cache** (máy dùng chung) mà **giữ** thay đổi chưa gửi.
+- Khóa của "thẻ đến hạn" bỏ mốc phút, vì nếu giữ thì sau khi tải lại không bao giờ trùng khóa; kết quả vẫn được lọc lại theo giờ hiện tại.
+
+## 56. Việc khác + kiểm chứng
+
+- `deno check` thay thế: máy không có Deno, nên kiểm Edge Function bằng `tsc` + file khai báo giả cho Deno (map `npm:@supabase/supabase-js@2` vào `node_modules`). `google-drive` + `codeforces-sync` sạch; cố ý cài 1 lỗi thì bắt được.
+- `npm audit`: vẫn chỉ cảnh báo *moderate* trong `workbox-build` (chỉ chạy lúc build). Cách "sửa" duy nhất là hạ `vite-plugin-pwa` → không làm.
+- Oxlint sạch · `tsc` sạch · Vitest **473/473** (58 file; mới: `offlineStudyCreate`, `readStore`) · E2E **17/17**.
+- Chưa có test cho `supabaseApplier` (cần Supabase client giả) — các nhánh insert/delete mới chỉ được typecheck, cần thử với server thật.
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao insert + delete chưa gửi thì bỏ cả hai? · Vì sao dữ liệu đọc từ IndexedDB vẫn phải validate? · Vì sao tách DB cache khỏi DB hàng đợi?
+
+---
+
+# Phần 11 — Âm thanh tập trung theo lựa chọn: mưa, sóng não, nhạc YouTube (0.14.0, 07/12/2026)
+
+## 57. Hai nguồn âm thanh, một nút tai nghe
+
+Trong **Focus Studio → Bộ trộn âm thanh** có 2 tab:
+- **Mưa · sóng não · noise** (có sẵn từ trước, tổng hợp bằng Web Audio, chạy cả offline). Thêm hàng **Chọn nhanh**: *Tiếng mưa*, *Sóng não*, *Mưa + sóng não*, *Brown noise*. Bấm một nút là đặt cả 4 thanh trượt cùng lúc và bật tiếng luôn.
+- **Nhạc YouTube**: dán link video hoặc playlist (đặt tên nếu muốn) → bấm để phát. Danh sách lưu trên máy (tối đa 30 mục), cùng chỗ với cấu hình đồng hồ.
+
+Nút tai nghe ở Focus Dock và thanh âm lượng tổng điều khiển nguồn đang chọn. Chọn YouTube mà danh sách trống thì tự dùng bộ trộn — để "đang phát" luôn có tiếng.
+
+## 58. Trình phát YouTube hoạt động thế nào
+
+- Nằm trong AppShell **ngoài `<Outlet/>`** (giống Focus Dock) → chuyển trang nhạc vẫn chạy.
+- Nhúng bằng `youtube-nocookie.com` (chế độ hạn chế cookie). **Không thêm thư viện**: bật/tắt/âm lượng gửi bằng `postMessage` theo giao thức của YouTube (`playVideo`, `pauseVideo`, `setVolume`).
+- `postMessage` chỉ gửi tới đúng origin YouTube (không dùng `'*'`); tin nhắn nhận về phải đến từ đúng origin VÀ đúng iframe, rồi parse an toàn (dữ liệu bên ngoài).
+- Link nhúng chỉ dựng **một lần** khi mở. Đổi link = tải lại video. Tạm dừng chỉ gửi lệnh, nên phát tiếp đúng chỗ đang nghe.
+- Video phải hiện, không được giấu (điều khoản YouTube). Vì vậy trình phát là khung nổi góc phải, có nút thu gọn (điện thoại mở sẵn dạng thu gọn) và nút X để tắt hẳn.
+- Dữ liệu cũ trong localStorage vẫn đọc được: trường mới có `.default()`. Danh sách hỏng chỉ reset danh sách nhờ `.catch()`, không làm mất cấu hình đồng hồ.
+
+## 59. Kiểm chứng
+
+- Đã thử với **YouTube thật**: player báo `onReady` → đang phát (`playerState 1`) → tạm dừng (`2`) → phát tiếp, âm lượng 80 → 30 theo thanh trượt của Dock, chuyển trang vẫn phát.
+- Ban đầu định để sẵn luồng *Lofi Girl*, nhưng kênh này **chặn nhúng** (lỗi 150) → bỏ, danh sách bắt đầu rỗng. App báo lỗi này bằng câu dễ hiểu.
+- Thêm `tests/unit/supabaseApplier.test.ts` (client Supabase giả) cho nhánh insert/delete thẻ ôn + lỗi sai của 0.13.0.
+- Oxlint sạch · `tsc` sạch · Vitest **510/510** (61 file; mới: `youtube`, `focusAudioSource`, `supabaseApplier`) · E2E **18/18** (mới: `focus-youtube.spec.ts`, YouTube được thay bằng trang giả nên không cần Internet).
+
+**Câu hỏi phỏng vấn tự luyện:** Vì sao trình phát phải nằm ngoài Router? · `postMessage` với `targetOrigin` cụ thể bảo vệ được gì? · Vì sao dùng `.catch()` cho từng trường khi đọc localStorage?

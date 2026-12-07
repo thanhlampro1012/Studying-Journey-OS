@@ -9,9 +9,9 @@
 
 ## Triển khai tính năng học tập 0.17.0
 
-Migration 007 đã chạy trên Supabase production. Edge Function `google-drive` v1 đang hoạt động. Đã cấu hình `GOOGLE_CLIENT_ID`, `TOKEN_ENCRYPTION_KEY`, `ALLOWED_REDIRECT_URIS` ở Edge và `VITE_GOOGLE_CLIENT_ID` trên GitHub. Google đã trả về đúng callback Pages và yêu cầu người dùng đăng nhập.
+Migration 007 đã chạy trên Supabase production. Edge Function `google-drive` có đủ `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `TOKEN_ENCRYPTION_KEY` và `ALLOWED_REDIRECT_URIS`. GitHub Pages đã phát hành bản 0.17.0 với `VITE_GOOGLE_CLIENT_ID`.
 
-Điền `GOOGLE_CLIENT_SECRET` của OAuth client đang dùng cho StudyOS vào [Edge Function Secrets của dự án](https://supabase.com/dashboard/project/nqhxwjraylkobddwtcfs/functions/secrets). Sau khi frontend được build với Client ID, mở **Split Reader → Google Drive → Kết nối** để cấp quyền. Lần kết nối đầu tự quét toàn bộ học liệu. Tại thời điểm triển khai có 0 Drive đã kết nối.
+Đăng nhập Cloud Mode, mở **Split Reader → Google Drive → Kết nối Google Drive**, chọn tài khoản rồi cho phép StudyOS đọc học liệu. Khi quay lại StudyOS, ứng dụng tự quét toàn bộ tài liệu hỗ trợ và lưu mốc đồng bộ.
 
 ## Bạn đang ở đâu (Claude kiểm tra ngày 07/12/2026)
 
@@ -29,7 +29,7 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
 | 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | ⬜ Chưa (sau khi chạy lại `005`) | Cần cho Realtime | 10 phút |
-| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Đã có Edge Function và Client ID. Còn secret Google, bản web dùng Client ID và cấp quyền Drive lần đầu. | Cần cho Drive | — |
+| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Đã cấu hình trên Edge và phát hành web. Mỗi tài khoản Google cấp quyền đọc Drive ở lần kết nối đầu. | Cần cho Drive | — |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
 | 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ❌ Chưa (server báo 404 cho `rpc/focus_minutes_by_day`) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
 | 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Chưa (chưa có biến `VITE_GOOGLE_API_KEY`; cần bước 11 trước) | Tùy chọn | 10 phút |

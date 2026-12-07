@@ -22,12 +22,13 @@ import type {
   Profile,
   Subject,
   SubjectPatch,
+  StudyTask,
 } from '@/types/domain'
 import type { NewReviewCard, ReviewCard, ReviewResult } from '@/types/cards'
 import type { ExamAttempt, ExamBank, NewExamAttempt, NewExamBank } from '@/types/exam'
 import type { SearchHit } from '@/types/search'
 
-export type DataMode = 'guest' | 'cloud'
+export type DataMode = 'guest' | 'personal' | 'cloud'
 
 export interface ProfileRepository {
   get(): Promise<Profile | null>
@@ -53,7 +54,7 @@ export interface NoteRepository {
 export interface MistakeRepository {
   /** Mới ghi nhận gần nhất trước. */
   list(filter?: { subjectId?: string }): Promise<Mistake[]>
-  create(input: NewMistake): Promise<Mistake>
+  create(input: NewMistake, id?: string): Promise<Mistake>
   update(id: string, patch: MistakePatch): Promise<Mistake>
   remove(id: string): Promise<void>
 }
@@ -95,8 +96,9 @@ export interface ExamRepository {
   getBank(id: string): Promise<ExamBank | null>
   createBank(input: NewExamBank): Promise<ExamBank>
   /** Xóa đề; lượt thi cũ vẫn còn nhờ snapshot riêng. */
+  updateBank(id: string, input: NewExamBank): Promise<ExamBank>
   removeBank(id: string): Promise<void>
-  saveAttempt(input: NewExamAttempt): Promise<ExamAttempt>
+  saveAttempt(input: NewExamAttempt, attemptId?: string): Promise<ExamAttempt>
   getAttempt(id: string): Promise<ExamAttempt | null>
   /** Mới nhất trước. */
   listAttempts(filter?: { bankId?: string; subjectId?: string; limit?: number }): Promise<ExamAttempt[]>
@@ -107,7 +109,14 @@ export interface SearchRepository {
   query(text: string, limit?: number): Promise<SearchHit[]>
 }
 
+export interface TaskRepository {
+  list(): Promise<StudyTask[]>
+  save(task: StudyTask, isNew: boolean): Promise<void>
+  remove(id: string): Promise<void>
+}
+
 export interface IRepository {
+  readonly tasks: TaskRepository
   readonly mode: DataMode
   readonly profile: ProfileRepository
   readonly subjects: SubjectRepository

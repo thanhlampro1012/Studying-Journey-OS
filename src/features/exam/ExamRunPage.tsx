@@ -6,6 +6,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, Flag, Flame, TriangleAlert } from 'lucide-react'
+import { useAuth } from '@/app/session/AuthProvider'
+import { useRepository } from '@/app/RepositoryProvider'
+import { restoreExamDraft } from './lib/examDraft'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { formatClock } from '@/features/focus-studio/lib/timer'
 import { cn } from '@/lib/cn'
@@ -20,19 +23,43 @@ export default function ExamRunPage() {
   const { bankId } = useParams()
   const [params] = useSearchParams()
   const bank = useBank(bankId)
+  const { userId } = useAuth()
+  const { mode } = useRepository()
   const boss = params.get('mode') === 'boss'
 
   if (bank.isPending) return <p className="text-sm text-muted-foreground">Đang tải đề…</p>
   if (!bank.data) return <p className="text-sm text-destructive">Không tìm thấy đề. <Link to="/exam" className="underline">Về danh sách</Link></p>
-  return <ExamRoom bank={bank.data} boss={boss} />
+  const draftKey = JSON.stringify(['studyos:exam', mode, mode === 'cloud' ? userId : null, bankId, boss])
+  return <ExamRoom key={draftKey} bank={bank.data} boss={boss} draftKey={draftKey} />
 }
 
-function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
+function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; draftKey: string }) {
   const navigate = useNavigate()
   const { submitAttempt } = useExamActions()
-  const [session, setSession] = useState<ExamSession | null>(null)
+  const [session, setSession] = useState<ExamSession | null>(() => {
+    try {
+      return restoreExamDraft(sessionStorage.getItem(draftKey), bank.questions, Date.now())
+    } catch {
+      return null
+    }
+  })
+  const [draftError, setDraftError] = useState(false)
+  useEffect(() => {
+    if (!session) return
+    try {
+      sessionStorage.setItem(draftKey, JSON.stringify(session))
+      setDraftError(false)
+    } catch {
+      setDraftError(true)
+    }
+  }, [session, draftKey])
   const [now, setNow] = useState(() => Date.now())
   const [warning, setWarning] = useState<string | null>(null)
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const saved = useRef(false) // chống lưu một lượt thi hai lần
   const running = session !== null && session.finishedAt === null
   const finished = session?.finishedAt != null
@@ -67,14 +94,14 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
         return next
       })
     }
-    const onUnload = (e: BeforeUnloadEvent) => e.preventDefault()
+    const onUnload = (e: BeforeUnloadEvent) => { if (draftError) e.preventDefault() }
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('beforeunload', onUnload)
     return () => {
       document.removeEventListener('visibilitychange', onVisibility)
       window.removeEventListener('beforeunload', onUnload)
     }
-  }, [running, boss])
+  }, [running, boss, draftError])
 
   // Phím tắt trong lúc thi
   useEffect(() => {
@@ -117,6 +144,8 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
     saved.current = true
     const graded = gradeAttempt({ questions: bank.questions, answers: session.answers, flags: session.flags, seconds: session.seconds, selfMarks })
     const result = await submitAttempt.mutateAsync({
+      attemptId: session.attemptId,
+      mistakeIds: session.mistakeIds,
       bankId: bank.id,
       subjectId: bank.subjectId,
       mode: boss ? 'boss_fight' : 'normal',
@@ -132,7 +161,9 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
       saved.current = false // cho phép bấm lưu lại
       return
     }
+    try { sessionStorage.removeItem(draftKey) } catch { /* storage có thể bị chặn */ }
     const { attempt, mistakesAdded } = result
+    if (!mounted.current) return
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
     void navigate(`/exam/attempts/${attempt.id}?added=${mistakesAdded}`, { replace: true })
   }
@@ -140,7 +171,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
   // Nộp xong: câu tự luận cần tự chấm, không có thì lưu ngay
   const essays = bank.questions.filter((q) => q.questionType === 'essay')
   useEffect(() => {
-    if (finished && essays.length === 0) void save({})
+    if (finished && !submitAttempt.isError && essays.length === 0) void save({})
   })
 
   if (!session) return <Intro bank={bank} boss={boss} onStart={begin} />
@@ -148,7 +179,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
     if (submitAttempt.isError)
       return (
         <div className="text-sm text-destructive">
-          Lưu kết quả thất bại: {submitAttempt.error.message}{' '}
+          Chưa lưu xong bài thi và lỗi sai: {submitAttempt.error.message}{' '}
           <button type="button" onClick={() => { submitAttempt.reset(); if (essays.length === 0) void save({}) }} className="underline">Thử lại</button>
         </div>
       )
@@ -169,6 +200,7 @@ function ExamRoom({ bank, boss }: { bank: ExamBank; boss: boolean }) {
         <button type="button" onClick={submitNow} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">Nộp bài</button>
       </div>
 
+      {draftError && <p role="alert">Trình duyệt chưa lưu được bài nháp. Hãy giữ trang này mở đến khi nộp.</p>}
       {warning && (
         <button type="button" onClick={() => setWarning(null)} className="mb-3 flex w-full items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-left text-sm text-destructive" role="alert">
           <TriangleAlert className="size-4 shrink-0" aria-hidden /> {warning}
@@ -239,7 +271,7 @@ function Intro({ bank, boss, onStart }: { bank: ExamBank; boss: boolean; onStart
           <li>Hết giờ tự động nộp bài.</li>
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Hết giờ sẽ tự nộp bài. Câu sai tự động vào Kho lỗi sai.</p>
+        <p className="mt-3 text-sm text-muted-foreground">Bạn có thể chuyển trang và trở lại trong cùng tab. Đồng hồ vẫn chạy. Câu sai sau khi nộp sẽ vào Kho lỗi sai.</p>
       )}
       <button type="button" onClick={onStart} className="mt-6 rounded-xl bg-primary px-6 py-2.5 font-medium text-primary-foreground hover:opacity-90">
         Bắt đầu làm bài

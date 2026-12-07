@@ -1,4 +1,5 @@
 /** Danh sách trang + link điều hướng, dùng chung cho sidebar (desktop) và menu trượt (mobile). */
+import { useRepository } from './RepositoryProvider'
 import { NavLink } from 'react-router'
 import {
   BarChart3,
@@ -39,6 +40,26 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/graph', label: 'Đồ thị tri thức', icon: Network },
   { to: '/analytics', label: 'Thống kê', icon: BarChart3 },
 ]
+
+export function NavigationItems({ onNavigate }: { onNavigate?: () => void }) {
+  const demo = useRepository().mode === 'guest'
+  const extra = new Set(['/algo', '/english', '/graph'])
+  const render = (item: NavItem) => (
+    <li key={item.to}><SidebarLink item={item} onNavigate={onNavigate} /></li>
+  )
+  if (demo) return NAV_ITEMS.map(render)
+  return <>
+    {NAV_ITEMS.filter((item) => !extra.has(item.to)).map((item) =>
+      render(item.to === '/reader' ? { ...item, label: 'Tài liệu và ghi chú' } : item.to === '/focus' ? { ...item, label: 'Tập trung' } : item),
+    )}
+    <li>
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer rounded-md px-2 py-2 text-muted-foreground">Công cụ bổ sung</summary>
+        <ul>{NAV_ITEMS.filter((item) => extra.has(item.to)).map(render)}</ul>
+      </details>
+    </li>
+  </>
+}
 
 export function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
   const Icon = item.icon

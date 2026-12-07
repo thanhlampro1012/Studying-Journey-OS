@@ -2,8 +2,9 @@
  * Trang Thi thử: danh sách đề, nhập / xuất Portable Deck, đề mini từ Kho lỗi sai, lịch sử thi.
  */
 import { useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { Download, FileUp, Flame, Play, Swords, Trash2, Wand2 } from 'lucide-react'
+import { ExamComposer } from './ExamComposer'
 import { useMistakes } from '@/features/mistakes/useMistakes'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import type { ExamBank } from '@/types/exam'
@@ -15,6 +16,7 @@ import { useAttempts, useBanks, useExamActions } from './useExams'
 const btn = 'flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50'
 
 export default function ExamListPage() {
+  const [params, setParams] = useSearchParams()
   const banks = useBanks()
   const attempts = useAttempts({ limit: 8 })
   const subjects = useSubjects()
@@ -24,6 +26,7 @@ export default function ExamListPage() {
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; lines: string[] } | null>(null)
 
+  const editing = banks.data?.find((b) => b.id === params.get('edit'))
   const subjectName = (id: string | null) => subjects.data?.find((s) => s.id === id)?.name ?? null
   const openMistakes = mistakes.data?.filter((m) => !m.mastered).length ?? 0
 
@@ -63,6 +66,7 @@ export default function ExamListPage() {
         <h1 className="mr-auto flex items-center gap-2 text-xl font-semibold">
           <Swords className="size-5 text-primary" aria-hidden /> Thi thử
         </h1>
+        <button type="button" onClick={() => setParams({ compose: '' })} className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Soạn đề ôn tập</button>
         <button type="button" onClick={() => void startMiniExam()} disabled={openMistakes === 0 || actions.createBank.isPending} className={btn} title="Gom lỗi chưa khắc phục thành đề 15 phút">
           <Wand2 className="size-4" aria-hidden /> Đề diệt lỗi sai ({openMistakes})
         </button>
@@ -72,6 +76,16 @@ export default function ExamListPage() {
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => void importDeck(e.target.files?.[0])} />
       </header>
 
+      {(params.has('compose') || editing) && subjects.data && <ExamComposer
+        key={editing?.id ?? params.get('compose')} bank={editing}
+        subjects={subjects.data}
+        initialSubject={params.get('compose') ?? ''}
+        onClose={() => setParams({})}
+        onCreate={async (input) => {
+          const bank = editing ? await actions.updateBank.mutateAsync({ id: editing.id, input }) : await actions.createBank.mutateAsync(input)
+          void navigate(`/exam/${bank.id}`, { replace: true })
+        }}
+      />}
       {message && (
         <div role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-lg border px-3 py-2 text-sm ${message.tone === 'error' ? 'border-destructive/40 text-destructive' : 'border-primary/40'}`}>
           {message.lines.map((l) => (
@@ -97,6 +111,7 @@ export default function ExamListPage() {
             <Link to={`/exam/${b.id}?mode=boss`} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90" title="Toàn màn hình, cảnh báo chuyển tab">
               <Flame className="size-4" aria-hidden /> Boss Fight
             </Link>
+            <button type="button" className={btn} onClick={() => setParams({ edit: b.id })}>Sửa đề</button>
             <button type="button" onClick={() => exportDeck(b)} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label={`Xuất đề ${b.title}`}>
               <Download className="size-4" />
             </button>
@@ -106,7 +121,7 @@ export default function ExamListPage() {
           </li>
         ))}
       </ul>
-      {banks.data?.length === 0 && <p className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Chưa có đề nào — bấm "Nhập đề" để thêm file Portable Deck (.json).</p>}
+      {banks.data?.length === 0 && <p className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Soạn câu hỏi đầu tiên từ bài giảng hoặc nhập một bộ đề có sẵn.</p>}
 
       {!!attempts.data?.length && (
         <section className="mt-8">

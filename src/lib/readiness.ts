@@ -6,7 +6,7 @@
  * - Điểm thi thử giảm trọng số theo tuổi (bán rã EXAM_HALF_LIFE_DAYS): đề làm hôm qua nói lên trình độ
  *   hiện tại nhiều hơn đề làm cách đây một tháng.
  * - Độ vững thẻ = khoảng ôn SM-2 hiện tại so với MATURE_INTERVAL_DAYS (thẻ ôn cách >= 21 ngày coi như đã nhớ lâu).
- * - Thành phần CHƯA CÓ DỮ LIỆU tính 0 và được báo rõ (`missing`) — chỉ số trung thực, không "làm đẹp".
+ * - Khi thiếu dữ liệu, hiển thị từng thành phần đã biết và chờ đủ dữ liệu mới tính điểm tổng.
  * Hàm thuần: không đọc đồng hồ hệ thống (nhận `now`), dễ test.
  */
 import type { ReviewCard } from '@/types/cards'
@@ -22,10 +22,10 @@ export type ReadinessLevel = 'low' | 'medium' | 'high'
 
 export interface Readiness {
   /** 0–100, đã làm tròn. */
-  score: number
-  level: ReadinessLevel
-  /** Giá trị từng thành phần 0–1; null = chưa có dữ liệu (tính 0 vào điểm). */
-  parts: { coverage: number; exam: number | null; stability: number | null }
+  score: number | null
+  level: ReadinessLevel | null
+  /** Giá trị từng thành phần 0–1; null = chưa có dữ liệu. */
+  parts: { coverage: number | null; exam: number | null; stability: number | null }
   missing: ReadinessPart[]
   /** Thành phần kéo điểm xuống nhiều nhất -> lời khuyên cụ thể. */
   weakest: ReadinessPart
@@ -97,21 +97,23 @@ export function computeReadiness(
   now: Date,
 ): Readiness {
   const parts = {
-    coverage: clamp01(subject.completedChapters / subject.targetChapters),
+    coverage: subject.targetChapters ? clamp01(subject.completedChapters / subject.targetChapters) : null,
     exam: timeWeightedExamScore(attempts, now),
     stability: cardStability(cards),
   }
   const value = (p: ReadinessPart) => parts[p] ?? 0
-  const keys = Object.keys(READINESS_WEIGHTS) as ReadinessPart[]
+  const keys = (Object.keys(READINESS_WEIGHTS) as ReadinessPart[]).filter((p) => p !== 'coverage' || subject.targetChapters > 0)
+  const weight = keys.reduce((sum, p) => sum + READINESS_WEIGHTS[p], 0)
+  const missing = keys.filter((p) => parts[p] === null)
   const raw = keys.reduce((s, p) => s + READINESS_WEIGHTS[p] * value(p), 0)
-  const score = Math.round(raw * 100)
+  const score = missing.length ? null : Math.round(raw * 100 / weight)
   // Thành phần "mất" nhiều điểm nhất = trọng số × phần còn thiếu
   const weakest = keys.reduce((a, b) => (READINESS_WEIGHTS[b] * (1 - value(b)) > READINESS_WEIGHTS[a] * (1 - value(a)) ? b : a))
   return {
     score,
-    level: levelOf(score),
+    level: score === null ? null : levelOf(score),
     parts,
-    missing: keys.filter((p) => p !== 'coverage' && parts[p] === null),
+    missing,
     weakest,
     advice: adviceFor(weakest, subject, parts),
     daysLeft: daysUntil(subject.examDate, now),

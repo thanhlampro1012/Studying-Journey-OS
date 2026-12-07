@@ -22,7 +22,15 @@ export const PDF_MIME = 'application/pdf'
  */
 const EXACT_MIMES = [
   PDF_MIME,
-  'application/json',
+  'application/json', 'application/geo+json', 'application/x-ipynb+json',
+  'application/epub+zip', 'application/zip', 'application/x-zip-compressed', 'application/java-archive',
+  'application/x-tex', 'application/x-latex', 'application/vnd.google-apps.drawing',
+  ...['text', 'spreadsheet', 'presentation', 'text-template', 'spreadsheet-template', 'presentation-template']
+    .map((subtype) => 'application/vnd.oasis.opendocument.' + subtype),
+  ...['word.document', 'word.template', 'excel.sheet', 'excel.template', 'powerpoint.presentation', 'powerpoint.slideshow', 'powerpoint.template']
+    .map((subtype) => 'application/vnd.ms-' + subtype + '.macroEnabled.12'),
+  ...['wordprocessingml.template', 'spreadsheetml.template', 'presentationml.slideshow', 'presentationml.template']
+    .map((subtype) => 'application/vnd.openxmlformats-officedocument.' + subtype),
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',

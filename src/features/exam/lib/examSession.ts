@@ -9,6 +9,8 @@ import type { AnswerValue, ExamQuestion } from '@/types/exam'
 import { isAnswered } from './examGrader'
 
 export interface ExamSession {
+  attemptId: string
+  mistakeIds: Record<string, string>
   questionIds: string[]
   index: number
   answers: Record<string, AnswerValue>
@@ -21,8 +23,10 @@ export interface ExamSession {
   finishedAt: number | null
 }
 
-export function startExam(questions: ExamQuestion[], timeLimitMinutes: number, now: number): ExamSession {
+export function startExam(questions: ExamQuestion[], timeLimitMinutes: number, now: number, attemptId = crypto.randomUUID()): ExamSession {
   return {
+    attemptId,
+    mistakeIds: Object.fromEntries(questions.map((q) => [q.id, crypto.randomUUID()])),
     questionIds: questions.map((q) => q.id),
     index: 0,
     answers: {},

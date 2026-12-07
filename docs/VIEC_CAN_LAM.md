@@ -7,6 +7,12 @@
 > Phần code của **mọi chặng (0–5)** đã xong và có test, gồm cả Chặng 4: Offline Sync, tìm kiếm toàn văn, Realtime Pomodoro, Google Drive. Những việc dưới đây **chỉ bạn làm được**, vì cần tài khoản, khóa bí mật hoặc thao tác trên máy/trình duyệt của bạn.
 > Mình (Claude) không được giữ khóa hay mật khẩu của bạn. **Đừng dán khóa vào khung chat.**
 
+## Triển khai tính năng học tập 0.17.0
+
+Migration 007 đã chạy trên Supabase production. Edge Function `google-drive` v1 đang hoạt động. Đã cấu hình `GOOGLE_CLIENT_ID`, `TOKEN_ENCRYPTION_KEY`, `ALLOWED_REDIRECT_URIS` ở Edge và `VITE_GOOGLE_CLIENT_ID` trên GitHub. Google đã trả về đúng callback Pages và yêu cầu người dùng đăng nhập.
+
+Điền `GOOGLE_CLIENT_SECRET` của OAuth client đang dùng cho StudyOS vào [Edge Function Secrets của dự án](https://supabase.com/dashboard/project/nqhxwjraylkobddwtcfs/functions/secrets). Sau khi frontend được build với Client ID, mở **Split Reader → Google Drive → Kết nối** để cấp quyền. Lần kết nối đầu tự quét toàn bộ học liệu. Tại thời điểm triển khai có 0 Drive đã kết nối.
+
 ## Bạn đang ở đâu (Claude kiểm tra ngày 07/12/2026)
 
 Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (khóa công khai, chỉ đọc được những gì RLS cho phép) và xem **tên** các biến trên GitHub. Mình không xem giá trị khóa nào. Những gì **không dò được từ xa** (bạn đã bấm thử trên app chưa, đã ghim Taskbar chưa) được ghi là "chưa rõ": bạn tự đánh dấu.
@@ -23,7 +29,7 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
 | 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | ⬜ Chưa (sau khi chạy lại `005`) | Cần cho Realtime | 10 phút |
-| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ❌ Chưa (chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa deploy) | Cần cho Drive | 30 phút |
+| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Đã có Edge Function và Client ID. Còn secret Google, bản web dùng Client ID và cấp quyền Drive lần đầu. | Cần cho Drive | — |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
 | 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ❌ Chưa (server báo 404 cho `rpc/focus_minutes_by_day`) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
 | 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Chưa (chưa có biến `VITE_GOOGLE_API_KEY`; cần bước 11 trước) | Tùy chọn | 10 phút |
@@ -297,7 +303,7 @@ Cần: đã làm bước 2 (có chạy `005`), 3, 4.
 
 ## 11. Kết nối Google Drive (30 phút)
 
-> **Tình trạng 05/12: ❌ chưa.** Chưa có biến `VITE_GOOGLE_CLIENT_ID` trên GitHub và function `google-drive` chưa deploy, nên nút "Google Drive" trong Reader đang ẩn. Đây là bình thường cho tới khi bạn làm bước này.
+> Cập nhật 07/12/2026. Function và Client ID đã có. Xem mục “Triển khai tính năng học tập 0.17.0” ở đầu tài liệu để biết phần còn lại.
 
 **Tại sao:** đọc PDF bài giảng trong Drive ngay trong Split Reader, không phải tải tay. Luồng an toàn:
 - Google trả **Refresh Token** (chìa khóa dùng lâu dài) cho **Edge Function**, không cho trình duyệt.

@@ -131,6 +131,11 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
 
         {status.isPending ? (
           <div className="h-16 animate-pulse rounded-md bg-secondary/60" aria-label="Đang kiểm tra kết nối" />
+        ) : status.isError ? (
+          <button type="button" onClick={() => void status.refetch()} disabled={status.isFetching}
+            className="pressable rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-60">
+            Kiểm tra lại kết nối
+          </button>
         ) : !connected || needsReconnect ? (
           <section className="space-y-3">
             <p className="text-sm text-muted-foreground">

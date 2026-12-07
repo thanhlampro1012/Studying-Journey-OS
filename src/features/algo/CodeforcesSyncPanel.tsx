@@ -46,7 +46,7 @@ export function CodeforcesSyncPanel() {
             ? describe(sync.data)
             : state.lastSyncedAt
               ? `Lần cuối: ${new Date(state.lastSyncedAt).toLocaleString('vi-VN')} (handle ${state.handle}). Giới hạn 1 lần / 30 phút để không bị Codeforces chặn.`
-              : repo.mode === 'guest'
+              : repo.mode !== 'cloud'
                 ? 'Kéo bài đã nộp từ API công khai của Codeforces. Bài AC sau ≥ 2 lần sai được đánh “Cần ôn lại”.'
                 : 'Đồng bộ qua máy chủ (cache 30 phút, dùng chung mọi thiết bị). Bài AC sau ≥ 2 lần sai được đánh “Cần ôn lại”.'}
       </p>

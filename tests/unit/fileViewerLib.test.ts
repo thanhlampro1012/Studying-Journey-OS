@@ -26,6 +26,13 @@ describe('detectKind', () => {
     ['slide.pptx', '', 'pptx'],
     ['README', 'text/plain', 'text'],
     ['khong-ro', '', 'unknown'],
+    ['giáo trình.epub', 'application/zip', 'epub'],
+    ['học phí.ods', 'application/zip', 'opendocument'],
+    ['thống kê.ipynb', 'application/json', 'notebook'],
+    ['số liệu.xlsm', 'application/zip', 'xlsx'],
+    ['trình chiếu.ppsx', '', 'pptx'],
+    ['tài liệu.cbz', '', 'archive'],
+    ['bản đồ.geojson', '', 'json'],
   ])('%s -> %s', (name, mime, kind) => {
     expect(detectKind(name, mime)).toBe(kind)
   })

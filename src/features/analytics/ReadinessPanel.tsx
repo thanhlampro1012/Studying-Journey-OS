@@ -23,20 +23,20 @@ export function ReadinessPanel({ items }: { items: SubjectReadiness[] }) {
               <p className="text-xs text-muted-foreground">
                 {r.daysLeft === null ? 'Chưa có lịch thi' : r.daysLeft < 0 ? 'Đã thi' : r.daysLeft === 0 ? 'Thi hôm nay' : `Còn ${r.daysLeft} ngày`}
               </p>
-              <p className="mt-1 flex items-baseline gap-2">
+              {r.level === null ? <p className="mt-1 text-sm">Chưa đủ dữ liệu đánh giá</p> : <p className="mt-1 flex items-baseline gap-2">
                 <span className="text-2xl font-semibold tabular-nums">{r.score}</span>
                 <span className="text-xs text-muted-foreground">/ 100</span>
                 <span className={cn('text-xs font-medium', LEVEL[r.level].tone)}>{LEVEL[r.level].label}</span>
-              </p>
+              </p>}
             </div>
           </div>
           <div className="space-y-1.5">
-            {PARTS.map((p) => {
+            {PARTS.filter((p) => p !== 'coverage' || subject.targetChapters > 0).map((p) => {
               const v = r.parts[p]
               return (
                 <div key={p} className="grid grid-cols-[8.5rem_1fr_3.5rem] items-center gap-2 text-xs">
                   <span className="text-muted-foreground">
-                    {READINESS_LABEL[p]} <span className="opacity-60">×{READINESS_WEIGHTS[p].toLocaleString('vi-VN')}</span>
+                    {READINESS_LABEL[p]} <span className="opacity-60">×{(READINESS_WEIGHTS[p] / (subject.targetChapters ? 1 : 1 - READINESS_WEIGHTS.coverage)).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}</span>
                   </span>
                   <span className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
                     <span className="block h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${(v ?? 0) * 100}%` }} />

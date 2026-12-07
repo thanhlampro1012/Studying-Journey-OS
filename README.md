@@ -1,19 +1,19 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.10.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-429%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-17%20flows-2f8f5b)
+![Version](https://img.shields.io/badge/version-0.17.0-3b6ea8)
+![Unit tests](https://img.shields.io/badge/unit%20tests-553%20passing-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-27%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 **Tiếng Việt** · [English](README.en.md)
 
-**Hệ điều hành học tập cá nhân cho sinh viên CNTT**, cài được lên Taskbar Windows (PWA) và chạy được khi không có mạng. StudyOS gom vào một chỗ:
+**Hệ điều hành học tập cá nhân cho sinh viên nhiều ngành**, cài được lên Taskbar Windows (PWA) và chạy được khi không có mạng. StudyOS gom vào một chỗ:
 
-- Môn học và lịch thi.
-- Đọc PDF song song với ghi chú.
+- Môn học, lịch thi và đầu việc có hạn nộp. Mục **Hôm nay** gom việc sắp hạn, lịch thi, tiến độ học và thẻ cần ôn.
+- Đọc tài liệu song song với ghi chú hoặc mở trình xem bằng **Alt + O**. Chọn **Tạo tài liệu** để viết, mở và tải PDF, Word (.docx) hoặc mã nguồn LaTeX (.tex).
 - Ôn thẻ theo lặp ngắt quãng (SM-2).
-- Phòng thi thử và kho lỗi sai.
+- Phòng thi thử và kho lỗi sai. Trình soạn lưu nháp tự động, cho sửa đề đã lưu và chấp nhận nhiều cách trả lời câu hỏi ngắn.
 - Theo dõi bài thuật toán (đồng bộ Codeforces).
 - Thống kê độ sẵn sàng đi thi, bản đồ điểm yếu, báo cáo học kỳ in ra PDF.
 - Đồ thị tri thức.
@@ -21,9 +21,11 @@
 - Góc tập trung có nhạc nền tự tổng hợp.
 - Góc Tiếng Anh: app từ vựng + Phòng luyện IELTS, hỏi Claude ngay trên trang.
 
-> *A personal learning OS for CS students — React 19 + TypeScript + IndexedDB/Supabase, offline-first PWA.*
+> *A personal learning OS for university students — React 19 + TypeScript + IndexedDB/Supabase, offline-first PWA.*
 
-**Xem thử trong vài giây, không cần tài khoản:**
+**Buổi học đầu tiên.** Chọn **Bắt đầu với môn của tôi** → **Thêm môn** → **Soạn đề ôn tập** trên thẻ môn. Nhập câu hỏi cùng đáp án ngắn hoặc đáp án mẫu cho câu tự luận, rồi chọn **Lưu đề và luyện tập**. Kết quả dẫn đến Kho lỗi sai. Sổ cá nhân và Demo lưu riêng trên thiết bị.
+
+**Xem thử Demo, không cần tài khoản:**
 
 1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** (hoặc chạy local: `npm install && npm run app`).
 2. Bấm **"Trải nghiệm Demo"**.
@@ -60,7 +62,7 @@ Toàn bộ dữ liệu mẫu chạy trong trình duyệt (IndexedDB).
 | **Focus Dock** | Pomodoro/Flowtime **không bao giờ bị ngắt** khi chuyển trang; âm thanh Binaural/noise tự tổng hợp bằng Web Audio |
 | **Bảng nháp `Alt + D`** | Canvas vẽ nhanh đồ thị, cây, sơ đồ khi giải bài: bút, đường, mũi tên, nút tròn, tẩy; hoàn tác/làm lại; chép/tải PNG; tự lưu |
 | **`Ctrl + K`** | Bảng lệnh tìm **không dấu**, viết tắt (`mmt` → *Mạng máy tính*); **tìm toàn văn** trong ghi chú, lỗi sai, thẻ ôn (Demo: trên IndexedDB; Cloud: Full-Text Search của PostgreSQL) |
-| **Dữ liệu** | Guest Mode (IndexedDB) hoặc Cloud Mode (Supabase) có **hàng đợi offline** tự đồng bộ; **sao lưu/khôi phục JSON**; giao diện Sáng/Tối; theo dõi lỗi **Sentry tùy chọn** (tắt mặc định) |
+| **Dữ liệu** | Sổ cá nhân hoặc Demo (IndexedDB riêng), hoặc Cloud Mode (Supabase) có **hàng đợi offline** tự đồng bộ; **sao lưu/khôi phục JSON**; giao diện Sáng/Tối; theo dõi lỗi **Sentry tùy chọn** (tắt mặc định) |
 | **Demo cho nhà tuyển dụng** | **Tour 30 giây** tự nhận biết từng bước đã làm (không phải bấm "Tiếp"), có nút "Làm giúp tôi" |
 
 ---
@@ -93,7 +95,7 @@ flowchart LR
 - **Realtime Pomodoro nhiều thiết bị.** Bấm Bắt đầu trên máy tính, điện thoại hiện đúng đồng hồ đang chạy. Dùng Supabase Broadcast trên kênh **private** (RLS trên `realtime.messages`); hai máy bấm cùng lúc thì phân xử bằng số `rev` kiểu đồng hồ Lamport, bù lệch giờ giữa các máy; chỉ máy bắt đầu phiên mới ghi nhật ký nên không nhân đôi.
 - **Google Drive + Delta Sync.** OAuth Authorization Code Flow qua Edge Function: **Refresh Token chỉ nằm phía server**, mã hóa **AES-256-GCM** (WebCrypto), không bao giờ về trình duyệt; app chỉ giữ Access Token trong RAM. Lần đồng bộ sau chỉ hỏi `changes.list` từ `startPageToken` (lấy *trước* khi liệt kê để không sót tệp).
 - **SM-2 viết tay.** EF sàn 1.3, chuỗi khoảng 1 → 6 → I·EF, trần 10 năm. Phiên ôn là một reducer thuần.
-- **Readiness Score** = 0,35 · độ phủ chương + 0,40 · điểm thi thử **có trọng số bán rã 10 ngày** + 0,25 · độ vững thẻ SM-2. Thiếu dữ liệu thì tính 0 và báo rõ, không "làm đẹp" con số.
+- **Readiness Score** = 0,35 · độ phủ chương + 0,40 · điểm thi thử **có trọng số bán rã 10 ngày** + 0,25 · độ vững thẻ SM-2. Điểm tổng xuất hiện khi đủ dữ liệu cả ba thành phần. Khi thiếu, ứng dụng hiển thị phần đã biết và gợi ý bước tiếp theo.
 - **Knowledge Graph.**
   - Bố cục lực **Fruchterman–Reingold tự viết** (không thêm thư viện), seed cố định nên cùng dữ liệu cho cùng hình, chạy trong Web Worker.
   - Vẽ bằng SVG: pan/zoom quanh con trỏ, điều khiển được bằng bàn phím.
@@ -102,7 +104,7 @@ flowchart LR
   - Throttle 30 phút phía client, kèm cache phía server (Edge Function).
   - Upsert theo khóa UNIQUE, **không hạ cấp trạng thái và không ghi đè snippet** người dùng viết.
   - Edge Function dùng JWT người dùng nên RLS vẫn áp dụng, không cần `service_role`.
-- **Migration IndexedDB có test.** Dexie v1 → v7, cộng cơ chế *seed bổ sung*: máy đã dùng bản cũ chỉ được **thêm** dữ liệu mẫu mới, không mất dữ liệu đã nhập.
+- **Migration IndexedDB có test.** Dexie v1 → v8, cộng cơ chế *seed bổ sung*: máy đã dùng bản cũ chỉ được **thêm** dữ liệu mẫu mới, không mất dữ liệu đã nhập.
 - **Ảnh tổng kết tuần vẽ bằng Canvas 2D**, không chụp DOM: không thêm thư viện, ảnh cố định 1200×675 nét gấp 2. Phần số liệu (khung 2 giờ hiệu quả bằng cửa sổ trượt, cắt chữ bằng tìm kiếm nhị phân) là hàm thuần có test.
 - **Bảng nháp lưu nét vẽ dạng vector** (không phải ảnh): hoàn tác/tẩy theo từng nét, lưu localStorage vài KB qua Zod, màu lưu theo *vai trò* nên đổi Sáng/Tối là nét tự đổi màu. Cục tẩy lấy mẫu cả đoạn chuột quét qua để không "nhảy cóc" qua nét khi rê nhanh.
 - **Error Boundary cấp trang**: một trang lỗi chỉ thay vùng nội dung bằng thông báo, thanh bên và Focus Dock vẫn chạy.
@@ -122,8 +124,8 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
 - **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
-- **429 unit test** (Vitest) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token và Drive Delta.
-- **17 luồng E2E Playwright**, chạy trên bản build production:
+- **553 unit test** (Vitest) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token và Drive Delta.
+- **27 luồng E2E Playwright**, chạy trên bản build production:
   - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
   - ôn thẻ SM-2, thêm môn, kho lỗi sai, sửa ghi chú `[[wiki]]`, thêm bài thuật toán: dữ liệu còn sau khi tải lại;
   - sao lưu JSON → khôi phục; nộp bài thi → câu sai vào Kho lỗi sai;

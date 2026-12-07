@@ -1,6 +1,7 @@
 /** Thanh trên cùng của Reader: chọn tài liệu, thêm file (mọi loại), gắn môn, mở ở panel bên, xóa; Cloud Mode: mở Google Drive. */
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { CreateDocument } from '@/features/viewer/CreateDocument'
 import { FileUp, HardDrive, PanelRight, Trash2 } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useSubjects } from '@/features/subjects/useSubjects'
@@ -101,6 +102,7 @@ export function DocumentBar({ current, onSelect }: Props) {
         </>
       )}
 
+      <CreateDocument onOpen={(id) => { onSelect(id); useViewerStore.getState().show(id) }} />
       {driveEnabled && (
         <button
           type="button"

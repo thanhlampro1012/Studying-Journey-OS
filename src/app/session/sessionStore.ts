@@ -8,7 +8,7 @@ import { z } from 'zod'
 import type { DataMode } from '@/repositories'
 
 const STORAGE_KEY = 'studyos.dataMode'
-const DataModeSchema = z.enum(['guest', 'cloud'])
+const DataModeSchema = z.enum(['guest', 'personal', 'cloud'])
 
 function readStoredMode(): DataMode | null {
   try {

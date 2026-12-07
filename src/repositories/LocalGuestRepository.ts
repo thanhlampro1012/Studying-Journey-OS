@@ -8,6 +8,7 @@
 import type { StudyOSGuestDb } from '@/lib/dexieDb'
 import type { DemoSeed } from '@/types/seed'
 import {
+  TaskSchema,
   FocusSessionSchema,
   NewFocusSessionSchema,
   NewSubjectSchema,
@@ -67,6 +68,7 @@ const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, s
 
 export interface LocalGuestRepositoryOptions {
   db: StudyOSGuestDb
+  mode?: 'guest' | 'personal'
   /** Hàm trả về seed đã validate — tách ra để test có thể bơm seed giả. */
   loadSeed: () => Promise<DemoSeed>
   /** Sinh id cho bản ghi mới — inject được để test cho ra kết quả xác định. */
@@ -76,7 +78,7 @@ export interface LocalGuestRepositoryOptions {
 }
 
 export class LocalGuestRepository implements IRepository {
-  readonly mode = 'guest' as const
+  readonly mode: 'guest' | 'personal'
   private readonly db: StudyOSGuestDb
   private readonly loadSeed: () => Promise<DemoSeed>
   private readonly generateId: () => string
@@ -84,6 +86,7 @@ export class LocalGuestRepository implements IRepository {
   private seeding: Promise<void> | null = null
 
   constructor(options: LocalGuestRepositoryOptions) {
+    this.mode = options.mode ?? 'guest'
     this.db = options.db
     this.loadSeed = options.loadSeed
     this.generateId = options.generateId ?? (() => crypto.randomUUID())
@@ -104,6 +107,7 @@ export class LocalGuestRepository implements IRepository {
 
   /** Đảm bảo dữ liệu demo đã nạp. Gọi nhiều lần đồng thời vẫn chỉ seed một lần. */
   ensureSeeded(): Promise<void> {
+    if (this.mode === 'personal') return Promise.resolve()
     this.seeding ??= this.seedIfNeeded().catch((error: unknown) => {
       this.seeding = null // cho phép thử lại ở lần gọi sau
       throw error
@@ -119,6 +123,7 @@ export class LocalGuestRepository implements IRepository {
 
   /** Thay toàn bộ dữ liệu bằng bản sao lưu, đánh dấu đã seed để demo không nạp đè lên. */
   async restoreData(data: BackupData): Promise<void> {
+    if (this.mode === 'personal') return restoreGuestData(this.db, data, [])
     const seed = await this.loadSeed()
     const markers = [{ key: SEED_VERSION_KEY, value: seed.version }, ...SEED_ADDITIONS.map((a) => ({ key: a.key, value: seed.version }))]
     await restoreGuestData(this.db, data, markers)
@@ -127,20 +132,20 @@ export class LocalGuestRepository implements IRepository {
 
   /** Xóa mọi thay đổi của khách và nạp lại dữ liệu demo gốc. */
   async reset(): Promise<void> {
-    await this.db.meta.delete(SEED_VERSION_KEY)
-    this.seeding = null
+    if (this.mode !== 'guest') throw new Error('Chỉ có thể đặt lại dữ liệu Demo')
     await this.ensureSeeded()
+    await this.seedIfNeeded(true)
   }
 
-  private async seedIfNeeded(): Promise<void> {
+  private async seedIfNeeded(force = false): Promise<void> {
     const seed = await this.loadSeed()
     const { db } = this
     await db.transaction(
       'rw',
-      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts],
+      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts, db.tasks],
       async () => {
         const current = await db.meta.get(SEED_VERSION_KEY)
-        if (current?.value === seed.version) {
+        if (!force && current?.value === seed.version) {
           for (const addition of SEED_ADDITIONS) {
             if (await db.meta.get(addition.key)) continue
             await addition.apply(db, seed)
@@ -158,6 +163,7 @@ export class LocalGuestRepository implements IRepository {
           db.cards.clear(),
           db.examBanks.clear(),
           db.examAttempts.clear(),
+          db.tasks.clear(),
         ])
         await db.profile.put({ key: 'me', ...seed.profile })
         await db.subjects.bulkPut(seed.subjects)
@@ -220,6 +226,11 @@ export class LocalGuestRepository implements IRepository {
 
   readonly notes: NoteRepository
   readonly cards: CardRepository
+  readonly tasks: IRepository['tasks'] = {
+    list: async () => { await this.ensureSeeded(); return this.db.tasks.orderBy('dueDate').toArray() },
+    save: async (task) => { await this.ensureSeeded(); await this.db.tasks.put(TaskSchema.parse(task)) },
+    remove: async (id) => { await this.ensureSeeded(); await this.db.tasks.delete(id) },
+  }
   readonly exams: ExamRepository
 
   readonly mistakes: MistakeRepository

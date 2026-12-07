@@ -1,7 +1,7 @@
 {
   "name": "studyos",
   "private": true,
-  "version": "0.15.0",
+  "version": "0.17.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -23,6 +23,8 @@
     "@tanstack/react-query": "^5.108.4",
     "clsx": "^2.1.1",
     "dexie": "^4.4.7",
+    "fflate": "^0.8.4",
+    "jspdf": "^4.2.1",
     "katex": "^0.19.1",
     "lucide-react": "^1.86.0",
     "pdfjs-dist": "^6.5.438",

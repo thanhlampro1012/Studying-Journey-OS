@@ -31,16 +31,33 @@ export function createGuestExams({ db, ready, generateId, now }: Deps): ExamRepo
       return bank
     },
 
+    async updateBank(id, input) {
+      await ready()
+      return db.transaction('rw', db.examBanks, async () => {
+        const bank = await db.examBanks.get(id)
+        if (!bank) throw new Error('Đề đã bị xóa')
+        const updated = ExamBankSchema.parse({ ...bank, ...NewExamBankSchema.parse(input) })
+        await db.examBanks.put(updated)
+        return updated
+      })
+    },
     async removeBank(id) {
       await ready()
-      await db.examBanks.delete(id) // lượt thi cũ vẫn giữ (có snapshot riêng)
+      await db.transaction('rw', db.examBanks, db.examAttempts, async () => {
+        await db.examAttempts.where('bankId').equals(id).modify({ bankId: null })
+        await db.examBanks.delete(id)
+      })
     },
 
-    async saveAttempt(input) {
+    async saveAttempt(input, attemptId) {
       await ready()
-      const attempt = ExamAttemptSchema.parse({ ...NewExamAttemptSchema.parse(input), id: generateId() })
-      await db.examAttempts.add(attempt)
-      return attempt
+      const attempt = ExamAttemptSchema.parse({ ...NewExamAttemptSchema.parse(input), id: attemptId ?? generateId() })
+      return db.transaction('rw', db.examAttempts, async () => {
+        const existing = await db.examAttempts.get(attempt.id)
+        if (existing) return existing
+        await db.examAttempts.add(attempt)
+        return attempt
+      })
     },
 
     async getAttempt(id) {
@@ -53,7 +70,7 @@ export function createGuestExams({ db, ready, generateId, now }: Deps): ExamRepo
       let rows: ExamAttempt[] = await db.examAttempts.orderBy('completedAt').reverse().toArray()
       if (filter?.bankId) rows = rows.filter((a) => a.bankId === filter.bankId)
       if (filter?.subjectId) rows = rows.filter((a) => a.subjectId === filter.subjectId)
-      return rows.slice(0, filter?.limit ?? 50)
+      return filter?.limit === undefined ? rows : rows.slice(0, filter.limit)
     },
   }
 }

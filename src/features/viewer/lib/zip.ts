@@ -65,12 +65,15 @@ export function readZip(buffer: ArrayBuffer): ZipArchive {
     if (!e) return null
     if (e.size > MAX_ENTRY_BYTES) throw new ZipError(`Thành phần "${name}" quá lớn`)
     const lp = e.localOffset
-    if (view.getUint32(lp, true) !== LOCAL) throw new ZipError('Dữ liệu ZIP bị hỏng')
+    if (lp + 30 > buffer.byteLength || view.getUint32(lp, true) !== LOCAL) throw new ZipError('Dữ liệu ZIP bị hỏng')
     const start = lp + 30 + view.getUint16(lp + 26, true) + view.getUint16(lp + 28, true)
+    if (start + e.compressedSize > buffer.byteLength || (e.method === 0 && e.size !== e.compressedSize)) {
+      throw new ZipError('Kích thước mục ZIP không hợp lệ')
+    }
     const raw = u8.subarray(start, start + e.compressedSize)
     if (e.method === 0) return raw
     if (e.method !== 8) throw new ZipError('Kiểu nén ZIP không hỗ trợ')
-    return inflateRaw(raw)
+    return inflateRaw(raw, e.size)
   }
 
   return {
@@ -83,7 +86,7 @@ export function readZip(buffer: ArrayBuffer): ZipArchive {
   }
 }
 
-async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
+async function inflateRaw(data: Uint8Array, expectedSize: number): Promise<Uint8Array> {
   const stream = new Blob([data as Uint8Array<ArrayBuffer>]).stream().pipeThrough(new DecompressionStream('deflate-raw'))
   const reader = stream.getReader()
   const chunks: Uint8Array[] = []
@@ -92,12 +95,13 @@ async function inflateRaw(data: Uint8Array): Promise<Uint8Array> {
     const { done, value } = await reader.read()
     if (done) break
     total += value.byteLength
-    if (total > MAX_ENTRY_BYTES) {
+    if (total > expectedSize) {
       await reader.cancel()
       throw new ZipError('Nội dung giải nén quá lớn')
     }
     chunks.push(value)
   }
+  if (total !== expectedSize) throw new ZipError('Mục ZIP chưa đầy đủ')
   const out = new Uint8Array(total)
   let offset = 0
   for (const c of chunks) {

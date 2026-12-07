@@ -37,7 +37,7 @@ export function attemptToMistakes(args: {
   subjectId: string | null
   questions: ExamQuestion[]
   results: QuestionResult[]
-}): NewMistake[] {
+}): (NewMistake & { questionId: string })[] {
   const pm = postMortem(args.questions, args.results)
   const slow = new Set(pm.slowWrong.map((r) => r.questionId))
   const rushed = new Set(pm.rushedWrong.map((r) => r.questionId))
@@ -47,6 +47,7 @@ export function attemptToMistakes(args: {
     const solution = [`**Đáp án:** ${correctAnswerText(q)}`, q.explanationMd].filter(Boolean).join('\n\n')
     return [
       {
+        questionId: q.id,
         subjectId: args.subjectId,
         sourceAttemptId: args.attemptId,
         chapterTag: q.chapterTag,

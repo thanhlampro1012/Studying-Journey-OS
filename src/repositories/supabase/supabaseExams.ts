@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { ExamAttemptSchema, ExamBankSchema, NewExamAttemptSchema, NewExamBankSchema, type ExamQuestion } from '@/types/exam'
 import type { ExamRepository } from '../IRepository'
+import { readPages } from './readPages'
 import { unwrap } from './unwrap'
 
 const BANK_COLUMNS =
@@ -139,17 +140,25 @@ export function createSupabaseExams(client: SupabaseClient, requireUserId: () =>
       return created
     },
 
+    async updateBank(id, input) {
+      const bank = NewExamBankSchema.parse(input)
+      unwrap(await client.rpc('update_study_exam', { p_id: id, p_bank: bank }))
+      const updated = await getBank(id)
+      if (!updated) throw new Error('Đề đã bị xóa')
+      return updated
+    },
     async removeBank(id) {
       unwrap(await client.from('exam_banks').delete().eq('id', id)) // câu hỏi xóa theo ON DELETE CASCADE
     },
 
-    async saveAttempt(input) {
+    async saveAttempt(input, attemptId) {
       const a = NewExamAttemptSchema.parse(input)
       const userId = await requireUserId()
       const row: unknown = unwrap(
         await client
           .from('exam_attempts')
-          .insert({
+          .upsert({
+            ...(attemptId && { id: attemptId }),
             user_id: userId,
             bank_id: a.bankId,
             subject_id: a.subjectId,
@@ -162,10 +171,14 @@ export function createSupabaseExams(client: SupabaseClient, requireUserId: () =>
             snapshot_json: a.snapshot,
             time_per_question_json: Object.fromEntries(a.snapshot.results.map((r) => [r.questionId, r.seconds])),
             completed_at: a.completedAt,
-          })
+          }, { onConflict: 'id', ignoreDuplicates: true })
           .select(ATTEMPT_COLUMNS)
-          .single(),
+          .maybeSingle(),
       )
+      if (row === null && attemptId) {
+        const existing = unwrap(await client.from('exam_attempts').select(ATTEMPT_COLUMNS).eq('id', attemptId).single())
+        return AttemptRowSchema.parse(existing)
+      }
       return AttemptRowSchema.parse(row)
     },
 
@@ -175,11 +188,13 @@ export function createSupabaseExams(client: SupabaseClient, requireUserId: () =>
     },
 
     async listAttempts(filter) {
-      let query = client.from('exam_attempts').select(ATTEMPT_COLUMNS).order('completed_at', { ascending: false }).limit(filter?.limit ?? 50)
-      if (filter?.bankId) query = query.eq('bank_id', filter.bankId)
-      if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
-      const rows: unknown = unwrap(await query)
-      return z.array(AttemptRowSchema).parse(rows)
+      return readPages(AttemptRowSchema, (from, to, options) => {
+        let query = client.from('exam_attempts').select(ATTEMPT_COLUMNS, options)
+          .order('completed_at', { ascending: false }).order('id').range(from, to)
+        if (filter?.bankId) query = query.eq('bank_id', filter.bankId)
+        if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
+        return query
+      }, filter?.limit)
     },
   }
 }

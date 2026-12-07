@@ -1,19 +1,19 @@
 # StudyOS — Studying Journey OS
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.10.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-429%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-17%20flows-2f8f5b)
+![Version](https://img.shields.io/badge/version-0.17.0-3b6ea8)
+![Unit tests](https://img.shields.io/badge/unit%20tests-553%20passing-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-27%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 [Tiếng Việt](README.md) · **English**
 
-**A personal learning OS for computer-science students.** It installs to the Windows taskbar as a PWA and keeps working offline. StudyOS puts these in one place:
+**A personal learning OS for university students.** It installs to the Windows taskbar as a PWA and keeps working offline. StudyOS puts these in one place:
 
-- Courses and exam dates.
-- A PDF reader side by side with Markdown notes.
+- Courses, exams and dated assignments. **Hôm nay** brings upcoming deadlines, exams, chapter targets and due flashcards together.
+- Read beside notes or open the file viewer with **Alt + O**. Choose **Tạo tài liệu** to write, open and download a PDF, Word (.docx) document or LaTeX (.tex) source file.
 - Spaced-repetition flashcards (SM-2).
-- Mock exams and a mistake vault.
+- Mock exams and a mistake vault. The editor saves drafts locally, edits saved decks and accepts alternative short answers.
 - An algorithm-problem tracker that syncs with Codeforces.
 - Exam-readiness scores, a weak-spot radar and a printable semester report.
 - A knowledge graph.
@@ -21,7 +21,9 @@
 - A focus timer with generated background audio.
 - An English corner: a vocabulary app and an IELTS practice room, with an "Ask Claude" bubble.
 
-**Try it in a few seconds, no account needed:**
+**Start studying.** Choose **Bắt đầu với môn của tôi** to open an empty personal workspace. Add a course, choose **Soạn đề ôn tập** on its card, and enter a short-answer or self-graded essay question. Save and practice, then review missed questions. The personal workspace and demo use separate local databases.
+
+**Try the demo without an account:**
 
 1. Open **https://thanhlampro1012.github.io/Studying-Journey-OS/** (or run it locally: `npm install && npm run app`).
 2. Click **"Trải nghiệm Demo"** (Try the demo).
@@ -58,7 +60,7 @@ All demo data lives in your browser (IndexedDB). The interface is in Vietnamese.
 | **Focus Dock** | Pomodoro/Flowtime that **never stops** when you change pages; binaural and noise audio synthesised with Web Audio |
 | **Sketch pad `Alt + D`** | Quick canvas for graphs, trees and diagrams: pen, line, arrow, node, eraser; undo/redo; copy or download as PNG; autosaves |
 | **`Ctrl + K`** | Accent-insensitive command palette with acronyms (`mmt` → *Mạng máy tính*) and **full-text search** over notes, mistakes and flashcards: on IndexedDB in demo mode, on PostgreSQL in cloud mode |
-| **Data** | Guest mode (IndexedDB) or cloud mode (Supabase) with an **offline sync queue**; JSON backup/restore; light and dark themes; **opt-in Sentry** error tracking (off by default) |
+| **Data** | Personal and demo workspaces (separate IndexedDB databases) or cloud mode (Supabase) with an **offline sync queue**; JSON backup/restore; light and dark themes; **opt-in Sentry** error tracking (off by default) |
 | **Recruiter demo** | A **30-second tour** that detects each completed step (no "Next" button), with a "do it for me" button |
 
 ---
@@ -101,11 +103,11 @@ flowchart LR
 - **Multi-device realtime Pomodoro.** Start the timer on a laptop and the phone shows the same running clock. Supabase Broadcast on a **private** channel (RLS on `realtime.messages`); simultaneous presses are resolved with a Lamport-style `rev` counter, clock skew between devices is compensated, and only the device that started the session logs it, so nothing is duplicated.
 - **Google Drive with delta sync.** OAuth authorization code flow through an Edge Function: the **refresh token stays on the server**, encrypted with **AES-256-GCM** (WebCrypto), and never reaches the browser, which keeps only the short-lived access token in memory. Later syncs ask `changes.list` from a `startPageToken` fetched *before* the full listing, so no file is missed.
 - **Hand-written SM-2.** Ease factor floored at 1.3, intervals 1 → 6 → I·EF, capped at 10 years. A review session is a pure reducer.
-- **Readiness Score** = 0.35 · chapter coverage + 0.40 · mock-exam score **weighted with a 10-day half-life** + 0.25 · SM-2 card stability. Missing data counts as 0 and is reported, never papered over.
+- **Readiness Score** = 0.35 · chapter coverage + 0.40 · mock-exam score **weighted with a 10-day half-life** + 0.25 · SM-2 card stability. The overall score appears once all three components have data. Individual measurements remain available while evidence is incomplete.
 - **Knowledge graph.** A **hand-written Fruchterman–Reingold** force layout (no library) with a fixed seed, so the same data always gives the same picture. It runs in a Web Worker and is drawn as SVG with pan and zoom around the cursor and full keyboard control.
 - **Exam engine.** Questions are a Zod *discriminated union*. Every attempt stores an **immutable snapshot** of the exam, so later edits never rewrite history.
 - **Rate-limit-safe Codeforces sync.** A 30-minute client throttle plus a server-side cache (Edge Function). Upserts on a UNIQUE key **never downgrade a status or overwrite a user's snippet**. The function uses the user's JWT, so RLS applies and no `service_role` key is needed.
-- **Tested IndexedDB migrations.** Dexie v1 → v7, plus *seed additions*: a device on an older version only **gains** new demo data and never loses what the user entered.
+- **Tested IndexedDB migrations.** Dexie v1 → v8, plus *seed additions*: a device on an older version only **gains** new demo data and never loses what the user entered.
 - **Weekly wrap-up image drawn with Canvas 2D**, not a DOM screenshot: no extra library, a fixed 1200×675 image at 2× density. The numbers behind it (best 2-hour window via a sliding window, text fitting via binary search) are pure, tested functions.
 - **Vector sketch pad.** Strokes, not pixels: per-stroke undo and erase, a few KB in localStorage validated with Zod. Colours are stored by *role*, so strokes recolour when the theme changes.
 - **Page-level error boundary.** A crashing page only replaces the content area. The sidebar and the Focus Dock keep running.
@@ -121,8 +123,8 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`.
 - **Oxlint** (hooks rules, `no-explicit-any`, regex, Vitest…): 0 errors, 0 warnings.
-- **429 unit tests** (Vitest) for the pure logic, including the sync engine, search, realtime sync, token encryption and Drive delta sync.
-- **17 Playwright E2E flows** against the production build:
+- **553 unit tests** (Vitest) for the pure logic, including the sync engine, search, realtime sync, token encryption and Drive delta sync.
+- **27 Playwright E2E flows** against the production build:
   - entering the demo and finishing the tour; every page opens with no console errors and **no outgoing requests**;
   - SM-2 review, adding a course, the mistake vault, editing a `[[wiki]]` note, adding an algorithm problem: data survives a reload;
   - JSON backup → restore; submitting an exam → wrong answers land in the mistake vault;

@@ -39,7 +39,7 @@ const SubjectFormSchema = z
       .transform((v) => (v === '' ? null : v.toUpperCase())),
     colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Màu không hợp lệ'),
     examDate: z.union([z.literal('').transform(() => null), z.iso.date('Ngày thi không hợp lệ')]),
-    targetChapters: intField('Tổng số chương', 1),
+    targetChapters: z.preprocess((v) => v === '' ? null : v, intField('Tổng số chương', 1).nullable()).transform((v) => v ?? 0),
     completedChapters: intField('Số chương đã học', 0),
     driveFolder: z.string().transform((v, ctx) => {
       const r = parseDriveFolderInput(v)
@@ -95,7 +95,7 @@ export function subjectToForm(s: {
     code: s.code ?? '',
     colorHex: s.colorHex,
     examDate: s.examDate ?? '',
-    targetChapters: String(s.targetChapters),
+    targetChapters: s.targetChapters ? String(s.targetChapters) : '',
     completedChapters: String(s.completedChapters),
     driveFolder: s.driveFolderId ?? '',
   }

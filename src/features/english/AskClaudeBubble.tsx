@@ -35,7 +35,7 @@ export function AskClaudeBubble({ place, tab, readSelection }: Props) {
   // Guest Mode còn thẻ Tour ở cùng góc -> đẩy bong bóng lên trên để không chồng nhau
   // (gọi cả 2 hook vô điều kiện, không đặt sau && để đúng quy tắc hook)
   const tourShown = useTourStore((s) => s.tour.status !== 'dismissed')
-  const isGuest = useRepository().mode === 'guest'
+  const isGuest = useRepository().mode !== 'cloud'
   const tourVisible = tourShown && isGuest
 
   const toggle = () => {

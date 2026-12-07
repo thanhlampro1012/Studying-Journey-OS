@@ -19,8 +19,8 @@ test('sao lưu ra JSON rồi khôi phục: dữ liệu thêm sau đó biến m�
 
   // Thêm một môn SAU khi sao lưu
   await page.getByRole('button', { name: 'Thêm môn' }).click()
-  await page.getByRole('dialog').getByPlaceholder('VD: Hệ điều hành').fill('Môn tạm sau sao lưu')
-  await page.getByRole('dialog').getByPlaceholder('CS300').fill('TMP101')
+  await page.getByRole('dialog').getByLabel('Tên môn học').fill('Môn tạm sau sao lưu')
+  await page.getByRole('dialog').getByLabel('Mã môn').fill('TMP101')
   await page.getByRole('dialog').getByRole('button', { name: 'Thêm môn' }).click()
   await expect(page.getByRole('heading', { name: 'Môn tạm sau sao lưu' })).toBeVisible()
 

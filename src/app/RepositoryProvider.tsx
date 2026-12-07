@@ -20,6 +20,7 @@ const QUERY_ROOT: Record<SyncEntity, string> = {
   sm2_cards: 'cards',
   mistake_vault: 'mistakes',
   subjects: 'subjects',
+  study_tasks: 'tasks',
 }
 
 export function RepositoryProvider({ mode, userId, children }: { mode: DataMode; userId: string | null; children: ReactNode }) {

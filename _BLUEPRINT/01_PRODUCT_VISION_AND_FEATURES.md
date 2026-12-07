@@ -4,7 +4,7 @@
 **StudyOS** không phải một ứng dụng ghi chú rời rạc hay bản sao cồng kềnh của Notion. Nó là một **Hệ điều hành Học tập Cá nhân (Personal Learning OS)** gắn thẳng trên thanh Taskbar Windows (PWA): mở máy lên là vào đúng nhịp học ngay trong 3 giây, không bị xao nhãng bởi tab YouTube hay mạng xã hội.
 
 Mọi tính năng đều phục vụ đồng thời **2 đối tượng**:
-- **Người học (chính bạn):** Có hứng thú mở app mỗi ngày, giảm ma sát lúc bắt đầu học, nhớ lâu hơn và nhìn thấy rõ tiến bộ của bản thân trước kỳ thi.
+- **Sinh viên các ngành:** Bắt đầu với môn của mình, soạn đề từ bài giảng và ôn lại câu sai. Công cụ lập trình là lựa chọn bổ sung. Có hứng thú mở app mỗi ngày, giảm ma sát lúc bắt đầu học, nhớ lâu hơn và nhìn thấy rõ tiến bộ của bản thân trước kỳ thi.
 - **Người xem / Nhà tuyển dụng (GitHub & CV):** Mở link Demo lên là thấy "ồ wow" ngay lập tức cả về trải nghiệm lẫn chiều sâu kỹ thuật Full-stack.
 
 ---

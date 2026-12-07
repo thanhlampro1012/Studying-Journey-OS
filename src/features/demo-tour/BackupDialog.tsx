@@ -11,7 +11,7 @@ import { getGuestRepository } from '@/repositories'
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' })
 
-export function BackupDialog({ onClose }: { onClose: () => void }) {
+export function BackupDialog({ mode, resetDemo, onClose }: { mode: 'guest' | 'personal'; resetDemo: boolean; onClose: () => void }) {
   const queryClient = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const [current, setCurrent] = useState<BackupData | null>(null)
@@ -21,11 +21,11 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    getGuestRepository()
+    getGuestRepository(mode)
       .exportData()
       .then(setCurrent)
       .catch((e: unknown) => setError(e instanceof Error ? e.message : 'Không đọc được dữ liệu hiện tại'))
-  }, [])
+  }, [mode])
 
   const download = () => {
     if (!current) return
@@ -56,8 +56,8 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setError(null)
     try {
-      await getGuestRepository().restoreData(incoming.data)
-      await queryClient.invalidateQueries({ queryKey: ['guest'] })
+      await getGuestRepository(mode).restoreData(incoming.data)
+      await queryClient.invalidateQueries({ queryKey: [mode] })
       setCurrent(incoming.data)
       setIncoming(null)
       setDone('Đã khôi phục. Mọi trang đã dùng dữ liệu mới.')
@@ -80,7 +80,7 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
       >
         <div className="flex items-center justify-between">
           <h2 id="backup-title" className="font-semibold">
-            Sao lưu dữ liệu
+            {resetDemo ? 'Đặt lại dữ liệu Demo?' : 'Sao lưu dữ liệu'}
           </h2>
           <button type="button" onClick={onClose} className="press-icon rounded-md p-1 text-muted-foreground hover:bg-secondary" aria-label="Đóng" autoFocus>
             <X className="size-4" />
@@ -89,7 +89,7 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
 
         <section className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Dữ liệu Demo Mode chỉ nằm trong trình duyệt này. Tải bản sao lưu để không mất khi xóa dữ liệu duyệt web hoặc đổi máy. File PDF không được kèm theo.
+            {resetDemo ? 'Các mục bên dưới sẽ được thay bằng dữ liệu mẫu ban đầu. Hãy tải bản sao nếu muốn giữ phần đã học.' : 'Bản sao gồm dữ liệu học trong sổ đang mở. Hãy giữ riêng các tệp tài liệu khi đổi máy.'}
           </p>
           {current ? <Counts data={current} /> : <div className="h-16 animate-pulse rounded-md bg-secondary/60" />}
           <button type="button" onClick={download} disabled={!current} className="pressable flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
@@ -97,7 +97,24 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
           </button>
         </section>
 
-        <section className="space-y-3 border-t border-border pt-4">
+        {resetDemo ? (
+          <div className="flex justify-end gap-3">
+            <button type="button" onClick={onClose} disabled={busy}>Hủy</button>
+            <button type="button" className="rounded-md border border-destructive px-3 py-2 text-destructive" disabled={!current || busy}
+              onClick={async () => {
+                setBusy(true)
+                try {
+                  await getGuestRepository(mode).reset()
+                  await queryClient.invalidateQueries({ queryKey: [mode] })
+                  onClose()
+                } catch {
+                  setError('Đặt lại thất bại. Hãy thử lại.')
+                } finally {
+                  setBusy(false)
+                }
+              }}>Xác nhận đặt lại Demo</button>
+          </div>
+        ) : <section className="space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-medium">Khôi phục từ file</h3>
           <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void pick(e)} aria-label="Chọn file sao lưu" />
           <button type="button" onClick={() => fileRef.current?.click()} className="pressable flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary">
@@ -122,7 +139,7 @@ export function BackupDialog({ onClose }: { onClose: () => void }) {
               </div>
             </div>
           )}
-        </section>
+        </section>}
 
         {error && (
           <p role="alert" className="text-sm text-destructive">

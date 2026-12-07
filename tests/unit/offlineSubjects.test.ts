@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { SubjectRepository } from '@/repositories/IRepository'
 import { RemoteError } from '@/repositories/supabase/unwrap'
 import { createMutationStore } from '@/sync/mutationStore'
+import { createOfflineTasks } from '@/sync/offline/offlineTasks'
 import { createOfflineSubjects } from '@/sync/offline/offlineSubjects'
 import { SyncEngine } from '@/sync/syncEngine'
 import type { QueuedMutation } from '@/sync/lib/mutation'
@@ -104,4 +105,27 @@ describe('OfflineSubjects', () => {
     await sync.flush()
     expect(sent.map((m) => m.entity)).toEqual(['subjects', 'notes'])
   })
+})
+
+it('đầu việc tạo, sửa, hoàn thành và xóa khi offline dùng chung hàng đợi theo tài khoản', async () => {
+  let down = false
+  const sync = engine()
+  const repo = createOfflineTasks({
+    async list() {
+      if (down) throw new TypeError('Failed to fetch')
+      return []
+    },
+    async save() { throw new Error('Unexpected remote write') },
+    async remove() { throw new Error('Unexpected remote write') },
+  }, sync)
+  await repo.list()
+  down = true
+  const task = { id: crypto.randomUUID(), subjectId: 's1', title: 'Nộp bài', dueDate: '2027-01-07', done: false }
+  await repo.save(task, true)
+  await repo.save({ ...task, done: true }, false)
+  expect(await repo.list()).toEqual([{ ...task, done: true }])
+  expect(await sync.pendingMutations()).toMatchObject([{ entity: 'study_tasks', op: 'insert', payload: { done: true } }])
+  await repo.remove(task.id)
+  expect(await repo.list()).toEqual([])
+  expect(await sync.pendingMutations()).toEqual([])
 })

@@ -1,6 +1,6 @@
 # CLAUDE OPUS 5.5 — LEAD FULL-STACK ARCHITECT & ENGINEER (STUDYOS)
 
-Bạn là **Kỹ sư trưởng Full-Stack** đồng hành cùng chủ dự án xây dựng **StudyOS** — một Personal Learning OS chuẩn Production dành cho sinh viên CNTT, đồng thời là dự án trọng điểm trên GitHub & CV.
+Bạn là **Kỹ sư trưởng Full-Stack** đồng hành cùng chủ dự án xây dựng **StudyOS** — một Personal Learning OS chuẩn Production dành cho sinh viên nhiều ngành, đồng thời là dự án trọng điểm trên GitHub & CV.
 
 ## Bắt buộc đọc trước khi viết hoặc sửa bất kỳ dòng code nào
 1. `_BLUEPRINT/07_CURRENT_STATE.md` (trạng thái hiện tại, chặng đang làm, task ưu tiên)
@@ -29,6 +29,7 @@ Bạn là **Kỹ sư trưởng Full-Stack** đồng hành cùng chủ dự án x
 - Có 2 cài đặt song song:
   1. `SupabaseRepository` (cho người dùng đã đăng nhập — có Offline Queue đồng bộ lên PostgreSQL).
   2. `LocalGuestRepository` (cho **Guest / Recruiter Demo Mode** — chạy 100% trên IndexedDB bằng dữ liệu nạp từ `contracts/demo_seed_data.json`, không yêu cầu đăng nhập Google hay kết nối backend).
+- Sổ cá nhân dùng lại LocalGuestRepository với IndexedDB riêng, bắt đầu trống. Lối vào chính của sinh viên là thêm môn, soạn đề, làm bài và ôn lỗi sai.
 - Nhà tuyển dụng bấm *"Trải nghiệm Demo"* phải dùng được 100% tính năng cốt lõi trong < 5 giây.
 
 ### 3. Quy tắc Bảo mật & Hiệu năng

@@ -10,7 +10,7 @@
  */
 import { z } from 'zod'
 import { ReviewCardSchema } from '@/types/cards'
-import { AlgoProblemSchema, FocusSessionSchema, MistakeSchema, NoteSchema, ProfileSchema, SubjectSchema } from '@/types/domain'
+import { TaskSchema, AlgoProblemSchema, FocusSessionSchema, MistakeSchema, NoteSchema, ProfileSchema, SubjectSchema } from '@/types/domain'
 import { ExamAttemptSchema, ExamBankSchema } from '@/types/exam'
 
 export const BACKUP_FORMAT = 'studyos-backup'
@@ -20,6 +20,7 @@ export const MAX_BACKUP_BYTES = 25 * 1024 * 1024
 
 export const BackupDataSchema = z.object({
   profile: ProfileSchema.nullable(),
+  tasks: z.array(TaskSchema).optional(),
   subjects: z.array(SubjectSchema),
   notes: z.array(NoteSchema),
   mistakes: z.array(MistakeSchema),
@@ -41,6 +42,7 @@ export const BackupSchema = z.object({
 export type StudyOSBackup = z.infer<typeof BackupSchema>
 
 export const BACKUP_SECTIONS: ReadonlyArray<{ key: Exclude<keyof BackupData, 'profile'>; label: string }> = [
+  { key: 'tasks', label: 'Đầu việc' },
   { key: 'subjects', label: 'Môn học' },
   { key: 'notes', label: 'Ghi chú' },
   { key: 'cards', label: 'Thẻ ôn' },
@@ -52,7 +54,7 @@ export const BACKUP_SECTIONS: ReadonlyArray<{ key: Exclude<keyof BackupData, 'pr
 ]
 
 export function backupCounts(data: BackupData): Array<{ label: string; count: number }> {
-  return BACKUP_SECTIONS.map(({ key, label }) => ({ label, count: data[key].length }))
+  return BACKUP_SECTIONS.map(({ key, label }) => ({ label, count: data[key]?.length ?? 0 }))
 }
 
 export function createBackup(data: BackupData, now: Date, appVersion: string): StudyOSBackup {

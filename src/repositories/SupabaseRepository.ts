@@ -10,6 +10,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import {
+  TaskSchema,
   NewFocusSessionSchema,
   NewSubjectSchema,
   SubjectPatchSchema,
@@ -29,6 +30,7 @@ import {
   newSubjectToRow,
   subjectPatchToRow,
 } from './supabase/mappers'
+import { readPages } from './supabase/readPages'
 import { createSupabaseAlgo } from './supabase/supabaseAlgo'
 import { createSupabaseCards } from './supabase/supabaseCards'
 import { createSupabaseExams } from './supabase/supabaseExams'
@@ -121,6 +123,21 @@ export class SupabaseRepository implements IRepository {
 
   readonly notes: NoteRepository
   readonly cards: CardRepository
+  readonly tasks: IRepository['tasks'] = {
+    list: () => readPages(TaskSchema, (from, to, options) =>
+      this.client.from('study_tasks').select('id,subjectId:subject_id,title,dueDate:due_date,done', options)
+        .order('due_date').order('id').range(from, to)),
+    save: async (input, isNew) => {
+      const t = TaskSchema.parse(input)
+      const fields = { subject_id: t.subjectId, title: t.title, due_date: t.dueDate, done: t.done }
+      if (isNew) {
+        unwrap(await this.client.from('study_tasks').upsert({ id: t.id, user_id: await this.requireUserId(), ...fields }, { onConflict: 'id', ignoreDuplicates: true }))
+      } else {
+        unwrap(await this.client.from('study_tasks').update(fields).eq('id', t.id))
+      }
+    },
+    remove: async (id) => { unwrap(await this.client.from('study_tasks').delete().eq('id', id)) },
+  }
   readonly exams: ExamRepository
 
   readonly mistakes: MistakeRepository
@@ -154,14 +171,10 @@ export class SupabaseRepository implements IRepository {
     },
 
     listSince: async (sinceIso: string): Promise<FocusSession[]> => {
-      const rows: unknown = unwrap(
-        await this.client
-          .from('focus_sessions')
-          .select(FOCUS_SESSION_COLUMNS)
-          .gte('started_at', sinceIso)
-          .order('started_at', { ascending: true }),
+      return readPages(FocusSessionRowSchema, (from, to, options) =>
+        this.client.from('focus_sessions').select(FOCUS_SESSION_COLUMNS, options)
+          .gte('started_at', sinceIso).order('started_at').order('id').range(from, to),
       )
-      return z.array(FocusSessionRowSchema).parse(rows)
     },
   }
 }

@@ -4,17 +4,23 @@ import { useRepository } from '@/app/RepositoryProvider'
 import type { NewNote, Note, NotePatch } from '@/types/domain'
 import { getLocalDocumentStore } from './lib/localDocuments'
 
-/** Tài liệu PDF thuộc về MÁY (không theo chế độ Guest/Cloud) -> key không có mode. */
+/** Guest và Cloud dùng kho tài liệu trên máy, sổ cá nhân có kho riêng. */
 const DOCS_KEY = ['device', 'documents'] as const
 
+export function useDocumentStore() {
+  return getLocalDocumentStore(useRepository().mode === 'personal')
+}
+
 export function useLocalDocuments() {
-  return useQuery({ queryKey: DOCS_KEY, queryFn: () => getLocalDocumentStore().list() })
+  const store = useDocumentStore()
+  return useQuery({ queryKey: [...DOCS_KEY, useRepository().mode === 'personal' ? 'personal' : 'shared'], queryFn: () => store.list() })
 }
 
 export function useDocumentData(id: string | null) {
+  const store = useDocumentStore()
   return useQuery({
-    queryKey: ['device', 'document-data', id],
-    queryFn: () => (id ? getLocalDocumentStore().getData(id) : null),
+    queryKey: ['device', 'document-data', useRepository().mode === 'personal' ? 'personal' : 'shared', id],
+    queryFn: () => (id ? store.getData(id) : null),
     enabled: id !== null,
     staleTime: Number.POSITIVE_INFINITY, // nội dung file không đổi
     gcTime: 60_000, // không giữ file lớn trong RAM quá lâu sau khi rời trang
@@ -23,7 +29,7 @@ export function useDocumentData(id: string | null) {
 
 export function useDocumentActions() {
   const queryClient = useQueryClient()
-  const store = getLocalDocumentStore()
+  const store = useDocumentStore()
   const refresh = () => queryClient.invalidateQueries({ queryKey: DOCS_KEY })
   return {
     add: useMutation({

@@ -19,6 +19,10 @@ export type FileKind =
   | 'docx'
   | 'xlsx'
   | 'pptx'
+  | 'archive'
+  | 'opendocument'
+  | 'epub'
+  | 'notebook'
   | 'unknown'
 
 export const MAX_FILE_BYTES = 150 * 1024 * 1024
@@ -80,16 +84,20 @@ export function detectKind(name: string, mime = '', head?: Uint8Array): FileKind
   if (sniffed) return sniffed
   if (e === 'pdf' || m === 'application/pdf') return head ? 'unknown' : 'pdf' // đuôi .pdf mà không có %PDF -> file hỏng/giả
 
-  if (e === 'docx' || m.endsWith('wordprocessingml.document')) return head && !isZip(head) ? 'unknown' : 'docx'
-  if (e === 'xlsx' || m.endsWith('spreadsheetml.sheet')) return head && !isZip(head) ? 'unknown' : 'xlsx'
-  if (e === 'pptx' || m.endsWith('presentationml.presentation')) return head && !isZip(head) ? 'unknown' : 'pptx'
+  if (['odt', 'ods', 'odp', 'ott', 'ots', 'otp'].includes(e) || m.startsWith('application/vnd.oasis.opendocument.')) return 'opendocument'
+  if (e === 'epub' || m === 'application/epub+zip') return 'epub'
+  if (e === 'ipynb' || m === 'application/x-ipynb+json') return 'notebook'
+  if (['docx', 'dotx', 'docm', 'dotm'].includes(e) || m.endsWith('wordprocessingml.document')) return head && !isZip(head) ? 'unknown' : 'docx'
+  if (['xlsx', 'xltx', 'xlsm', 'xltm'].includes(e) || m.endsWith('spreadsheetml.sheet')) return head && !isZip(head) ? 'unknown' : 'xlsx'
+  if (['pptx', 'ppsx', 'potx', 'pptm', 'ppsm', 'potm'].includes(e) || m.endsWith('presentationml.presentation')) return head && !isZip(head) ? 'unknown' : 'pptx'
 
+  if (['zip', 'jar', 'cbz'].includes(e) || ['application/zip', 'application/x-zip-compressed'].includes(m) || (head && isZip(head))) return 'archive'
   if (IMAGE_EXT.has(e) || m.startsWith('image/')) return 'image'
   if (AUDIO_EXT.has(e) || m.startsWith('audio/')) return 'audio'
   if (VIDEO_EXT.has(e) || m.startsWith('video/')) return 'video'
   if (MARKDOWN_EXT.has(e) || m === 'text/markdown') return 'markdown'
   if (e === 'csv' || e === 'tsv' || m === 'text/csv' || m === 'text/tab-separated-values') return 'csv'
-  if (e === 'json' || e === 'ipynb' || m === 'application/json') return 'json'
+  if (e === 'json' || e === 'geojson' || m.endsWith('+json') || m === 'application/json') return 'json'
   if (e === 'html' || e === 'htm' || m === 'text/html') return 'html'
   if (CODE_LANG[e]) return 'code'
   if (TEXT_EXT.has(e) || m.startsWith('text/')) return 'text'
@@ -117,7 +125,7 @@ export function looksLikeText(head: Uint8Array): boolean {
 
 /** Đuôi Office đời cũ (nhị phân) — không đọc được trên trình duyệt, gợi ý mở qua Google Drive. */
 export function isLegacyOffice(name: string): boolean {
-  return ['doc', 'xls', 'ppt', 'odt', 'ods', 'odp'].includes(ext(name))
+  return ['doc', 'xls', 'ppt'].includes(ext(name))
 }
 
 export type FileCheck = { ok: true } | { ok: false; reason: string }

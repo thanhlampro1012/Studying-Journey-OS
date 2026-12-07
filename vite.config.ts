@@ -26,6 +26,7 @@ export default defineConfig({
   base,
   resolve: { alias },
   define,
+  worker: { format: 'es' },
   plugins: [
     react(),
     tailwindcss(),
@@ -53,7 +54,7 @@ export default defineConfig({
       },
       workbox: {
         // App Shell cache: mở app không cần mạng sau lần đầu
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
         navigateFallback: `${base}index.html`,
       },
     }),

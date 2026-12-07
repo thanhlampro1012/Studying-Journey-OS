@@ -8,7 +8,7 @@ import { useLocation } from 'react-router'
 import { Menu, Search, X } from 'lucide-react'
 import { usePaletteStore } from '@/features/command-palette/paletteStore'
 import { SyncIndicator } from '@/features/sync/SyncIndicator'
-import { NAV_ITEMS, SidebarLink } from './navigation'
+import { NavigationItems } from './navigation'
 import { ThemeToggle } from './theme/ThemeToggle'
 
 const iconButton = 'press-icon grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground'
@@ -61,11 +61,7 @@ export function MobileNav() {
               </button>
             </div>
             <ul className="flex-1 space-y-0.5 pl-3">
-              {NAV_ITEMS.map((item) => (
-                <li key={item.to}>
-                  <SidebarLink item={item} onNavigate={close} />
-                </li>
-              ))}
+              <NavigationItems onNavigate={close} />
             </ul>
             <div className="space-y-2 border-t border-border pt-3">
               <SyncIndicator />

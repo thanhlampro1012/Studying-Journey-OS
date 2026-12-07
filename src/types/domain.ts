@@ -39,6 +39,12 @@ export const ProfileSchema = z.object({
 })
 export type Profile = z.infer<typeof ProfileSchema>
 
+export const TaskSchema = z.object({
+  id: z.uuid(), subjectId: z.string().min(1), title: z.string().trim().min(1).max(200),
+  dueDate: z.iso.date(), done: z.boolean(),
+})
+export type StudyTask = z.infer<typeof TaskSchema>
+
 export const SubjectSchema = z.object({
   id: z.string().min(1),
   code: z.string().nullable(),
@@ -46,7 +52,7 @@ export const SubjectSchema = z.object({
   colorHex: hexColor,
   /** Ngày thi dạng ISO `YYYY-MM-DD`, null nếu chưa có lịch thi. */
   examDate: z.iso.date().nullable(),
-  targetChapters: z.number().int().positive(),
+  targetChapters: z.number().int().nonnegative(),
   completedChapters: z.number().int().nonnegative(),
   xp: z.number().int().nonnegative(),
   isArchived: z.boolean(),

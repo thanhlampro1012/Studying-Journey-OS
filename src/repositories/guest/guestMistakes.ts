@@ -22,16 +22,20 @@ export function createGuestMistakes({ db, ready, generateId, now }: Deps): Mista
       return rows.sort(byCreatedDesc)
     },
 
-    async create(input) {
+    async create(input, id) {
       await ready()
       const mistake = MistakeSchema.parse({
         ...NewMistakeSchema.parse(input),
-        id: generateId(),
+        id: id ?? generateId(),
         mastered: false,
         createdAt: now().toISOString(),
       })
-      await db.mistakes.add(mistake)
-      return mistake
+      return db.transaction('rw', db.mistakes, async () => {
+        const existing = id ? await db.mistakes.get(id) : null
+        if (existing) return existing
+        await db.mistakes.add(mistake)
+        return mistake
+      })
     },
 
     async update(id, patch) {

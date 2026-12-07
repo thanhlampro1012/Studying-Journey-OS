@@ -140,8 +140,8 @@ export function createOfflineMistakes(inner: MistakeRepository, queue: SyncQueue
       const merged = overlayPending(rows, await queue.pendingMutations(), 'mistake_vault', mistakeFromInsert, patch)
       return filter?.subjectId ? merged.filter((m) => m.subjectId === filter.subjectId) : merged
     },
-    async create(input) {
-      const mistake = MistakeSchema.parse({ id: crypto.randomUUID(), ...NewMistakeSchema.parse(input), mastered: false, createdAt: new Date().toISOString() })
+    async create(input, id) {
+      const mistake = MistakeSchema.parse({ id: id ?? crypto.randomUUID(), ...NewMistakeSchema.parse(input), mastered: false, createdAt: new Date().toISOString() })
       await queue.enqueue({ entity: 'mistake_vault', op: 'insert', recordId: mistake.id, payload: { ...mistake } })
       known.set(mistake.id, mistake)
       return mistake

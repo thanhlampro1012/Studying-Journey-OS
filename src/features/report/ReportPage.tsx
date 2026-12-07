@@ -16,7 +16,10 @@ import { buildSemesterReport, currentSemester, lastDays, rangeLabel, type DateRa
 type Preset = 'semester' | 'last90' | 'all'
 
 export default function ReportPage() {
-  const sessions = useFocusHistory()
+  const [preset, setPreset] = useState<Preset>('semester')
+  const now = useMemo(() => new Date(), [])
+  const since = preset === 'all' ? new Date(0) : preset === 'semester' ? currentSemester(now).from : lastDays(now, 90).from
+  const sessions = useFocusHistory(true, since.toISOString())
   const attempts = useAllAttempts()
   const cards = useAllCards()
   const mistakes = useAllMistakes()
@@ -24,16 +27,19 @@ export default function ReportPage() {
   const subjects = useSubjects()
   const profile = useProfile()
   const readiness = useReadiness()
-  const [preset, setPreset] = useState<Preset>('semester')
-
-  const now = useMemo(() => new Date(), [])
   const range = useMemo<DateRange & { label: string }>(() => {
     if (preset === 'semester') return currentSemester(now)
     if (preset === 'last90') return { ...lastDays(now, 90), label: '90 ngày gần nhất' }
-    const first = sessions.data?.reduce<string | null>((min, s) => (min === null || s.startedAt < min ? s.startedAt : min), null)
-    const from = first ? new Date(first) : now
+    let first = now.getTime()
+    const include = (iso: string | null) => { if (iso) first = Math.min(first, Date.parse(iso)) }
+    for (const session of sessions.data ?? []) include(session.startedAt)
+    for (const attempt of attempts.data ?? []) include(attempt.completedAt)
+    for (const mistake of mistakes.data ?? []) include(mistake.createdAt)
+    for (const problem of problems.data ?? []) include(problem.solvedAt)
+    for (const card of cards.data ?? []) include(card.createdAt)
+    const from = new Date(first)
     return { from: new Date(from.getFullYear(), from.getMonth(), from.getDate()), to: lastDays(now, 1).to, label: 'Toàn bộ dữ liệu' }
-  }, [preset, now, sessions.data])
+  }, [preset, now, sessions.data, attempts.data, mistakes.data, problems.data, cards.data])
 
   const report = useMemo(() => {
     if (!sessions.data || !attempts.data || !cards.data || !mistakes.data || !problems.data || !subjects.data || !readiness.data) return null
@@ -112,7 +118,7 @@ export default function ReportPage() {
           </p>
         </header>
         {report ? (
-          report.totals.minutes === 0 && report.totals.exams === 0 ? (
+          report.totals.sessions === 0 && report.totals.exams === 0 && report.totals.solved === 0 && report.totals.mistakesLogged === 0 && report.totals.cards === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground">
               Chưa có phiên tập trung hay lượt thi nào trong khoảng này. Thử chọn "Toàn bộ".
             </p>

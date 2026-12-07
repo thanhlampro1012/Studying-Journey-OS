@@ -39,14 +39,14 @@ export interface WeakSpot {
 }
 
 /**
- * Ô yếu nhất trên toàn bản đồ (môn × thành phần). Thành phần chưa có dữ liệu tính là 0 —
- * "chưa thi thử lần nào" chính là một lỗ hổng cần lấp. Hòa thì giữ thứ tự môn đầu vào.
+ * Ô yếu nhất trên toàn bản đồ (môn × thành phần). Chỉ so sánh thành phần có dữ liệu. Hòa thì giữ thứ tự môn đầu vào.
  */
 export function weakestSpot(items: readonly SubjectReadiness[]): WeakSpot | null {
   let best: WeakSpot | null = null
   for (const { subject, readiness } of items) {
     for (const { part } of RADAR_SERIES) {
-      const value = readiness.parts[part] ?? 0
+      const value = readiness.parts[part]
+      if (value === null) continue
       if (!best || value < best.value) best = { subjectName: subject.name, part, value }
     }
   }

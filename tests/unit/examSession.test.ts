@@ -12,6 +12,7 @@ import {
   toggleOption,
   unansweredCount,
 } from '@/features/exam/lib/examSession'
+import { restoreExamDraft } from '@/features/exam/lib/examDraft'
 import type { ExamQuestion } from '@/types/exam'
 
 const q = (id: string): ExamQuestion => ({ id, chapterTag: 'C', promptMd: id, explanationMd: null, difficulty: 2, questionType: 'single_choice', options: ['a', 'b'], correctAnswer: 0 })
@@ -66,5 +67,25 @@ describe('examSession', () => {
     const s = startExam([q('a'), q('b')], 10, T0)
     expect(goTo(s, 9, T0).index).toBe(1)
     expect(goTo(s, -3, T0).index).toBe(0)
+  })
+})
+
+describe('bài thi đang làm', () => {
+  const questions = [q('a'), q('b')]
+  const session = goTo(setAnswer(startExam(questions, 1, T0), 'a', 0), 1, T0 + 10_000)
+
+  it('giữ đáp án, câu hiện tại và hạn nộp khi khôi phục', () => {
+    expect(restoreExamDraft(JSON.stringify(session), questions, T0 + 20_000)).toEqual(session)
+  })
+
+  it('mở lại quá hạn thì chốt thời gian đúng hạn nộp', () => {
+    const draft = restoreExamDraft(JSON.stringify(session), questions, T0 + 120_000)
+    expect(draft?.finishedAt).toBe(T0 + 60_000)
+    expect(draft?.seconds).toEqual({ a: 10, b: 50 })
+  })
+
+  it('bỏ qua bản nháp hỏng hoặc khác câu hỏi', () => {
+    expect(restoreExamDraft('{', questions, T0)).toBeNull()
+    expect(restoreExamDraft(JSON.stringify(session), [q('c')], T0)).toBeNull()
   })
 })

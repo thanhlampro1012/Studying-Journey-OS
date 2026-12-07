@@ -8,6 +8,7 @@ import type { DataMode, IRepository } from '@/repositories/IRepository'
 import { createMutationStore, type MutationStore } from './mutationStore'
 import { createOfflineNotes } from './offline/offlineNotes'
 import { createOfflineCards, createOfflineFocusSessions, createOfflineMistakes } from './offline/offlineStudy'
+import { createOfflineTasks } from './offline/offlineTasks'
 import { createOfflineSubjects } from './offline/offlineSubjects'
 import { createSupabaseApplier } from './supabaseApplier'
 import { SyncEngine, type ApplyResult, type SyncSnapshot } from './syncEngine'
@@ -22,6 +23,7 @@ export class OfflineRepository implements IRepository {
   readonly profile: IRepository['profile']
   readonly subjects: IRepository['subjects']
   readonly algoProblems: IRepository['algoProblems']
+  readonly tasks: IRepository['tasks']
   readonly exams: IRepository['exams']
   readonly notes: IRepository['notes']
   readonly focusSessions: IRepository['focusSessions']
@@ -36,6 +38,7 @@ export class OfflineRepository implements IRepository {
     this.profile = inner.profile
     this.subjects = createOfflineSubjects(inner.subjects, queue, store)
     this.algoProblems = inner.algoProblems
+    this.tasks = createOfflineTasks(inner.tasks, queue, store)
     this.exams = inner.exams
     this.notes = createOfflineNotes(inner.notes, queue, this.noteStamps, undefined, store)
     this.focusSessions = createOfflineFocusSessions(inner.focusSessions, queue, store)

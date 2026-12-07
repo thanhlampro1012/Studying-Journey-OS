@@ -14,9 +14,9 @@ import { PdfViewer } from './PdfViewer'
 import { QuickCaptureDialog } from './QuickCaptureDialog'
 import { useDocumentCards, useQuickCaptureShortcut } from './useCards'
 import { usePdfDocument } from './usePdfDocument'
-import { useDocumentActions, useDocumentData, useLocalDocuments } from './useReaderData'
+import { useDocumentActions, useDocumentData, useDocumentStore, useLocalDocuments } from './useReaderData'
 import { kindOfDocument } from '@/features/viewer/lib/fileKind'
-import { getLocalDocumentStore, type LocalDocument } from './lib/localDocuments'
+import { type LocalDocument } from './lib/localDocuments'
 
 const FileViewer = lazy(() => import('@/features/viewer/FileViewer').then((m) => ({ default: m.FileViewer })))
 
@@ -164,11 +164,12 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
 function FilePane({ doc }: { doc: LocalDocument }) {
   const data = useDocumentData(doc.id)
   const queryClient = useQueryClient()
+  const store = useDocumentStore()
   useEffect(() => {
-    void getLocalDocumentStore()
+    void store
       .markOpened(doc.id)
       .then(() => queryClient.invalidateQueries({ queryKey: ['device', 'documents'] }))
-  }, [doc.id, queryClient])
+  }, [doc.id, queryClient, store])
   const file = useMemo(() => (data.data ? { name: doc.fileName, mime: doc.mimeType ?? '', data: data.data } : null), [data.data, doc.fileName, doc.mimeType])
   if (data.isError) return <p className="p-6 text-sm text-destructive">Không mở được tài liệu: lỗi đọc dữ liệu</p>
   const loading = <p className="p-6 text-sm text-muted-foreground">Đang mở {doc.name}…</p>

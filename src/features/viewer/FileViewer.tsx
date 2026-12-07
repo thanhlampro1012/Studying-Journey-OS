@@ -7,6 +7,8 @@ import { Download, FileQuestion } from 'lucide-react'
 import { detectKind, guessMime, isLegacyOffice, type FileKind } from './lib/fileKind'
 import { ImageView, MediaView } from './views/MediaViews'
 
+const ContainerView = lazy(() => import('./views/ContainerView'))
+const NotebookView = lazy(() => import('./views/NotebookView'))
 const PdfView = lazy(() => import('./views/PdfView'))
 const OfficeView = lazy(() => import('./views/OfficeViews').then((m) => ({ default: m.OfficeView })))
 const text = () => import('./views/TextViews')
@@ -35,6 +37,12 @@ export function FileViewer({ file }: { file: ViewerFile }) {
   const body = (() => {
     if (forceText) return <CodeView data={data} name={name} />
     switch (kind) {
+      case 'archive':
+      case 'epub':
+      case 'opendocument':
+        return <ContainerView key={name} file={file} kind={kind} />
+      case 'notebook':
+        return <NotebookView data={data} />
       case 'pdf':
         return <PdfView data={data} />
       case 'image':
@@ -83,7 +91,7 @@ function UnknownView({ file, onForceText }: { file: ViewerFile; onForceText: () 
         <p className="font-medium">Chưa xem trực tiếp được loại file này</p>
         <p className="text-muted-foreground">
           {legacy
-            ? 'File Office định dạng cũ (.doc/.xls/.ppt/.od*). Mở bằng Office rồi lưu lại dạng .docx/.xlsx/.pptx, hoặc tải lên Google Drive và mở qua nút Google Drive để xem dạng PDF.'
+            ? 'File Office định dạng cũ (.doc/.xls/.ppt). Mở bằng Office rồi lưu lại dạng .docx/.xlsx/.pptx, hoặc xuất sang PDF để giữ bố cục.'
             : 'Bạn có thể tải file về để mở bằng ứng dụng khác, hoặc thử xem dưới dạng chữ.'}
         </p>
         <div className="flex justify-center gap-2">

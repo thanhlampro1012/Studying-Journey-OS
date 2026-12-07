@@ -1,6 +1,6 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **05/12/2026** · Phiên bản: `0.10.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **07/12/2026** · Phiên bản: `0.17.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
 > Giải thích chi tiết từng bước (phần 1–7, gồm Chặng 4, audit UI/UX và trang Tiếng Anh): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
@@ -9,6 +9,10 @@
 > File này dành cho người muốn biết nhanh **app đang dùng được gì**. Chi tiết kỹ thuật bàn giao giữa các phiên làm việc nằm ở [`_BLUEPRINT/07_CURRENT_STATE.md`](_BLUEPRINT/07_CURRENT_STATE.md); lộ trình đầy đủ ở [`_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md`](_BLUEPRINT/05_MASTER_ROADMAP_PHASED.md).
 
 ---
+
+**Bản 0.17.0** thêm đầu việc có hạn nộp, màn hình Hôm nay, lưu nháp và sửa đề, mở EPUB/OpenDocument/ZIP/notebook và tạo tài liệu PDF, Word, LaTeX. Migration 007 và Edge Function Google Drive đã triển khai trên Supabase production. Trạng thái cấu hình OAuth và phát hành web nằm ở đầu bản bàn giao.
+
+**Từ phiên bản 0.16.0**, sinh viên có thể mở sổ cá nhân trống, thêm môn và tự soạn đề đáp án ngắn hoặc tự luận. Bài thi đang làm khôi phục được khi quay lại cùng tab. Sổ cá nhân, Demo và Cloud có lối vào riêng. Chi tiết bàn giao ở mục 64 của nhật ký.
 
 ## 1. Tiến độ theo lộ trình 6 chặng
 
@@ -19,7 +23,7 @@
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟢 **Code xong** — gồm kết nối Google Drive (Edge Function + mã hóa token); chờ chạy thử với Google thật |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
 | **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟢 **Code xong** — Offline Sync (hàng đợi, tự gửi lại, xử lý xung đột ghi chú), tìm kiếm toàn văn tiếng Việt (`database/004`), Realtime Pomodoro nhiều thiết bị (`database/005`), Drive Delta Sync. Chờ chạy thử trên Supabase thật |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 17 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 27 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
 
 **Ước lượng tổng thể:** code đủ 6/6 chặng (v2.0). Còn lại là **chạy thử với Supabase + Google thật** (`docs/VIEC_CAN_LAM.md`), sau đó sửa lỗi phát sinh.
 
@@ -178,8 +182,8 @@
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
 | Lint (Oxlint) | **0 lỗi, 0 cảnh báo** (`npm run lint`, chạy trên CI trước typecheck) |
-| Unit test (Vitest) | **429/429 pass** trong 52 file · chạy lại trên **GitHub Actions** mỗi lần push |
-| E2E (Playwright) | **17 luồng** pass · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
+| Unit test (Vitest) | **553/553 pass** trong 63 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| E2E (Playwright) | **27 luồng** pass · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
 | Build production | ✅ gói chính ~208 KB gzip (trước tối ưu 265 KB), các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
 | Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
 | Hiệu năng | Vào Demo ~190 ms; bố cục đồ thị 150 nút ~18 ms; tìm 2.000 mục ~4,6 ms (`npm run bench`, `npm run bench:demo`) |

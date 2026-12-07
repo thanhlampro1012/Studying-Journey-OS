@@ -1332,3 +1332,22 @@ Nút tai nghe ở Focus Dock và thanh âm lượng tổng điều khiển ngu�
 - **Việc của chủ dự án:** deploy lại Edge Function `google-drive` (`supabase functions deploy google-drive`) để đồng bộ Drive lấy được các loại file mới.
 
 **Câu hỏi phỏng vấn tự luyện:** Vì sao nhận diện file bằng magic bytes an toàn hơn đuôi file? · ZIP bomb là gì, chặn thế nào? · `sandbox=""` trên iframe tắt những gì?
+
+## 64. Sổ học cá nhân và luồng ôn thi cho sinh viên nhiều ngành (0.16.0, 07/12/2026)
+
+- **Bắt đầu học.** Trang chào mở sổ cá nhân trống bằng lựa chọn “Bắt đầu với môn của tôi”. Thêm môn, bấm “Soạn đề ôn tập” trên thẻ môn, nhập câu hỏi và đáp án rồi chọn “Lưu đề và luyện tập”. Câu trả lời ngắn được chấm tự động. Câu tự luận có đáp án mẫu để người học tự chấm. Người dùng có thể soạn nhiều câu trong một đề. Các công cụ Thuật toán, Tiếng Anh và Đồ thị nằm trong mục mở rộng ở sổ cá nhân và Cloud.
+- **Dữ liệu cục bộ.** Chế độ `personal` dùng lại `LocalGuestRepository`, với hai kho IndexedDB riêng `studyos-personal` và `studyos-personal-files`. Sổ cá nhân bắt đầu trống và bỏ qua seed Demo. Demo cũ tiếp tục mở bằng lựa chọn đã lưu. Cả hai hỗ trợ sao lưu dữ liệu học JSON, còn file đính kèm phải giữ riêng. Khi đặt lại Demo, hộp thoại hiển thị số mục từng loại, nút tải bản sao và bước xác nhận trước khi ghi.
+- **Ngoại tuyến.** QueryClient tách theo không gian học và tài khoản. Query dùng `offlineFirst`, mutation dùng `always` để repository được thực thi khi mất mạng. Phạm vi offline của Cloud phụ thuộc loại dữ liệu mà OfflineRepository hỗ trợ. Workbox lưu cả PDF worker đuôi `.mjs`.
+- **Đang làm bài.** Bản nháp trong sessionStorage gắn với tab, chế độ lưu, tài khoản Cloud, đề và kiểu thi. Khi quay lại hoặc tải lại trang, app kiểm tra bản nháp bằng Zod và dùng hạn nộp ban đầu. Lượt thi và lỗi sai có ID ổn định qua các lần thử lưu. Đóng tab chấm dứt phạm vi lưu nháp.
+- **Thống kê.** Readiness chỉ hiện điểm tổng khi có đủ dữ liệu cho cả ba thành phần. Radar chỉ so sánh giá trị quan sát được. Báo cáo toàn bộ lấy cả phiên học cũ và lượt thi trước buổi tập trung đầu tiên. Truy vấn Supabase đọc theo trang và thứ tự xác định.
+- **Kiểm chứng local.** Lint, TypeScript và build production đạt. 544 unit test trong 63 file và 23 luồng Playwright. Bốn luồng mới ở `tests/e2e/personal-study.spec.ts` thử ngắt mạng thật trong trình duyệt, quay lại bài đang làm, đặt lại Demo, lịch sử 61 lượt thi và soạn đề tự luận ở màn hình 375 px.
+- **Bàn giao.** Phiên này chưa triển khai lên hosting. Cần kiểm tra với tài khoản Supabase thật việc nộp đề, đồng bộ lỗi sai và đọc báo cáo qua nhiều trang. Cần quan sát sinh viên các ngành tự thêm môn, soạn đề đầu tiên và quay lại ôn lỗi để đánh giá độ phù hợp thực tế.
+
+## 65. Đầu việc theo môn, sửa đề và tạo tài liệu (0.17.0, 07/12/2026)
+
+- Sinh viên có thể theo dõi đồ án, bài thực hành hoặc thực tập bằng đầu việc có hạn nộp. Trang môn học hiển thị việc trễ hoặc đến hạn trong bảy ngày, lịch thi, số chương gợi ý và thẻ cần ôn. Môn bỏ trống số chương dùng kết quả thi và thẻ ôn để tính độ sẵn sàng khi có đủ dữ liệu.
+- Trình soạn đề lưu nháp trên trình duyệt, tách theo không gian học và bộ đề. Có thể sửa đề đã lưu, thêm câu trắc nghiệm một hoặc nhiều lựa chọn và nhập các đáp án ngắn tương đương trên từng dòng.
+- Trong Artifact (Alt + O) và Split Reader, **Tạo tài liệu** lưu PDF nhiều trang với phông Noto Sans, Word (.docx) hoặc mã nguồn LaTeX (.tex) vào kho tài liệu trên thiết bị. Worker chạy jsPDF. fflate đóng gói Word. Giấy phép phông ở `public/LICENSE-NotoSans.txt`.
+- Trình xem bổ sung nội dung OpenDocument, văn bản EPUB theo thứ tự chương, tệp trong ZIP/CBZ/JAR và ô cùng kết quả dạng chữ của Jupyter. Từng mục ZIP xem trước tối đa 8 MB. Office đời cũ cần chuyển đổi. LaTeX mở dạng mã nguồn.
+- Dexie v8 thêm đầu việc và nhận sao lưu từ phiên bản trước. Cloud dùng migration 007 cho bảng đầu việc có RLS, môn có thể có 0 chương và RPC sửa đề trong một giao dịch. Cần triển khai lại Edge Function `google-drive` rồi đồng bộ toàn bộ để tìm tài liệu cũ thuộc các định dạng mới.
+- Kiểm tra trên bản build production với Edge, gồm tạo và tải cả ba định dạng khi ngắt mạng, trích được chữ tiếng Việt có dấu từ PDF sang trang thứ hai, đọc mẫu ODS/EPUB/ZIP/Jupyter, phục hồi nháp và chấm đáp án tương đương. Tổng cộng 553 unit test và 27 E2E đạt. Chưa triển khai hay thử Cloud trực tiếp.

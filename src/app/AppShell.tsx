@@ -21,7 +21,7 @@ import { ViewerPanel } from '@/features/viewer/ViewerPanel'
 import { useViewerStore } from '@/features/viewer/viewerStore'
 import { ConflictNotices, SyncIndicator } from '@/features/sync/SyncIndicator'
 import { MobileNav } from './MobileNav'
-import { NAV_ITEMS, SidebarLink } from './navigation'
+import { NavigationItems } from './navigation'
 import { useRepository } from './RepositoryProvider'
 import { ThemeToggle } from './theme/ThemeToggle'
 
@@ -58,11 +58,7 @@ export function AppShell() {
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-6" /> StudyOS
           </p>
           <ul className="flex-1 space-y-0.5">
-            {NAV_ITEMS.map((item) => (
-              <li key={item.to}>
-                <SidebarLink item={item} />
-              </li>
-            ))}
+            <NavigationItems />
           </ul>
           <div className="mt-3 space-y-2 border-t border-border pt-3">
             <SyncIndicator />

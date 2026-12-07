@@ -31,5 +31,6 @@ export const fileIcon = (kind: FileKind): LucideIcon => ICONS[kind] ?? File
 
 export const KIND_LABEL: Record<FileKind, string> = {
   pdf: 'PDF', image: 'Ảnh', markdown: 'Markdown', code: 'Code', text: 'Văn bản', csv: 'CSV', json: 'JSON', html: 'HTML',
+  archive: 'Kho nén', opendocument: 'OpenDocument', epub: 'EPUB', notebook: 'Jupyter',
   audio: 'Âm thanh', video: 'Video', docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint', unknown: 'File',
 }

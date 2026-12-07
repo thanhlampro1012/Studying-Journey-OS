@@ -207,11 +207,14 @@ Deno.serve(async (req) => {
     const { data, error } = await userDb.auth.getUser()
     if (error || !data.user) return json({ error: 'Phiên đăng nhập không hợp lệ' }, 401)
 
+    const clientSecret = Deno.env.get('GOOGLE_CLIENT_SECRET')
+    if (!clientSecret) return json({ error: 'StudyOS đang chờ cấu hình kết nối Google Drive. Bạn vẫn có thể mở tài liệu từ máy.' }, 503)
+
     const ctx: Ctx = {
       userId: data.user.id,
       userDb,
       adminDb: createClient(url, env('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } }),
-      google: { clientId: env('GOOGLE_CLIENT_ID'), clientSecret: env('GOOGLE_CLIENT_SECRET') },
+      google: { clientId: env('GOOGLE_CLIENT_ID'), clientSecret },
       key: await importTokenKey(env('TOKEN_ENCRYPTION_KEY')),
     }
     return await handle(parsed.data, ctx)

@@ -8,10 +8,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowLeft, BookOpenText, Download, FileUp, Maximize2, Minimize2, Search, X } from 'lucide-react'
+import { CreateDocument } from '@/features/viewer/CreateDocument'
 import { cn } from '@/lib/cn'
 import { formatBytes } from '@/features/reader/lib/pdfFile'
-import { getLocalDocumentStore, type LocalDocument } from '@/features/reader/lib/localDocuments'
-import { useDocumentData, useLocalDocuments } from '@/features/reader/useReaderData'
+import { type LocalDocument } from '@/features/reader/lib/localDocuments'
+import { useDocumentData, useDocumentStore, useLocalDocuments } from '@/features/reader/useReaderData'
 import { useQueryClient } from '@tanstack/react-query'
 import { kindOfDocument, type FileKind } from './lib/fileKind'
 import { fileIcon, KIND_LABEL } from './fileIcons'
@@ -35,7 +36,7 @@ export function ViewerPanel() {
     const onKey = (e: globalThis.KeyboardEvent) => {
       const t = e.target as HTMLElement | null
       if (e.key !== 'Escape' || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return // hộp thoại khác đang mở: để nó xử lý Esc
+      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return // hộp thoại khác đang mở: để nó xử lý Esc
       hide()
     }
     window.addEventListener('keydown', onKey)
@@ -125,8 +126,9 @@ function KindIcon({ kind, className }: { kind: FileKind; className: string }) {
 }
 
 function DownloadButton({ doc }: { doc: LocalDocument }) {
+  const store = useDocumentStore()
   const download = async () => {
-    const data = await getLocalDocumentStore().getData(doc.id)
+    const data = await store.getData(doc.id)
     if (!data) return
     const { downloadFile } = await import('./FileViewer')
     downloadFile({ name: doc.fileName, mime: doc.mimeType ?? '', data })
@@ -141,11 +143,12 @@ function DownloadButton({ doc }: { doc: LocalDocument }) {
 function PanelFile({ doc }: { doc: LocalDocument }) {
   const data = useDocumentData(doc.id)
   const queryClient = useQueryClient()
+  const store = useDocumentStore()
   useEffect(() => {
-    void getLocalDocumentStore()
+    void store
       .markOpened(doc.id)
       .then(() => queryClient.invalidateQueries({ queryKey: ['device', 'documents'] }))
-  }, [doc.id, queryClient])
+  }, [doc.id, queryClient, store])
 
   const file = useMemo<ViewerFile | null>(() => (data.data ? { name: doc.fileName, mime: doc.mimeType ?? '', data: data.data } : null), [data.data, doc.fileName, doc.mimeType])
   if (data.isError) return <p className="p-6 text-sm text-destructive">Không đọc được file trên máy.</p>
@@ -173,6 +176,7 @@ function PanelBrowser({ docs, onOpen }: { docs: LocalDocument[]; onOpen: (id: st
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-2 border-b border-border p-3">
+        <CreateDocument onOpen={onOpen} />
         <button
           type="button"
           onClick={() => input.current?.click()}
@@ -182,7 +186,7 @@ function PanelBrowser({ docs, onOpen }: { docs: LocalDocument[]; onOpen: (id: st
           <FileUp className="size-4" aria-hidden /> {pending ? 'Đang thêm…' : 'Chọn file từ máy — hoặc kéo thả vào bất kỳ đâu'}
         </button>
         <input ref={input} type="file" multiple hidden aria-label="Chọn file để xem" onChange={(e) => void pick(e.target.files)} />
-        <p className="text-[11px] text-muted-foreground">PDF, ảnh, Word, Excel, PowerPoint, Markdown, code, CSV, JSON, HTML, âm thanh, video. File chỉ lưu trên máy này.</p>
+        <p className="text-[11px] text-muted-foreground">Hỗ trợ PDF, Office, OpenDocument, EPUB, ZIP, notebook, văn bản, ảnh, âm thanh và video. File lưu trên máy này.</p>
         {errors.map((err) => (
           <p key={err} role="alert" className="text-xs text-destructive">
             {err}

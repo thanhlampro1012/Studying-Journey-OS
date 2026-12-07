@@ -141,7 +141,12 @@ export class LocalDocumentStore {
 }
 
 let store: LocalDocumentStore | null = null
-export function getLocalDocumentStore(): LocalDocumentStore {
+let personalStore: LocalDocumentStore | null = null
+export function getLocalDocumentStore(personal = false): LocalDocumentStore {
+  if (personal) {
+    personalStore ??= new LocalDocumentStore(new LocalFilesDb('studyos-personal-files'))
+    return personalStore
+  }
   store ??= new LocalDocumentStore(new LocalFilesDb())
   return store
 }

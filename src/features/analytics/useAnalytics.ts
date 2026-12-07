@@ -14,11 +14,11 @@ import { fetchRemoteDailyMinutes } from './remoteDailyMinutes'
 /** 53 tuần + vài ngày đệm cho lưới heatmap. */
 const HISTORY_DAYS = 380
 
-export function useFocusHistory(enabled = true) {
+export function useFocusHistory(enabled = true, since?: string) {
   const repo = useRepository()
   return useQuery({
-    queryKey: [repo.mode, 'focusSessions', 'history'],
-    queryFn: () => repo.focusSessions.listSince(new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString()),
+    queryKey: [repo.mode, 'focusSessions', 'history', since ?? HISTORY_DAYS],
+    queryFn: () => repo.focusSessions.listSince(since ?? new Date(Date.now() - HISTORY_DAYS * 86_400_000).toISOString()),
     enabled,
   })
 }
@@ -117,7 +117,7 @@ export function useReadiness(): { data: SubjectReadiness[] | undefined; isPendin
           now,
         ),
       }))
-      .sort((a, b) => a.readiness.score - b.readiness.score)
+      .sort((a, b) => (a.readiness.score ?? 101) - (b.readiness.score ?? 101))
   }, [subjects.data, attempts.data, cards.data])
   return { data, isPending: subjects.isPending || attempts.isPending || cards.isPending }
 }

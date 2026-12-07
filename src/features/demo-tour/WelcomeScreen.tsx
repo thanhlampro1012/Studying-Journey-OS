@@ -26,14 +26,18 @@ export function WelcomeScreen() {
         <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="mx-auto size-16" />
         <h1 className="mt-5 text-3xl font-semibold tracking-tight">StudyOS</h1>
         <p className="mt-2 text-muted-foreground">
-          Hệ điều hành học tập cá nhân: môn học, thi thử, kho lỗi sai, thuật toán & Focus Dock.
+          Sắp xếp môn học, luyện đề và ôn lại những câu từng làm sai.
         </p>
 
         <div className="mt-8 flex flex-col gap-3">
+          <button type="button" onClick={() => setMode('personal')} className="rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground">
+            Bắt đầu với môn của tôi
+          </button>
+          <p className="text-xs text-muted-foreground">Sổ học cá nhân lưu trên trình duyệt này, dùng được cả khi mất mạng.</p>
           <button
             type="button"
             onClick={() => setMode('guest')}
-            className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 font-medium text-primary-foreground transition hover:opacity-90"
+            className="flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 font-medium transition hover:bg-card"
           >
             <PlayCircle className="size-5" aria-hidden />
             Trải nghiệm Demo — không cần đăng nhập
@@ -49,7 +53,7 @@ export function WelcomeScreen() {
           </button>
           {!isCloudConfigured && (
             <p className="text-xs text-muted-foreground">
-              Cloud Mode cần cấu hình Supabase trong <code>.env.local</code>.
+              Đăng nhập để đồng bộ hiện chưa khả dụng trên bản này.
             </p>
           )}
           {error && (

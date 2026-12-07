@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Flame, Plus, Snowflake } from 'lucide-react'
 import type { Subject } from '@/types/domain'
 import { useReadiness } from '@/features/analytics/useAnalytics'
+import { Today, SubjectTasks, useTaskList } from './StudyTasks'
 import { SubjectCard } from './SubjectCard'
 import { SubjectFormDialog } from './SubjectFormDialog'
 import { useProfile, useSubjects, useUpdateSubject } from './useSubjects'
@@ -11,6 +12,7 @@ type DialogState = null | 'new' | Subject
 
 export function SubjectsPage() {
   const subjects = useSubjects()
+  const tasks = useTaskList()
   const profile = useProfile()
   const update = useUpdateSubject()
   const readiness = useReadiness()
@@ -47,6 +49,8 @@ export function SubjectsPage() {
         </div>
       </header>
 
+      {subjects.data && <Today subjects={subjects.data} tasks={tasks.data ?? []} now={now} />}
+      {tasks.isError && <p role="alert">Không tải được đầu việc: {tasks.error.message}</p>}
       {subjects.isPending && (
         <div className="grid gap-4 sm:grid-cols-2" aria-busy>
           {Array.from({ length: 4 }, (_, i) => (
@@ -74,16 +78,18 @@ export function SubjectsPage() {
       {subjects.isSuccess && subjects.data.length > 0 && (
         <div className="stagger grid gap-4 sm:grid-cols-2">
           {subjects.data.map((subject) => (
-            <SubjectCard
-              key={subject.id}
-              subject={subject}
-              now={now}
-              readiness={readiness.data?.find((r) => r.subject.id === subject.id)?.readiness}
-              onEdit={() => setDialog(subject)}
-              onCompleteChapter={() =>
-                update.mutate({ id: subject.id, patch: { completedChapters: subject.completedChapters + 1 } })
-              }
-            />
+            <div key={subject.id} id={`subject-${subject.id}`}>
+              <SubjectCard
+                subject={subject}
+                now={now}
+                readiness={readiness.data?.find((r) => r.subject.id === subject.id)?.readiness}
+                onEdit={() => setDialog(subject)}
+                onCompleteChapter={() =>
+                  update.mutate({ id: subject.id, patch: { completedChapters: subject.completedChapters + 1 } })
+                }
+              />
+              <SubjectTasks subject={subject} tasks={(tasks.data ?? []).filter((t) => t.subjectId === subject.id)} />
+            </div>
           ))}
         </div>
       )}

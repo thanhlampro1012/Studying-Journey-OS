@@ -45,3 +45,7 @@ File SQL hoàn chỉnh sẵn sàng chạy nằm tại **`database/001_initial_sc
   - `get_study_heatmap(p_year int)`: Gom nhóm tổng phút tập trung theo ngày trong 365 ngày.
   - `get_subject_readiness(p_subject_id uuid)`: Tính trực tiếp Điểm sẵn sàng đi thi (Readiness Score) và phân rã điểm yếu theo từng chương (Weakness Radar).
 - Giảm tới 95% băng thông mạng so với việc kéo hàng nghìn dòng về JS rồi chạy `.reduce()`.
+
+### 5. Đầu việc theo môn và cập nhật đề
+
+Migration `database/007_student_work.sql` thêm `study_tasks` theo người dùng, môn và hạn nộp. RLS giới hạn truy cập theo tài khoản và kiểm tra quyền sở hữu môn khi ghi. Môn có thể có 0 chương. RPC `update_study_exam` dùng quyền của người gọi để lưu thông tin đề và thay các câu hỏi trong cùng giao dịch. Lượt thi đã nộp tiếp tục đọc từ snapshot.

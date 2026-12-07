@@ -12,7 +12,7 @@ export function ReportBody({ report }: { report: SemesterReport }) {
     { label: 'Thi thử', value: String(t.exams), sub: t.avgScore === null ? 'chưa có lượt thi' : `điểm TB ${t.avgScore}%` },
     { label: 'Lỗi sai ghi lại', value: String(t.mistakesLogged), sub: `${t.mistakesMastered} đã khắc phục` },
     { label: 'Thẻ ôn SM-2', value: String(t.cards), sub: `${t.matureCards} thẻ đã vững (≥ 21 ngày)` },
-    { label: 'Bài thuật toán AC', value: String(t.solved), sub: 'trong khoảng này' },
+    ...(t.solved > 0 ? [{ label: 'Bài thuật toán đã giải', value: String(t.solved), sub: 'trong khoảng này' }] : []),
   ]
 
   return (
@@ -68,7 +68,7 @@ export function ReportBody({ report }: { report: SemesterReport }) {
                 </td>
                 <td className="py-1.5 text-right">{r.minutes ? formatDuration(r.minutes) : '—'}</td>
                 <td className="py-1.5 text-right">
-                  {r.subject.completedChapters}/{r.subject.targetChapters}
+                  {r.subject.targetChapters ? `${r.subject.completedChapters}/${r.subject.targetChapters}` : '—'}
                 </td>
                 <td className="py-1.5 text-right">{r.exams ? `${r.exams} · ${r.avgScore}%` : '—'}</td>
                 <td className="py-1.5 text-right">{r.openMistakes}</td>

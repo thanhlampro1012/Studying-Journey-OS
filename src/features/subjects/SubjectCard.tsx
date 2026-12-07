@@ -82,37 +82,39 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
         </div>
       </header>
 
-      <div className="mt-5">
-        <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
-          <span>
-            Chương {subject.completedChapters}/{subject.targetChapters} · {progress}%
-          </span>
-          <button
-            type="button"
-            onClick={onCompleteChapter}
-            disabled={allDone}
-            className="flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium text-foreground transition hover:bg-secondary disabled:invisible"
-            aria-label={`Đánh dấu học xong thêm 1 chương môn ${subject.name}`}
+      {subject.targetChapters > 0 && <>
+        <div className="mt-5">
+          <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Chương {subject.completedChapters}/{subject.targetChapters} · {progress}%
+            </span>
+            <button
+              type="button"
+              onClick={onCompleteChapter}
+              disabled={allDone}
+              className="flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium text-foreground transition hover:bg-secondary disabled:invisible"
+              aria-label={`Đánh dấu học xong thêm 1 chương môn ${subject.name}`}
+            >
+              <Plus className="size-3.5" aria-hidden /> 1 chương
+            </button>
+          </div>
+          <div
+            className="h-1.5 overflow-hidden rounded-full bg-secondary"
+            role="progressbar"
+            aria-valuenow={progress}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Tiến độ ${subject.name}`}
           >
-            <Plus className="size-3.5" aria-hidden /> 1 chương
-          </button>
+            <div className="h-full rounded-full transition-[width]" style={{ width: `${progress}%`, backgroundColor: subject.colorHex }} />
+          </div>
         </div>
-        <div
-          className="h-1.5 overflow-hidden rounded-full bg-secondary"
-          role="progressbar"
-          aria-valuenow={progress}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={`Tiến độ ${subject.name}`}
-        >
-          <div className="h-full rounded-full transition-[width]" style={{ width: `${progress}%`, backgroundColor: subject.colorHex }} />
-        </div>
-      </div>
 
-      <p className={cn('mt-4 flex items-center gap-1.5 text-sm', paceStyle[pace.status])}>
-        <Target className="size-4 shrink-0" aria-hidden />
-        {paceMessage(pace)}
-      </p>
+        <p className={cn('mt-4 flex items-center gap-1.5 text-sm', paceStyle[pace.status])}>
+          <Target className="size-4 shrink-0" aria-hidden />
+          {paceMessage(pace)}
+        </p>
+      </>}
       <p className={cn('mt-1.5 flex items-center gap-1.5 text-sm', urgencyStyle[urgency])}>
         <CalendarClock className="size-4 shrink-0" aria-hidden />
         {examCountdownLabel(subject.examDate, now)}
@@ -122,6 +124,9 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
           </span>
         )}
       </p>
+      <Link className="mt-3 inline-block rounded-md bg-secondary px-3 py-2 text-sm font-medium" to={`/exam?compose=${encodeURIComponent(subject.id)}`}>
+        Soạn đề ôn tập
+      </Link>
       {readiness && (
         <Link
           to="/analytics"
@@ -130,7 +135,7 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
         >
           <Gauge className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <span>
-            Sẵn sàng đi thi <strong className={cn('tabular-nums', readinessTone[readiness.level])}>{readiness.score}/100</strong>
+            {readiness.level === null ? 'Chưa đủ dữ liệu đánh giá' : <>Sẵn sàng đi thi <strong className={cn('tabular-nums', readinessTone[readiness.level])}>{readiness.score}/100</strong></>}
           </span>
           <span className="ml-auto truncate text-xs text-muted-foreground">{readiness.advice}</span>
         </Link>

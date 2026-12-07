@@ -2,7 +2,7 @@
  * Factory chọn implementation theo chế độ dữ liệu. Đây là nơi DUY NHẤT trong app
  * biết đến cả hai implementation — phần còn lại chỉ thấy `IRepository`.
  */
-import { getGuestDb } from '@/lib/dexieDb'
+import { getGuestDb, StudyOSGuestDb } from '@/lib/dexieDb'
 import { peekSupabase } from '@/lib/supabaseClient'
 import type { DataMode, IRepository } from './IRepository'
 import { LocalGuestRepository } from './LocalGuestRepository'
@@ -24,7 +24,13 @@ async function loadBundledSeed() {
 
 let guestRepo: LocalGuestRepository | null = null
 
-export function getGuestRepository(): LocalGuestRepository {
+let personalRepo: LocalGuestRepository | null = null
+
+export function getGuestRepository(mode: 'guest' | 'personal' = 'guest'): LocalGuestRepository {
+  if (mode === 'personal') {
+    personalRepo ??= new LocalGuestRepository({ mode, db: new StudyOSGuestDb('studyos-personal'), loadSeed: loadBundledSeed })
+    return personalRepo
+  }
   guestRepo ??= new LocalGuestRepository({ db: getGuestDb(), loadSeed: loadBundledSeed })
   return guestRepo
 }
@@ -36,7 +42,7 @@ export interface RepositoryBundle {
 }
 
 export function createRepository(mode: DataMode, userId: string | null, hooks?: Parameters<typeof createCloudSync>[4]): RepositoryBundle {
-  if (mode === 'guest') return { repository: getGuestRepository(), sync: null }
+  if (mode !== 'cloud') return { repository: getGuestRepository(mode), sync: null }
   // Cloud Mode chỉ tới đây sau khi đăng nhập (ModeGate) -> AuthProvider đã tải xong client
   const client = peekSupabase()
   if (!client) throw new Error('Cloud Mode chưa sẵn sàng (thiếu cấu hình Supabase hoặc chưa đăng nhập)')

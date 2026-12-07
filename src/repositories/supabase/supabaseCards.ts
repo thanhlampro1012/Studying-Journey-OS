@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { NewReviewCardSchema, ReviewCardSchema, ReviewResultSchema } from '@/types/cards'
 import { EntityNotFoundError, type CardRepository } from '../IRepository'
+import { readPages } from './readPages'
 import { unwrap } from './unwrap'
 
 const COLUMNS =
@@ -50,11 +51,12 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 export function createSupabaseCards(client: SupabaseClient, requireUserId: () => Promise<string>): CardRepository {
   return {
     async list(filter) {
-      let query = client.from('sm2_cards').select(COLUMNS).order('created_at', { ascending: false })
-      if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
-      if (filter?.sourceRefId) query = query.eq('source_ref_id', filter.sourceRefId)
-      const rows: unknown = unwrap(await query)
-      return z.array(CardRowSchema).parse(rows)
+      return readPages(CardRowSchema, (from, to, options) => {
+        let query = client.from('sm2_cards').select(COLUMNS, options).order('created_at', { ascending: false }).order('id').range(from, to)
+        if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
+        if (filter?.sourceRefId) query = query.eq('source_ref_id', filter.sourceRefId)
+        return query
+      })
     },
 
     async countDue(at) {

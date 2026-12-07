@@ -1,6 +1,19 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
-- **Cập nhật lần cuối:** 2026-12-07 · phiên bản `0.15.0` (thêm: trình xem mọi loại file + panel bên kiểu artifact; trước đó 0.14.0 âm thanh mưa/sóng não/YouTube)
+- **Cập nhật lần cuối:** 07/12/2026 · phiên bản `0.17.0`. Đối tượng chính là sinh viên nhiều ngành tự học và ôn thi. Tour kỹ thuật ở Demo dành cho người muốn xem dự án.
+- **0.17.0 · Hôm nay, đầu việc và tài liệu học tập** (nhật ký mục 65)
+  - `StudyTasks.tsx` dùng repository và hàng đợi offline. Dexie v8 bổ sung đầu việc. Bỏ trống số chương khi học theo dự án. Backup cũ vẫn khôi phục được.
+  - Trình soạn đề lưu nháp theo không gian học, môn và bộ đề. Hỗ trợ sửa bốn dạng câu hỏi và nhập nhiều đáp án ngắn. Lượt thi đã nộp giữ bản chụp cũ.
+  - Artifact và Split Reader đọc thêm EPUB theo chương, OpenDocument, ZIP/CBZ/JAR, Jupyter và các biến thể Office. Tạo PDF tiếng Việt trong worker, Word OOXML và mã nguồn LaTeX từ nút **Tạo tài liệu**. Tệp lưu trên thiết bị.
+  - Lint, TypeScript, build PWA, 553 unit test và 27 E2E đạt trên máy. Migration 007 đã áp dụng trên Supabase production. Đã kiểm tra RLS theo chủ sở hữu và quyền thực thi RPC sửa đề của vai trò đăng nhập.
+  - Edge Function `google-drive` dùng JWT và cùng OAuth client với đăng nhập Google. Edge đã có Client ID, khóa mã hóa và danh sách callback. GitHub Actions dùng `VITE_GOOGLE_CLIENT_ID` khi phát hành frontend từ `main` sau các bước verify và E2E.
+  - Khi chuẩn bị phát hành có 0 tài khoản Drive kết nối và Edge còn thiếu `GOOGLE_CLIENT_SECRET`. Trong trạng thái này hộp thoại cho phép kiểm tra lại kết nối, người học vẫn mở và tạo tài liệu trên máy. Khi đã cấu hình secret, lần người dùng cấp quyền đầu tiên sẽ tự quét toàn bộ Drive.
+- **0.16.0** ([nhật ký mục 64](../docs/NHAT_KY_PHAT_TRIEN.md#64-sổ-học-cá-nhân-và-luồng-ôn-thi-cho-sinh-viên-nhiều-ngành-0160-07122026))
+  - `repositories/index.ts`, `LocalGuestRepository`, `sessionStore`, `App`, `navigation` và `features/demo-tour` thêm sổ cá nhân ngoại tuyến, cache riêng, điều hướng gọn và xác nhận đặt lại Demo. File tài liệu của sổ cá nhân lưu riêng trong IndexedDB.
+  - `features/exam/ExamComposer.tsx` và `ExamListPage` hỗ trợ tự soạn đề nhiều câu theo môn. `lib/examDraft.ts`, `ExamRunPage`, `useExams` và repository lưu bài nháp cùng tab, chống nhân đôi lượt thi và lỗi sai khi thử lại.
+  - `readiness.ts`, trang môn học, Radar, Analytics và báo cáo thống nhất cách hiện thiếu dữ liệu. `readPages.ts` đọc lịch sử Cloud theo trang, `ReportPage` xác định ngày đầu từ hoạt động học.
+  - Đã kiểm tra local bằng lint, typecheck, build, 544 unit test và 23 E2E. Chưa triển khai. Phần kiểm chứng Cloud và dùng thử đa ngành nằm trong mục tiếp theo.
+
 - **0.15.0** (nhật ký mục 60–63):
   - `features/viewer/`: `lib/fileKind.ts` (`detectKind` magic bytes → đuôi/MIME, `GOOGLE_EXPORTS`, `checkFile`, `kindOfDocument`), `lib/zip.ts` (EOCD + `DecompressionStream('deflate-raw')`, trần 64MB/entry), `lib/xml.ts` (parser regex, chạy được trong worker/node), `lib/ooxml.ts` (`parseDocx/Xlsx/Pptx`), `lib/textFile.ts` (CSV RFC 4180, JSON), `office.worker.ts` + `lib/officeClient.ts` (fallback main thread). Views lazy: PDF (dùng lại PdfViewer), ảnh, audio/video, md, code (Shiki), CSV/JSON, HTML (`iframe sandbox=""`), Word/Excel/PowerPoint. **0 dependency mới.**
   - `ViewerPanel.tsx` (aside trong AppShell ngoài Outlet, kéo đổi bề rộng 320px–75%, phím ← →, phóng to, Esc, điện thoại phủ toàn màn hình), `viewerStore.ts` (chỉ lưu width), `FileDropZone.tsx` (Alt+O, kéo thả file vào bất kỳ đâu), lệnh Ctrl+K "Mở / xem file".
@@ -145,10 +158,13 @@
 
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
+- [ ] Thử tài khoản Cloud thật với đề tự soạn, nộp bài, thử lại sau gián đoạn và kiểm tra báo cáo đủ lịch sử. Bản 0.16.0 dùng bảng hiện có.
+- [ ] Cho sinh viên nhiều ngành tự thêm một môn thật, làm đề đầu tiên và quay lại Kho lỗi sai. Ghi nhận bước cần trợ giúp và lượt quay lại ôn.
+
   - **Trang Tiếng Anh** (`8b09851`, route `/english`, `features/english/*`): tab Tổng quan / Từ vựng / Phòng luyện IELTS (`?tab=`, WAI-ARIA Tabs, iframe tạo khi mở tab lần đầu rồi chỉ ẩn). Từ vựng = iframe LinhLamEnglish trên GitHub Pages (`VITE_VOCAB_APP_URL`, mặc định có sẵn). `lib/linhlamStats.ts` đọc **chỉ đọc** khóa `linhlam_vocab_v5` (cùng origin `thanhlampro1012.github.io`) → từ đến hạn, chuỗi ngày, lượt ôn 14 ngày; `useLinhLamStats` (`useSyncExternalStore`, đọc lại khi `storage`/tab hiện/mỗi phút) → badge thanh bên + `Ctrl+K` (`nav-vocab`, `nav-ielts`). IELTS nhúng khi có `VITE_IELTS_APP_URL`, nếu không thì link artifact claude.ai. `AskClaudeBubble` + `lib/claudePrompt.ts`: soạn prompt (kèm đoạn bôi đen, cả trong iframe cùng origin), chép clipboard rồi mở `claude.ai/new?q=` (≤1800 ký tự), không API key.
 - [ ] **(Chủ dự án) Làm theo `docs/VIEC_CAN_LAM.md`, mục "Bạn đang ở đâu" ở đầu file** (Claude dò server ngày 05/12):
   - Đã xong: Supabase project, SQL `001`–`004` (có cột `wrong_attempts`, `search_tsv`), Google login bật, GitHub Variables `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY`.
-  - Còn: chạy lại `005` (không dò được qua REST) → thử Cloud Mode 4.3–4.7 → Realtime (bước 10) → deploy `codeforces-sync` (bước 5, function chưa có) → Google Drive (bước 11: chưa có `VITE_GOOGLE_CLIENT_ID`, function `google-drive` chưa có) → trang Tiếng Anh (12.1) → tùy chọn: Demo checklist, Taskbar, Sentry, Vercel.
+  - Còn: chạy lại `005` (không dò được qua REST) → thử Cloud Mode 4.3–4.7 → Realtime (bước 10) → deploy `codeforces-sync` (bước 5, function chưa có) → Google Drive (bước 11, xem trạng thái 0.17.0 ở đầu trang) → trang Tiếng Anh (12.1) → tùy chọn: Demo checklist, Taskbar, Sentry, Vercel.
   - Cách dò lại (không cần khóa bí mật): `gh variable get` lấy URL + anon key (công khai) → `GET /rest/v1/<bảng>?select=<cột>&limit=0` (200 = có, 400 = thiếu cột), `POST /functions/v1/<tên>` (`NOT_FOUND` = chưa deploy), `GET /auth/v1/settings` (nhà cung cấp đăng nhập).
 - [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
 - [x] **Tùy chọn (v2):** Analytics bằng SQL RPC (`006`) + Google Picker — xong ở 0.12.0 (`2ec1796`, CI xanh).

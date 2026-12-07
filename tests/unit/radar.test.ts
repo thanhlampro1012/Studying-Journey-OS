@@ -25,9 +25,9 @@ describe('Weakness Radar — hình học', () => {
 })
 
 describe('Weakness Radar — lỗ hổng lớn nhất', () => {
-  it('chọn ô (môn × thành phần) thấp nhất; chưa có dữ liệu tính là 0', () => {
+  it('chọn ô (môn × thành phần) thấp nhất; bỏ qua thành phần thiếu dữ liệu', () => {
     const spot = weakestSpot([item('Mạng', 0.6, 0.7, 0.3), item('Toán', 0.5, null, 0.4), item('Anh', 0.4, 0.2, 0.9)])
-    expect(spot).toEqual({ subjectName: 'Toán', part: 'exam', value: 0 })
+    expect(spot).toEqual({ subjectName: 'Anh', part: 'exam', value: 0.2 })
   })
 
   it('không có môn nào -> null', () => {

@@ -38,23 +38,24 @@ export function useExamActions() {
   const queryClient = useQueryClient()
   const refresh = () => queryClient.invalidateQueries({ queryKey: [repo.mode, 'exams'] })
   return {
+    updateBank: useMutation({ mutationFn: ({ id, input }: { id: string; input: NewExamBank }) => repo.exams.updateBank(id, input), onSuccess: refresh }),
     createBank: useMutation({ mutationFn: (input: NewExamBank) => repo.exams.createBank(input), onSuccess: refresh }),
     removeBank: useMutation({ mutationFn: (id: string) => repo.exams.removeBank(id), onSuccess: refresh }),
     /**
      * Lưu lượt thi rồi tự đưa câu sai vào Kho lỗi sai. Lượt thi lưu TRƯỚC (đó là dữ liệu quan trọng
-     * nhất); nếu bước tạo lỗi sai hỏng thì lượt thi vẫn còn, chỉ báo số lỗi đã thêm được.
+     * nhất). ID giữ cùng bản nháp để thử lại khi lưu lỗi sai dở dang.
      */
     submitAttempt: useMutation({
-      mutationFn: async (input: NewExamAttempt) => {
-        const attempt = await repo.exams.saveAttempt(input)
+      mutationFn: async ({ attemptId, mistakeIds, ...input }: NewExamAttempt & { attemptId: string; mistakeIds: Record<string, string> }) => {
+        const attempt = await repo.exams.saveAttempt(input, attemptId)
         const mistakes = attemptToMistakes({
           attemptId: attempt.id,
           subjectId: attempt.subjectId,
           questions: attempt.snapshot.questions,
           results: attempt.snapshot.results,
         })
-        const saved = await Promise.allSettled(mistakes.map((m) => repo.mistakes.create(m)))
-        return { attempt, mistakesAdded: saved.filter((s) => s.status === 'fulfilled').length }
+        await Promise.all(mistakes.map(({ questionId, ...mistake }) => repo.mistakes.create(mistake, mistakeIds[questionId])))
+        return { attempt, mistakesAdded: mistakes.length }
       },
       onSuccess: () => {
         void refresh()

@@ -9,12 +9,13 @@ import { BackupDataSchema, type BackupData } from '@/lib/backup/backupFormat'
 export async function exportGuestData(db: StudyOSGuestDb): Promise<BackupData> {
   return db.transaction(
     'r',
-    [db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts],
+    [db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts, db.tasks],
     async () => {
       const record = await db.profile.get('me')
       const profile = record ? (({ key: _key, ...rest }) => rest)(record) : null
       return BackupDataSchema.parse({
         profile,
+        tasks: await db.tasks.toArray(),
         subjects: await db.subjects.toArray(),
         notes: await db.notes.toArray(),
         mistakes: await db.mistakes.toArray(),
@@ -36,10 +37,11 @@ export async function restoreGuestData(db: StudyOSGuestDb, input: BackupData, se
   const data = BackupDataSchema.parse(input) // validate lần nữa ở cửa ghi — không tin dữ liệu từ ngoài
   await db.transaction(
     'rw',
-    [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts],
+    [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts, db.tasks],
     async () => {
       await Promise.all([
         db.profile.clear(),
+        db.tasks.clear(),
         db.subjects.clear(),
         db.notes.clear(),
         db.mistakes.clear(),
@@ -49,6 +51,7 @@ export async function restoreGuestData(db: StudyOSGuestDb, input: BackupData, se
         db.examBanks.clear(),
         db.examAttempts.clear(),
       ])
+      await db.tasks.bulkPut(data.tasks ?? [])
       if (data.profile) await db.profile.put({ key: 'me', ...data.profile })
       await db.subjects.bulkPut(data.subjects)
       await db.notes.bulkPut(data.notes)

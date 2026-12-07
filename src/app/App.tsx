@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { WelcomeScreen } from '@/features/demo-tour/WelcomeScreen'
@@ -25,23 +25,25 @@ const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
 const DriveCallbackPage = lazy(() => import('@/features/drive/DriveCallbackPage'))
 const EnglishPage = lazy(() => import('@/features/english/EnglishPage'))
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
-  },
-})
+function WorkspaceQueries({ children }: { children: ReactNode }) {
+  const [client] = useState(() => new QueryClient({
+    defaultOptions: {
+      mutations: { networkMode: 'always' },
+      queries: { networkMode: 'offlineFirst', staleTime: 30_000, retry: 1, refetchOnWindowFocus: false },
+    },
+  }))
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>
+}
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
-          {/* Ngoài ModeGate: đồng hồ chạy tiếp cả khi đổi chế độ hay ở màn hình chào */}
-          <FocusTicker />
-          <ModeGate />
-        </BrowserRouter>
-      </AuthProvider>
-    </QueryClientProvider>
+    <AuthProvider>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
+        {/* Ngoài ModeGate: đồng hồ chạy tiếp cả khi đổi chế độ hay ở màn hình chào */}
+        <FocusTicker />
+        <ModeGate />
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
@@ -57,49 +59,51 @@ function ModeGate() {
   }
 
   return (
-    <RepositoryProvider key={`${mode}:${userId ?? ''}`} mode={mode} userId={userId}>
-      {mode === 'cloud' && userId && <FocusRealtimeBridge userId={userId} />}
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<SubjectsPage />} />
-          <Route path="focus" element={<FocusStudioPage />} />
-          <Route
-            path="reader"
-            element={
-              <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Đang tải trình đọc…</p>}>
-                <ReaderPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="review"
-            element={
-              <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>
-                <ReviewPage />
-              </Suspense>
-            }
-          />
-          <Route
-            path="mistakes"
-            element={
-              <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>
-                <MistakesPage />
-              </Suspense>
-            }
-          />
-          <Route path="algo" element={<Lazy><AlgoPage /></Lazy>} />
-          <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
-          <Route path="graph" element={<Lazy><GraphPage /></Lazy>} />
-          <Route path="report" element={<Lazy><ReportPage /></Lazy>} />
-          <Route path="english" element={<Lazy><EnglishPage /></Lazy>} />
-          <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
-          <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
-          <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />
-          <Route path="drive-callback" element={<Lazy><DriveCallbackPage /></Lazy>} />
-          <Route path="*" element={<NotFound />} />
-        </Route>
-      </Routes>
-    </RepositoryProvider>
+    <WorkspaceQueries key={`${mode}:${mode === 'cloud' ? userId : ''}`}>
+      <RepositoryProvider mode={mode} userId={userId}>
+        {mode === 'cloud' && userId && <FocusRealtimeBridge userId={userId} />}
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route index element={<SubjectsPage />} />
+            <Route path="focus" element={<FocusStudioPage />} />
+            <Route
+              path="reader"
+              element={
+                <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">Đang tải trình đọc…</p>}>
+                  <ReaderPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="review"
+              element={
+                <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>
+                  <ReviewPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="mistakes"
+              element={
+                <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>
+                  <MistakesPage />
+                </Suspense>
+              }
+            />
+            <Route path="algo" element={<Lazy><AlgoPage /></Lazy>} />
+            <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
+            <Route path="graph" element={<Lazy><GraphPage /></Lazy>} />
+            <Route path="report" element={<Lazy><ReportPage /></Lazy>} />
+            <Route path="english" element={<Lazy><EnglishPage /></Lazy>} />
+            <Route path="exam" element={<Lazy><ExamListPage /></Lazy>} />
+            <Route path="exam/:bankId" element={<Lazy><ExamRunPage /></Lazy>} />
+            <Route path="exam/attempts/:attemptId" element={<Lazy><ExamResultPage /></Lazy>} />
+            <Route path="drive-callback" element={<Lazy><DriveCallbackPage /></Lazy>} />
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </RepositoryProvider>
+    </WorkspaceQueries>
   )
 }
 

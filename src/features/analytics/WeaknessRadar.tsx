@@ -52,10 +52,10 @@ export function WeaknessRadar({ items: input }: { items: SubjectReadiness[] }) {
         })}
         {RADAR_SERIES.map(({ part, label }) => {
           const dim = focus !== null && focus !== part
-          const values = items.map((it) => it.readiness.parts[part] ?? 0)
+          const values = items.map((it) => it.readiness.parts[part])
           return (
             <g key={part}>
-            <polygon
+            {values.every((v) => v !== null) && <polygon
               points={radarPolygon(values, R, CX, CY)}
               fill={COLORS[part]}
               fillOpacity={dim ? 0.03 : 0.14}
@@ -64,9 +64,10 @@ export function WeaknessRadar({ items: input }: { items: SubjectReadiness[] }) {
               strokeWidth={focus === part ? 2.5 : 1.5}
               strokeLinejoin="round"
               className="transition-[fill-opacity,stroke-opacity] duration-200"
-            />
+            />}
             {/* chấm ở đỉnh: rê chuột xem số chính xác */}
             {values.map((v, i) => {
+              if (v === null) return null
               const p = polar(i, n, Math.min(1, v) * R, CX, CY)
               const it = items[i]
               return (

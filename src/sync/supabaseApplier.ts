@@ -11,7 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { extractWikiLinks } from '@/lib/wikiLinks'
 import { ReviewCardSchema, ReviewResultSchema } from '@/types/cards'
-import { FocusSessionSchema, MistakePatchSchema, MistakeSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema } from '@/types/domain'
+import { FocusSessionSchema, MistakePatchSchema, MistakeSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema, TaskSchema } from '@/types/domain'
 import { EntityNotFoundError, type IRepository } from '@/repositories/IRepository'
 import { newFocusSessionToRow, newSubjectToRow } from '@/repositories/supabase/mappers'
 import { UUID } from '@/repositories/supabase/supabaseCards'
@@ -167,6 +167,11 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
             mastered: x.mastered,
           }
           unwrap(await client.from('mistake_vault').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
+          return { kind: 'applied' }
+        }
+        case 'study_tasks': {
+          if (m.op === 'delete') await inner.tasks.remove(m.recordId)
+          else await inner.tasks.save(TaskSchema.parse(m.payload), m.op === 'insert')
           return { kind: 'applied' }
         }
         case 'subjects': {

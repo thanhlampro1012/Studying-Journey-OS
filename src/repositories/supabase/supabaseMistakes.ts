@@ -1,9 +1,9 @@
 /** Kho lỗi sai trên PostgreSQL (`mistake_vault`), RLS lọc theo user. */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { z } from 'zod'
 import { MistakePatchSchema, NewMistakeSchema } from '@/types/domain'
 import { EntityNotFoundError, type MistakeRepository } from '../IRepository'
 import { MistakeRowSchema } from './mappers'
+import { readPages } from './readPages'
 import { unwrap } from './unwrap'
 
 const COLUMNS =
@@ -24,19 +24,21 @@ const FIELD_TO_COLUMN = {
 export function createSupabaseMistakes(client: SupabaseClient, requireUserId: () => Promise<string>): MistakeRepository {
   return {
     async list(filter) {
-      let query = client.from('mistake_vault').select(COLUMNS).order('created_at', { ascending: false })
-      if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
-      const rows: unknown = unwrap(await query)
-      return z.array(MistakeRowSchema).parse(rows)
+      return readPages(MistakeRowSchema, (from, to, options) => {
+        let query = client.from('mistake_vault').select(COLUMNS, options).order('created_at', { ascending: false }).order('id').range(from, to)
+        if (filter?.subjectId) query = query.eq('subject_id', filter.subjectId)
+        return query
+      })
     },
 
-    async create(input) {
+    async create(input, id) {
       const d = NewMistakeSchema.parse(input)
       const userId = await requireUserId()
       const row: unknown = unwrap(
         await client
           .from('mistake_vault')
-          .insert({
+          .upsert({
+            ...(id && { id }),
             user_id: userId,
             subject_id: d.subjectId,
             source_attempt_id: d.sourceAttemptId,
@@ -46,10 +48,14 @@ export function createSupabaseMistakes(client: SupabaseClient, requireUserId: ()
             wrong_approach_md: d.wrongApproachMd,
             correct_solution_md: d.correctSolutionMd,
             root_cause: d.rootCause,
-          })
+          }, { onConflict: 'id', ignoreDuplicates: true })
           .select(COLUMNS)
-          .single(),
+          .maybeSingle(),
       )
+      if (row === null && id) {
+        const existing = unwrap(await client.from('mistake_vault').select(COLUMNS).eq('id', id).single())
+        return MistakeRowSchema.parse(existing)
+      }
       return MistakeRowSchema.parse(row)
     },
 

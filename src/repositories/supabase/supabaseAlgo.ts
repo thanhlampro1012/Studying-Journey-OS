@@ -1,10 +1,10 @@
 /** Bài tập thuật toán trên PostgreSQL (`algo_problems`, UNIQUE (user_id, platform, external_id)). */
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { z } from 'zod'
 import { mergeSyncFields, syncKey } from '@/lib/algo/mergeSync'
 import { AlgoProblemPatchSchema, NewAlgoProblemSchema, type AlgoProblem, type NewAlgoProblem } from '@/types/domain'
 import { EntityNotFoundError, type AlgoProblemRepository } from '../IRepository'
 import { AlgoProblemRowSchema } from './mappers'
+import { readPages } from './readPages'
 import { unwrap } from './unwrap'
 
 const COLUMNS =
@@ -37,8 +37,9 @@ function toRow(data: Partial<Record<keyof typeof FIELD_TO_COLUMN, unknown>>): Re
 
 export function createSupabaseAlgo(client: SupabaseClient, requireUserId: () => Promise<string>): AlgoProblemRepository {
   const list = async (): Promise<AlgoProblem[]> => {
-    const rows: unknown = unwrap(await client.from('algo_problems').select(COLUMNS).order('created_at', { ascending: false }))
-    return z.array(AlgoProblemRowSchema).parse(rows)
+    return readPages(AlgoProblemRowSchema, (from, to, options) =>
+      client.from('algo_problems').select(COLUMNS, options).order('created_at', { ascending: false }).order('id').range(from, to),
+    )
   }
 
   return {

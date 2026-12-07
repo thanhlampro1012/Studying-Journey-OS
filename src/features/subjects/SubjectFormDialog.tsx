@@ -85,22 +85,23 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
 
         <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_8rem]">
           <Field label="Tên môn học" error={errors.name}>
-            <input ref={nameRef} value={values.name} onChange={(e) => set('name')(e.target.value)} placeholder="VD: Hệ điều hành" className={inputClass} />
+            <input ref={nameRef} value={values.name} onChange={(e) => set('name')(e.target.value)} placeholder="VD: Kinh tế vi mô" className={inputClass} />
           </Field>
           <Field label="Mã môn" error={errors.code}>
-            <input value={values.code} onChange={(e) => set('code')(e.target.value)} placeholder="CS300" className={cn(inputClass, 'font-mono uppercase')} />
+            <input value={values.code} onChange={(e) => set('code')(e.target.value)} placeholder="VD: ECO101" className={cn(inputClass, 'font-mono uppercase')} />
           </Field>
         </div>
 
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        <p className="mt-4 text-xs text-muted-foreground">Với đồ án, thực tập hoặc môn thực hành, bạn có thể bỏ trống tổng số chương và theo dõi từng đầu việc.</p>
+        <div className="mt-2 grid gap-4 sm:grid-cols-3">
           <Field label="Ngày thi" error={errors.examDate}>
             <input type="date" value={values.examDate} onChange={(e) => set('examDate')(e.target.value)} className={cn(inputClass, '[color-scheme:dark]')} />
           </Field>
           <Field label="Tổng số chương" error={errors.targetChapters}>
-            <input inputMode="numeric" value={values.targetChapters} onChange={(e) => set('targetChapters')(e.target.value)} className={inputClass} />
+            <input inputMode="numeric" placeholder="Bỏ trống nếu học theo dự án" value={values.targetChapters} onChange={(e) => setValues((v) => ({ ...v, targetChapters: e.target.value, completedChapters: e.target.value ? v.completedChapters : '0' }))} className={inputClass} />
           </Field>
           <Field label="Đã học" error={errors.completedChapters}>
-            <input inputMode="numeric" value={values.completedChapters} onChange={(e) => set('completedChapters')(e.target.value)} className={inputClass} />
+            <input inputMode="numeric" disabled={!values.targetChapters} value={values.completedChapters} onChange={(e) => set('completedChapters')(e.target.value)} className={inputClass} />
           </Field>
         </div>
 

@@ -37,9 +37,10 @@ describe('computeReadiness', () => {
     expect(r.daysLeft).toBe(10)
   })
 
-  it('thiếu dữ liệu tính 0 và được báo rõ; lời khuyên nhắm vào phần mất điểm nhiều nhất', () => {
+  it('thiếu dữ liệu thì ẩn điểm tổng và được báo rõ; lời khuyên nhắm vào phần mất điểm nhiều nhất', () => {
     const r = computeReadiness(subject({ completedChapters: 10 }), [], [], now)
-    expect(r.score).toBe(35)
+    expect(r.score).toBeNull()
+    expect(r.level).toBeNull()
     expect(r.missing).toEqual(['exam', 'stability'])
     expect(r.weakest).toBe('exam')
     expect(r.advice).toContain('Chưa thi thử')
@@ -49,6 +50,14 @@ describe('computeReadiness', () => {
     const r = computeReadiness(subject({ completedChapters: 12 }), [{ scorePct: 100, completedAt: daysAgo(1) }], [{ intervalDays: 30 }], now)
     expect(r.score).toBe(100)
     expect(r.level).toBe('high')
+  })
+
+  it('môn theo dự án tính theo điểm thi và thẻ ôn khi có đủ cả hai', () => {
+    const project = subject({ targetChapters: 0, completedChapters: 0 })
+    const r = computeReadiness(project, [{ scorePct: 50, completedAt: daysAgo(1) }], [{ intervalDays: 21 }], now)
+    expect(r.parts.coverage).toBeNull()
+    expect(r.score).toBe(69)
+    expect(computeReadiness(project, [], [], now).missing).toEqual(['exam', 'stability'])
   })
 
   it('mốc phân mức và số ngày tới thi', () => {

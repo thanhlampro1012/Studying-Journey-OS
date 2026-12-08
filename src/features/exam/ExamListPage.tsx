@@ -3,7 +3,8 @@
  */
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Download, FileUp, Flame, Play, Swords, Trash2, Wand2 } from 'lucide-react'
+import { Download, FileUp, Flame, Play, Sparkles, Swords, Trash2, Wand2 } from 'lucide-react'
+import { AiExamDialog } from './AiExamDialog'
 import { ExamComposer } from './ExamComposer'
 import { useMistakes } from '@/features/mistakes/useMistakes'
 import { useSubjects } from '@/features/subjects/useSubjects'
@@ -25,6 +26,7 @@ export default function ExamListPage() {
   const navigate = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; lines: string[] } | null>(null)
+  const [aiOpen, setAiOpen] = useState(false)
 
   const editing = banks.data?.find((b) => b.id === params.get('edit'))
   const subjectName = (id: string | null) => subjects.data?.find((s) => s.id === id)?.name ?? null
@@ -67,6 +69,9 @@ export default function ExamListPage() {
           <Swords className="size-5 text-primary" aria-hidden /> Thi thử
         </h1>
         <button type="button" onClick={() => setParams({ compose: '' })} className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Soạn đề ôn tập</button>
+        <button type="button" onClick={() => setAiOpen(true)} className={btn} title="Claude ra đề theo form đề và tài liệu bạn chọn">
+          <Sparkles className="size-4 text-primary" aria-hidden /> Tạo đề bằng AI
+        </button>
         <button type="button" onClick={() => void startMiniExam()} disabled={openMistakes === 0 || actions.createBank.isPending} className={btn} title="Gom lỗi chưa khắc phục thành đề 15 phút">
           <Wand2 className="size-4" aria-hidden /> Đề diệt lỗi sai ({openMistakes})
         </button>
@@ -86,6 +91,17 @@ export default function ExamListPage() {
           void navigate(`/exam/${bank.id}`, { replace: true })
         }}
       />}
+      {aiOpen && subjects.data && (
+        <AiExamDialog
+          subjects={subjects.data}
+          onClose={() => setAiOpen(false)}
+          onSaved={(id, warnings) => {
+            setAiOpen(false)
+            setMessage({ tone: 'ok', lines: ['Đã tạo đề bằng AI. Xem lại câu hỏi bên dưới rồi bấm lưu để vào thi.', ...warnings] })
+            setParams({ edit: id })
+          }}
+        />
+      )}
       {message && (
         <div role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-lg border px-3 py-2 text-sm ${message.tone === 'error' ? 'border-destructive/40 text-destructive' : 'border-primary/40'}`}>
           {message.lines.map((l) => (

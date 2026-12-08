@@ -1,6 +1,6 @@
 # Việc bạn cần tự làm — từng bước
 
-> Viết cho: chủ dự án StudyOS. Cập nhật: 07/12/2026 (phiên bản 0.12.0). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
+> Viết cho: chủ dự án StudyOS. Cập nhật: 08/12/2026 (phiên bản 0.17.0 + Drive duyệt thư mục + Tạo đề bằng AI). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
 >
 > Địa chỉ app: **https://thanhlampro1012.github.io/Studying-Journey-OS/**
 >
@@ -34,6 +34,7 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 | 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ❌ Chưa (server báo 404 cho `rpc/focus_minutes_by_day`) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
 | 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Chưa (chưa có biến `VITE_GOOGLE_API_KEY`; cần bước 11 trước) | Tùy chọn | 10 phút |
 | 15 | [Thử môn học offline + nhập bài CP](#15-thử-môn-học-offline--nhập-bài-cp-10-phút) | ⬜ Mới (0.12.0) | Nên làm | 10 phút |
+| 16 | [Tạo đề bằng AI (Claude API)](#16-tạo-đề-bằng-ai-claude-api-tùy-chọn-15-phút) | ⬜ Mới (08/12): chưa chạy `008`, chưa có secret `ANTHROPIC_API_KEY`, chưa deploy `exam-generator`. Cách chép–dán claude.ai dùng được ngay | Tùy chọn | 15 phút |
 
 ### Làm tiếp theo thứ tự này
 
@@ -44,7 +45,10 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 4. **Deploy `codeforces-sync`** (15 phút, cần PowerShell): bước 5. Sau lần `npx supabase login` + `link` này, bước 11 đỡ được nửa việc.
 5. **Google Drive** (30 phút): bước 11.
 6. **Trang Tiếng Anh** (5 phút): bước 12.1.
-7. Khi rảnh: bước 1 (checklist Demo), 8 (Taskbar), 7 (Sentry), 9 (CV).
+7. **Thử 2 tính năng mới 08/12** (10 phút):
+   - **Duyệt Drive như trên Drive**: Reader → **Google Drive** → tab **Duyệt thư mục** → bấm vào folder, quay lại bằng đường dẫn phía trên, mở một PDF. Mới chỉ test với Drive giả lập, gặp lỗi thì chụp màn hình gửi mình.
+   - **Tạo đề bằng AI**: **Thi thử** → **Tạo đề bằng AI** → thử cách chép–dán claude.ai. Muốn app tự gọi Claude thì làm bước 16.
+8. Khi rảnh: bước 1 (checklist Demo), 8 (Taskbar), 7 (Sentry), 9 (CV).
 
 ---
 
@@ -441,10 +445,34 @@ Chưa chạy file này thì app tự tính ở client như cũ, không có lỗi
 1. **Môn học offline** (Cloud Mode): `F12` → **Network** → **Offline** → thêm một môn, bấm "+1 chương" ở môn khác → hiện ngay, ô trạng thái báo "N thay đổi chờ gửi" → bật lại **No throttling** → về "Đã đồng bộ" → Supabase **Table Editor** → `subjects` thấy môn mới.
 2. **Nhập bài CP** (cần môn Competitive Programming đã gắn folder `CP14` ở bước 11.7): trang **Thuật toán** → ô **Nhập từ Drive** → **Xem trước** → **Nhập N bài**. Bấm tag `buoi1` ở thanh thống kê → chỉ còn bài của buổi 1. Bấm lại **Xem trước** → "Không có bài mới" (không bị trùng).
 
+## 16. Tạo đề bằng AI (Claude API, tùy chọn, 15 phút)
+
+Không làm bước này thì nút **Tạo đề bằng AI** vẫn dùng được theo cách chép–dán claude.ai (miễn phí). Làm xong thì ở Cloud Mode app tự gọi Claude và lưu đề luôn.
+
+**Chi phí:** trả theo token cho tài khoản Claude Console (tách biệt với gói claude.ai). Ước tính 0,25–0,45 USD mỗi đề có 2 file PDF khoảng 30 trang, 20–40 câu.
+
+1. **Lấy API key:** vào <https://platform.claude.com> → đăng nhập → **Billing** nạp tiền, đặt **Spend limit** theo tháng (ví dụ 5 USD) để không bao giờ bị trừ quá mức → **API Keys** → **Create Key** → chép key (bắt đầu bằng `sk-ant-`). Key chỉ hiện một lần. Đừng dán key vào chat, code hay GitHub.
+2. **Chạy SQL `008`:** Supabase → **SQL Editor** → dán toàn bộ `database/008_ai_usage.sql` → **Run**. Bảng này giới hạn số lượt mỗi ngày cho từng tài khoản. Người dùng không tự sửa được bộ đếm.
+3. **Đặt secret:** Supabase → **Edge Functions** → **Secrets** → **Add new secret**:
+
+   | Tên | Giá trị |
+   | :-- | :-- |
+   | `ANTHROPIC_API_KEY` | key ở bước 1 |
+   | `AI_EXAM_DAILY_LIMIT` | (tùy chọn) số lượt/ngày mỗi tài khoản, mặc định `10` |
+   | `AI_EXAM_EFFORT` | (tùy chọn) `low` mặc định; `medium` cho đề kỹ hơn nhưng chậm hơn |
+
+4. **Deploy:**
+
+   ```powershell
+   npx supabase functions deploy exam-generator
+   ```
+
+5. **Thử:** đăng nhập Cloud Mode → **Thi thử** → **Tạo đề bằng AI** → hiện "Còn 10 lượt hôm nay" là đã bật. Mô tả form đề, chọn tài liệu, rồi bấm **Tạo đề bằng Claude**. Đề lớn mất 1–2 phút. Edge Function có giới hạn 150 giây, nên đề trên 40 câu hãy chia làm 2 lần.
+
 ---
 
 ## Việc còn lại
 
 - **Phần code của mình đã xong hết** (Chặng 0–5, gồm Realtime Pomodoro, Google Drive và trang Tiếng Anh).
-- Việc của bạn: xem mục **"Làm tiếp theo thứ tự này"** ở đầu file. Các phần Cloud (Offline Sync, Realtime, Codeforces, Drive) chưa từng chạy với server thật, nên gặp lỗi gì cứ chụp màn hình gửi mình sửa.
+- Việc của bạn: xem mục **"Làm tiếp theo thứ tự này"** ở đầu file. Các phần Cloud (Offline Sync, Realtime, Codeforces, Drive duyệt thư mục, Tạo đề bằng AI qua Claude API) chưa từng chạy với server thật, nên gặp lỗi gì cứ chụp màn hình gửi mình sửa.
 - Làm xong bước nào, bảo mình "kiểm tra lại việc cần làm": mình dò lại server và cập nhật bảng ở đầu file.

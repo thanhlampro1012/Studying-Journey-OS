@@ -1,6 +1,7 @@
 # 07. TRẠNG THÁI HIỆN TẠI (BÀN GIAO GIỮA CÁC PHIÊN VỚI CLAUDE OPUS 5.5)
 
 - **Cập nhật lần cuối:** 08/12/2026 · phiên bản `0.17.0`. Đối tượng chính là sinh viên nhiều ngành tự học và ôn thi. Tour kỹ thuật ở Demo dành cho người muốn xem dự án.
+- **08/12/2026 · Giảm chunk chính** (nhật ký mục 66): `index` 762 → 160 kB. `App.tsx` lazy WelcomeScreen; `AppShell.tsx` lazy CommandPalette/ScratchpadDrawer/RecruiterTour/ViewerPanel (palette, nháp, viewer chỉ mount khi `open`). Phím `Ctrl K`/`Alt D` chuyển sang `app/useGlobalHotkeys.ts`, KHÔNG để lại trong component lazy. `vite.config.ts` `codeSplitting.groups` = `react-vendor` + `data-vendor` (không gom hết node_modules). 554 unit + 30 E2E đạt. Precache PWA 6,9 MB (131 file) giữ nguyên vì offline-first.
 - **08/12/2026 · Sửa màn hình chờ Google Drive sau khi cấp quyền.** Trang callback chuyển sang thư viện ngay khi Edge lưu kết nối. Thư viện tự chạy lần đồng bộ đầu và đọc danh sách theo trang. Tải lại callback đã xử lý sẽ mở thư viện. Edge vẫn hỗ trợ PWA cũ. Các ca hồi quy ở `tests/e2e/drive-callback.spec.ts` dùng dữ liệu giả lập.
 - **0.17.0 · Hôm nay, đầu việc và tài liệu học tập** (nhật ký mục 65)
   - `StudyTasks.tsx` dùng repository và hàng đợi offline. Dexie v8 bổ sung đầu việc. Bỏ trống số chương khi học theo dự án. Backup cũ vẫn khôi phục được.

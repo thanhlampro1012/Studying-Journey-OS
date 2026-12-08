@@ -27,6 +27,20 @@ export default defineConfig({
   resolve: { alias },
   define,
   worker: { format: 'es' },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Thư viện lõi ít đổi -> chunk riêng, trình duyệt giữ cache qua các bản cập nhật app.
+        // Chỉ liệt kê thư viện trang đầu đã cần: KHÔNG gom cả node_modules (sẽ kéo pdf.js, shiki... đang lazy vào lần tải đầu).
+        codeSplitting: {
+          groups: [
+            { name: 'react-vendor', test: /node_modules[\\/](react|react-dom|scheduler|react-router|@tanstack|zustand)[\\/]/, priority: 20 },
+            { name: 'data-vendor', test: /node_modules[\\/](dexie|zod)[\\/]/, priority: 15 },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),

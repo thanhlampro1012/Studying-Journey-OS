@@ -3,27 +3,33 @@
  * Focus Dock) không bị unmount khi chuyển trang. Hơn thế nữa, Focus Dock chỉ là phần hiển thị; state thật nằm trong focusStore + audioEngine (singleton)
  * nên âm thanh và đồng hồ không bao giờ bị ngắt, kể cả khi AppShell remount.
  */
+import { lazy, Suspense } from 'react'
 import { Outlet, useLocation, useMatch } from 'react-router'
 import { ErrorBoundary } from './ErrorBoundary'
 import { cn } from '@/lib/cn'
-import { CommandPalette } from '@/features/command-palette/CommandPalette'
 import { usePaletteStore } from '@/features/command-palette/paletteStore'
 import { ModeBanner } from '@/features/demo-tour/ModeBanner'
-import { RecruiterTour } from '@/features/demo-tour/RecruiterTour'
-import { ScratchpadDrawer } from '@/features/scratchpad/ScratchpadDrawer'
 import { useScratchpadStore } from '@/features/scratchpad/scratchpadStore'
 import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { MicroLogDialog } from '@/features/focus-studio/MicroLogDialog'
 import { YouTubePlayer } from '@/features/focus-studio/YouTubePlayer'
 import { FileDropZone } from '@/features/viewer/FileDropZone'
-import { ViewerPanel } from '@/features/viewer/ViewerPanel'
 import { useViewerStore } from '@/features/viewer/viewerStore'
 import { ConflictNotices, SyncIndicator } from '@/features/sync/SyncIndicator'
 import { MobileNav } from './MobileNav'
 import { NavigationItems } from './navigation'
 import { useRepository } from './RepositoryProvider'
+import { useGlobalHotkeys } from './useGlobalHotkeys'
 import { ThemeToggle } from './theme/ThemeToggle'
+
+// Tách khỏi chunk chính: không cần cho lần vẽ đầu tiên.
+// Bảng lệnh + bảng nháp chỉ tải khi mở lần đầu; phím tắt mở chúng nằm ở useGlobalHotkeys.
+const CommandPalette = lazy(() => import('@/features/command-palette/CommandPalette').then((m) => ({ default: m.CommandPalette })))
+const ScratchpadDrawer = lazy(() => import('@/features/scratchpad/ScratchpadDrawer').then((m) => ({ default: m.ScratchpadDrawer })))
+const RecruiterTour = lazy(() => import('@/features/demo-tour/RecruiterTour').then((m) => ({ default: m.RecruiterTour })))
+// Panel xem file: chỉ tải khi mở lần đầu (Alt O / kéo thả nằm ở FileDropZone, vẫn trong chunk chính)
+const ViewerPanel = lazy(() => import('@/features/viewer/ViewerPanel').then((m) => ({ default: m.ViewerPanel })))
 
 export function AppShell() {
   const zenMode = useFocusStore((s) => s.zenMode)
@@ -36,6 +42,10 @@ export function AppShell() {
   const togglePalette = usePaletteStore((s) => s.toggle)
   const toggleScratchpad = useScratchpadStore((s) => s.toggle)
   const toggleViewer = useViewerStore((s) => s.toggle)
+  const viewerOpen = useViewerStore((s) => s.open)
+  const paletteOpen = usePaletteStore((s) => s.open)
+  const scratchpadOpen = useScratchpadStore((s) => s.open)
+  useGlobalHotkeys()
   return (
     // print:* -> khi in (Báo cáo học kỳ) chỉ còn nội dung trang, không còn khung app
     <div className="flex h-dvh flex-col bg-background text-foreground print:block print:h-auto">
@@ -99,7 +109,11 @@ export function AppShell() {
           </div>
         </main>
         {/* Panel xem file kiểu artifact: cùng hàng với nội dung, mở ở mọi trang */}
-        <ViewerPanel />
+        {viewerOpen && (
+          <Suspense fallback={null}>
+            <ViewerPanel />
+          </Suspense>
+        )}
       </div>
       <div className="print:hidden">
         <FocusDock />
@@ -109,9 +123,11 @@ export function AppShell() {
       <FileDropZone />
       <MicroLogDialog />
       <ConflictNotices />
-      <CommandPalette />
-      <ScratchpadDrawer />
-      {isGuest && !zenMode && <RecruiterTour />}
+      <Suspense fallback={null}>
+        {paletteOpen && <CommandPalette />}
+        {scratchpadOpen && <ScratchpadDrawer />}
+        {isGuest && !zenMode && <RecruiterTour />}
+      </Suspense>
     </div>
   )
 }

@@ -1,7 +1,6 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
-import { WelcomeScreen } from '@/features/demo-tour/WelcomeScreen'
 import { FocusStudioPage } from '@/features/focus-studio/FocusStudioPage'
 import { FocusTicker } from '@/features/focus-studio/FocusTicker'
 import { FocusRealtimeBridge } from '@/features/focus-studio/realtime/FocusRealtimeBridge'
@@ -12,6 +11,15 @@ import { AuthProvider, useAuth } from './session/AuthProvider'
 import { useSessionStore } from './session/sessionStore'
 
 // Lazy route: pdf.js + KaTeX + shiki chỉ tải khi mở Reader -> trang chính nhẹ
+// Màn hình chào chỉ hiện lần đầu (app nhớ chế độ) -> không nằm trong chunk chính
+const LazyWelcome = lazy(() => import('@/features/demo-tour/WelcomeScreen').then((m) => ({ default: m.WelcomeScreen })))
+function WelcomeScreen() {
+  return (
+    <Suspense fallback={<div className="min-h-dvh bg-background" />}>
+      <LazyWelcome />
+    </Suspense>
+  )
+}
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'))
 const MistakesPage = lazy(() => import('@/features/mistakes/MistakesPage'))

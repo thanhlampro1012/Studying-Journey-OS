@@ -17,17 +17,7 @@ export function CommandPalette() {
   const open = usePaletteStore((s) => s.open)
   const seedQuery = usePaletteStore((s) => s.seedQuery)
   const close = usePaletteStore((s) => s.close)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault() // chặn Ctrl+K mặc định của trình duyệt (focus thanh tìm kiếm)
-        usePaletteStore.getState().toggle()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+  // Phím Ctrl + K nằm ở app/useGlobalHotkeys (chunk chính) vì component này được lazy-load
 
   // key = seedQuery: mở lại với từ khóa khác -> dialog mới với ô tìm kiếm điền sẵn
   return open ? <PaletteDialog key={seedQuery} initialQuery={seedQuery} onClose={close} /> : null

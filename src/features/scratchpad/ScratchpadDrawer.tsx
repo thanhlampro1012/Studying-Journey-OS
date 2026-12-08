@@ -115,15 +115,11 @@ export function ScratchpadDrawer() {
 
   useEffect(redraw, [s.strokes, theme, redraw])
 
-  // Alt + D mở/đóng ở mọi trang; các phím khác chỉ khi bảng nháp đang mở và không gõ trong ô nhập
+  // Alt + D mở/đóng nằm ở app/useGlobalHotkeys (component này lazy-load);
+  // các phím dưới đây chỉ khi bảng nháp đang mở và không gõ trong ô nhập
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const st = useScratchpadStore.getState()
-      if (e.altKey && e.key.toLowerCase() === 'd') {
-        e.preventDefault()
-        st.toggle()
-        return
-      }
       if (!st.open) return
       const target = e.target as HTMLElement | null
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return

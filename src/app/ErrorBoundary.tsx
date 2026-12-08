@@ -7,6 +7,7 @@
  * React chỉ hỗ trợ Error Boundary bằng class component (chưa có hook tương đương).
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { isChunkLoadError, reloadForNewVersion } from '@/lib/chunkReload'
 import { reportError } from '@/lib/monitoring/monitoring'
 
 interface Props {
@@ -26,6 +27,11 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   override componentDidCatch(error: Error, info: ErrorInfo) {
+    // Lệch phiên bản sau deploy: không phải bug -> tự tải lại một lần, không gửi báo lỗi
+    if (isChunkLoadError(error)) {
+      reloadForNewVersion()
+      return
+    }
     console.error(error)
     reportError(error, { scope: this.props.scope, componentStack: (info.componentStack ?? '').slice(0, 2000) })
   }
@@ -35,6 +41,17 @@ export class ErrorBoundary extends Component<Props, State> {
   override render() {
     const { error } = this.state
     if (!error) return this.props.children
+    if (isChunkLoadError(error)) {
+      const update = (
+        <PageFallback
+          title="Có bản cập nhật mới"
+          hint="StudyOS vừa được cập nhật nên trang này cần tải lại để dùng phiên bản mới. Dữ liệu của bạn vẫn an toàn."
+          onRetry={() => window.location.reload()}
+          retryLabel="Tải lại ứng dụng"
+        />
+      )
+      return this.props.scope === 'page' ? update : <div className="grid min-h-dvh place-items-center bg-background p-6 text-foreground">{update}</div>
+    }
     return this.props.scope === 'page' ? (
       <PageFallback message={error.message} onRetry={this.retry} />
     ) : (
@@ -45,14 +62,28 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-function PageFallback({ message, onRetry, retryLabel = 'Thử lại' }: { message: string; onRetry: () => void; retryLabel?: string }) {
+interface FallbackProps {
+  onRetry: () => void
+  retryLabel?: string
+  /** Có `message` = lỗi thật (khung đỏ + chi tiết kỹ thuật); không có = thông báo bình thường như bản cập nhật. */
+  message?: string
+  title?: string
+  hint?: string
+}
+
+function PageFallback({
+  message,
+  onRetry,
+  retryLabel = 'Thử lại',
+  title = 'Trang này gặp lỗi',
+  hint = 'Dữ liệu của bạn vẫn an toàn trong máy. Bạn có thể thử lại, hoặc chuyển sang trang khác ở thanh bên.',
+}: FallbackProps) {
+  const isError = message !== undefined
   return (
-    <div role="alert" className="mx-auto max-w-md rounded-lg border border-destructive/40 bg-card p-5">
-      <h2 className="font-semibold text-destructive">Trang này gặp lỗi</h2>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Dữ liệu của bạn vẫn an toàn trong máy. Bạn có thể thử lại, hoặc chuyển sang trang khác ở thanh bên.
-      </p>
-      <pre className="mt-3 max-h-28 overflow-auto rounded bg-secondary px-2 py-1.5 font-mono text-xs text-muted-foreground">{message}</pre>
+    <div role={isError ? 'alert' : 'status'} className={`mx-auto max-w-md rounded-lg border bg-card p-5 ${isError ? 'border-destructive/40' : 'border-border'}`}>
+      <h2 className={`font-semibold ${isError ? 'text-destructive' : 'text-foreground'}`}>{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
+      {isError && <pre className="mt-3 max-h-28 overflow-auto rounded bg-secondary px-2 py-1.5 font-mono text-xs text-muted-foreground">{message}</pre>}
       <button
         type="button"
         onClick={onRetry}

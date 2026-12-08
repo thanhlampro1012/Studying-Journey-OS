@@ -12,6 +12,7 @@ import { KIND_LABEL } from '@/features/viewer/fileIcons'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { normalizeVi } from '@/lib/search'
 import { cn } from '@/lib/cn'
+import { DriveBrowser } from './DriveBrowser'
 import { DriveError, type DriveResource, type SyncSummary } from './driveService'
 import { folderSignature, needsFullSync, readSyncedSignature, writeSyncedSignature } from './lib/folderLinks'
 import { pickerAvailable, startDriveConnect, useDriveActions, useDriveFiles, useDriveStatus } from './useDrive'
@@ -48,6 +49,8 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
   const [visibleCount, setVisibleCount] = useState(80)
   const [subjectFilter, setSubjectFilter] = useState<SubjectFilter>('all')
   const [notice, setNotice] = useState<string | null>(null)
+  /** Mặc định duyệt theo thư mục như trên Drive; "Đã đồng bộ" là danh sách phẳng có lọc theo môn (đọc được cả khi Google chậm). */
+  const [tab, setTab] = useState<'browse' | 'synced'>('browse')
 
   const subjectById = useMemo(() => new Map((subjects.data ?? []).map((s) => [s.id, s])), [subjects.data])
   const signature = useMemo(() => (subjects.data ? folderSignature(subjects.data) : null), [subjects.data])
@@ -112,6 +115,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
       },
     })
   const busy = actions.open.isPending || actions.pick.isPending
+  const ready = connected && !needsReconnect && !status.isPending && !status.isError
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto scrim p-4" onMouseDown={onClose}>
@@ -121,7 +125,7 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
         aria-labelledby="drive-title"
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
-        className="animate-dialog-in flex max-h-[85vh] w-full max-w-lg flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-soft"
+        className={cn('animate-dialog-in flex max-h-[85vh] w-full flex-col gap-4 rounded-xl border border-border bg-card p-5 shadow-soft', ready ? 'h-[85vh] max-w-3xl' : 'max-w-lg')}
       >
         <div className="flex items-center justify-between">
           <h2 id="drive-title" className="font-semibold">
@@ -151,6 +155,28 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
           </section>
         ) : (
           <>
+            <div role="tablist" aria-label="Cách xem Drive" className="flex gap-1 border-b border-border">
+              {([['browse', 'Duyệt thư mục'], ['synced', `Đã đồng bộ (${files.data?.length ?? 0})`]] as const).map(([t, label]) => (
+                <button key={t} type="button" role="tab" id={`drive-tab-${t}`} aria-selected={tab === t} aria-controls={`drive-panel-${t}`} onClick={() => setTab(t)}
+                  className={cn('-mb-px border-b-2 px-3 py-1.5 text-sm transition-colors', tab === t ? 'border-primary font-medium text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground')}>
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {tab === 'browse' ? (
+              <div role="tabpanel" id="drive-panel-browse" aria-labelledby="drive-tab-browse" className="flex min-h-0 flex-1 flex-col">
+                <DriveBrowser
+                  subjects={subjects.data ?? []}
+                  synced={files.data ?? []}
+                  pinned={pinned}
+                  busy={busy}
+                  openingId={actions.open.isPending ? actions.open.variables.driveFileId : null}
+                  onOpen={open}
+                />
+              </div>
+            ) : (
+            <div role="tabpanel" id="drive-panel-synced" aria-labelledby="drive-tab-synced" className="flex min-h-0 flex-1 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <input
                 value={filter}
@@ -245,6 +271,8 @@ export function DriveDialog({ onClose, onOpened }: { onClose: () => void; onOpen
                 Xem thêm ({Math.min(visibleCount, shown.length)}/{shown.length})
               </button></li>}
             </ul>
+            </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-1">
               <button

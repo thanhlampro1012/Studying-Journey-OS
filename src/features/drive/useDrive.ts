@@ -1,5 +1,5 @@
 /** Hook Google Drive (Cloud Mode): trạng thái kết nối, danh sách file, các hành động. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useAuth } from '@/app/session/AuthProvider'
 import type { LocalDocument } from '@/features/reader/lib/localDocuments'
@@ -7,7 +7,8 @@ import { googleApiKey, googleClientId } from '@/lib/env'
 import { pickDriveFile } from './lib/googlePicker'
 import { peekSupabase } from '@/lib/supabaseClient'
 import { buildDriveAuthUrl, createState, driveRedirectUri, STATE_KEY } from './lib/driveOAuth'
-import { DriveError, driveApi, getDriveAccessToken, listDriveResources, pinDriveFile, type DriveResource } from './driveService'
+import { browseDrive, DriveError, driveApi, getDriveAccessToken, listDriveResources, pinDriveFile, type DriveResource } from './driveService'
+import { locationKey, type BrowseLocation } from './lib/driveBrowse'
 
 const KEY = ['cloud', 'drive'] as const
 
@@ -55,6 +56,23 @@ export function useDriveFiles(enabled: boolean) {
     queryKey: [...KEY, 'files'],
     queryFn: () => listDriveResources(need(session).client),
     enabled: session !== null && enabled,
+  })
+}
+
+/** Nội dung một vị trí trên Drive, đọc trực tiếp từ Google theo từng trang (nút "Xem thêm"). */
+export function useDriveFolder(loc: BrowseLocation, enabled: boolean) {
+  const session = useDriveSession()
+  return useInfiniteQuery({
+    queryKey: [...KEY, 'browse', locationKey(loc)],
+    queryFn: ({ pageParam }) => {
+      const s = need(session)
+      return browseDrive(s.client, s.userId, loc, pageParam ?? undefined)
+    },
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextPageToken,
+    enabled: session !== null && enabled,
+    staleTime: 60_000, // quay lại thư mục vừa xem: hiện ngay, không gọi lại Google
+    retry: 1,
   })
 }
 

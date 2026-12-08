@@ -59,12 +59,70 @@ test('Drive opens before the first sync completes and searches beyond file 500',
   } finally {
     gate.resolve()
   }
+  await page.getByRole('tab', { name: /Đã đồng bộ/ }).click()
   await expect(page.getByRole('button', { name: /Xem thêm/ })).toBeVisible()
   await page.getByRole('textbox', { name: 'Lọc tài liệu Drive' }).fill('Lecture 501')
   await expect(page.getByText('Lecture 501.pdf', { exact: true })).toBeVisible()
   await page.goto('drive-callback')
   await expect(page.getByRole('dialog', { name: 'Google Drive' })).toBeVisible()
   expect(exchanges).toBe(1)
+})
+
+test('browse Drive like drive.google.com: enter a folder, go back by breadcrumb, search, open a file', async ({ page }) => {
+  await cloudSession(page)
+  await page.route(mockHost + '/**', (route) => {
+    const url = new URL(route.request().url())
+    if (url.pathname.endsWith('/google-drive')) {
+      const body = route.request().postDataJSON()
+      if (body.action === 'token') return route.fulfill({ json: { accessToken: 'test-token', expiresIn: 3600 } })
+      return route.fulfill({ json: { connected: true, initialSyncPending: false } })
+    }
+    return route.fulfill({ json: [], headers: { 'content-range': '*/0' } })
+  })
+  const pdf = 'application/pdf'
+  await page.route('https://www.googleapis.com/drive/v3/files**', (route) => {
+    const url = new URL(route.request().url())
+    expect(route.request().headers().authorization).toBe('Bearer test-token')
+    if (url.pathname.endsWith('/md-1') && url.searchParams.get('alt') === 'media') {
+      return route.fulfill({ body: '# Ghi chú\n\nNội dung', contentType: 'text/markdown' })
+    }
+    const q = url.searchParams.get('q') ?? ''
+    const files = q.startsWith("'root' in parents")
+      ? [
+          { id: 'f-1', name: 'Mạng máy tính', mimeType: 'application/vnd.google-apps.folder' },
+          { id: 'p-1', name: 'Đề cương.pdf', mimeType: pdf, size: '2048' },
+          { id: 'form-1', name: 'Khảo sát', mimeType: 'application/vnd.google-apps.form' },
+        ]
+      : q.startsWith("'f-1' in parents")
+        ? [{ id: 'md-1', name: 'ghi-chu.md', mimeType: 'text/markdown', size: '20' }]
+        : q.startsWith('name contains')
+          ? [{ id: 'p-2', name: 'Bài 1 - OSI.pdf', mimeType: pdf }]
+          : []
+    return route.fulfill({ json: { files } })
+  })
+
+  await page.goto('drive-callback')
+  const dialog = page.getByRole('dialog', { name: 'Google Drive' })
+  await expect(dialog.getByRole('tab', { name: 'Duyệt thư mục' })).toHaveAttribute('aria-selected', 'true')
+  await expect(dialog.getByRole('button', { name: /Đề cương\.pdf/ })).toBeVisible()
+  // File Google Forms không xuất được -> hiện nhưng không bấm được
+  await expect(dialog.getByRole('button', { name: /Khảo sát/ })).toBeDisabled()
+
+  await dialog.getByRole('button', { name: 'Mạng máy tính' }).click()
+  const crumbs = dialog.getByRole('list', { name: 'Đường dẫn' })
+  await expect(crumbs.getByRole('button', { name: 'Mạng máy tính' })).toHaveAttribute('aria-current', 'page')
+  await expect(dialog.getByRole('button', { name: /ghi-chu\.md/ })).toBeVisible()
+  await crumbs.getByRole('button', { name: 'Drive của tôi' }).click()
+  await expect(dialog.getByRole('button', { name: /Đề cương\.pdf/ })).toBeVisible()
+
+  await dialog.getByRole('textbox', { name: /Tìm theo tên/ }).fill('osi')
+  await expect(dialog.getByRole('button', { name: /Bài 1 - OSI\.pdf/ })).toBeVisible()
+  await expect(dialog.getByText('Kết quả cho “osi”')).toBeVisible()
+
+  await dialog.getByRole('textbox', { name: /Tìm theo tên/ }).fill('')
+  await dialog.getByRole('button', { name: 'Mạng máy tính' }).click()
+  await dialog.getByRole('button', { name: /ghi-chu\.md/ }).click()
+  await expect(dialog).toBeHidden() // đã tải về máy và mở trong Reader
 })
 
 test('an invalid Drive return shows a recovery link without exchanging the code', async ({ page }) => {

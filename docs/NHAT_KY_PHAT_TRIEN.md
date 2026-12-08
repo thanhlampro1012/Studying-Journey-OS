@@ -1360,3 +1360,20 @@ Nút tai nghe ở Focus Dock và thanh âm lượng tổng điều khiển ngu�
 - **Cách làm 2: tách thư viện lõi ra chunk riêng** (`build.rolldownOptions.output.codeSplitting.groups`, cú pháp Vite 8/Rolldown thay cho `manualChunks`). `react-vendor` gồm react, router, TanStack, zustand. `data-vendor` gồm dexie, zod. Thư viện ít đổi nên trình duyệt giữ cache qua các bản cập nhật app. Mình cố ý **không** gom cả `node_modules`, vì làm vậy sẽ kéo pdf.js và shiki (đang lazy) vào lần tải đầu.
 - **Kết quả:** `index` còn 160 kB (51 kB gzip), `react-vendor` 294 kB, `data-vendor` 194 kB. Code của app đổi thì chỉ phải tải lại khoảng 51 kB gzip. Cảnh báo chunk lớn còn lại đến từ `cpp` (ngữ pháp C++ của Shiki, 61 kB gzip). File này chỉ tải khi tô màu code C++, nên mình giữ nguyên.
 - Kiểm tra: lint, typecheck, 554 unit test, 30 E2E đạt.
+
+## 67. Tự tải lại khi có bản mới, duyệt Google Drive theo thư mục (08/12/2026)
+
+### Lỗi "Failed to fetch dynamically imported module"
+
+- **Triệu chứng:** đang dùng app, chuyển công cụ hoặc đổi tài khoản thì hiện "Trang này gặp lỗi" kèm dòng trên.
+- **Nguyên nhân (version skew, lệch phiên bản):** tên file JS có mã hash (`index-abc.js`). Mỗi lần deploy, file đổi tên và file cũ bị xóa khỏi GitHub Pages. Tab đang mở vẫn chạy code cũ, nên khi mở trang lazy chưa tải, nó xin file tên cũ và nhận 404. Đợt tách chunk ở mục 66 làm đổi tên nhiều file nên lỗi dễ gặp hơn.
+- **Cách chữa (theo tài liệu Vite):** `src/lib/chunkReload.ts` bắt sự kiện `vite:preloadError` và tự tải lại trang **một lần** để nhận bản mới. Error Boundary cũng nhận ra loại lỗi này: nó tự tải lại, và nếu vẫn lỗi thì hiện "Có bản cập nhật mới" kèm nút "Tải lại ứng dụng" thay cho thông báo kỹ thuật. Lỗi này không gửi lên Sentry vì không phải bug.
+- **Chốt chặn vòng lặp:** lần tải lại được ghi vào `sessionStorage`. Nếu trong 15 giây lại lỗi (mạng hỏng thật) thì không tự tải lại nữa, tránh trang nhấp nháy mãi.
+
+### Duyệt Drive như drive.google.com
+
+- **Trước đây:** hộp thoại chỉ có danh sách phẳng các file đã đồng bộ, phải nhớ tên file để lọc.
+- **Bây giờ:** tab mặc định là **Duyệt thư mục**. Có các mục Drive của tôi, Được chia sẻ, Gần đây và nút tắt tới thư mục Drive của từng môn. Đường dẫn bấm được để quay lại, thư mục xếp trước, xem dạng lưới hoặc danh sách, ô tìm theo tên trên toàn Drive. Icon có màu theo loại file (PDF đỏ, Word xanh, Excel lục, PowerPoint vàng). Tab **Đã đồng bộ** giữ danh sách cũ, có lọc theo môn.
+- **Vì sao gọi thẳng Drive API mà không dùng bảng `drive_resources`:** bảng chỉ lưu file đã đồng bộ, không lưu cây thư mục. Quyền `drive.readonly` đã có sẵn, và access token đã nằm trong RAM (làm mới tự động), nên không cần sửa Edge Function hay database. Cách này cũng thấy cả file chưa đồng bộ.
+- **Chi tiết:** `lib/driveBrowse.ts` là logic thuần: tạo câu truy vấn `q` (escape dấu nháy để tên file có `'` không phá được truy vấn), đi theo shortcut tới thư mục hoặc file đích, chặn file Google không xuất được (Forms, Sites). Mở file từ thư mục của môn thì tự gắn vào môn đó (thư mục gần nhất thắng, giống Edge Function khi đồng bộ). `useDriveFolder` dùng `useInfiniteQuery` cho nút "Xem thêm" và cache 60 giây khi quay lại thư mục vừa xem.
+- Kiểm tra: lint, typecheck, 567 unit test (thêm `chunkReload`, `driveBrowse`), 31 E2E (thêm luồng duyệt thư mục giả lập Drive API: vào thư mục, quay lại bằng đường dẫn, tìm kiếm, mở file). Đã xem ảnh chụp giao diện ở 1280px và 390px.

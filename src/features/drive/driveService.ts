@@ -12,6 +12,7 @@ import { z } from 'zod'
 import { getLocalDocumentStore, type LocalDocument } from '@/features/reader/lib/localDocuments'
 import { readPages } from '@/repositories/supabase/readPages'
 import { GOOGLE_EXPORTS, MAX_FILE_BYTES } from '@/features/viewer/lib/fileKind'
+import { BrowsePageSchema, browseParams, toBrowseItem, type BrowseItem, type BrowseLocation } from './lib/driveBrowse'
 
 const FUNCTION = 'google-drive'
 const REFRESH_MARGIN_MS = 5 * 60_000
@@ -167,6 +168,15 @@ export async function listDriveFolders(client: SupabaseClient, userId: string): 
     pageToken = data.nextPageToken
   }
   return out
+}
+
+/** Một trang nội dung của thư mục / mục chia sẻ / gần đây / tìm kiếm, đọc thẳng từ Drive API. */
+export async function browseDrive(client: SupabaseClient, userId: string, loc: BrowseLocation, pageToken?: string): Promise<{ items: BrowseItem[]; nextPageToken: string | null }> {
+  const res = await driveGet(client, userId, `https://www.googleapis.com/drive/v3/files?${browseParams(loc, pageToken).toString()}`)
+  if (res.status === 404) throw new DriveError('Không tìm thấy thư mục này trên Drive (có thể đã bị xóa hoặc bạn mất quyền xem).', false)
+  if (!res.ok) throw new DriveError(`Google Drive từ chối liệt kê thư mục (mã ${res.status}).`, res.status === 401)
+  const page = BrowsePageSchema.parse(await res.json())
+  return { items: page.files.map(toBrowseItem), nextPageToken: page.nextPageToken ?? null }
 }
 
 /** File thường: tải nguyên bản. Google Docs/Sheets/Slides: xuất ra `exportMime` (PDF). */

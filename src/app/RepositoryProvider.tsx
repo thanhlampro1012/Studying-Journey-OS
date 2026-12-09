@@ -8,7 +8,7 @@
  */
 import { createContext, use, useEffect, useMemo, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { createRepository, type DataMode, type IRepository } from '@/repositories'
+import { createRepository, loadCloudRepository, type DataMode, type IRepository } from '@/repositories'
 import type { SyncEntity } from '@/sync/lib/mutation'
 import { useSyncStatusStore } from '@/sync/syncStatusStore'
 
@@ -25,6 +25,8 @@ const QUERY_ROOT: Record<SyncEntity, string> = {
 
 export function RepositoryProvider({ mode, userId, children }: { mode: DataMode; userId: string | null; children: ReactNode }) {
   const queryClient = useQueryClient()
+  // Cloud Mode: chờ chunk Supabase + Sync Engine (Suspense ở ModeGate). `use()` được gọi có điều kiện.
+  const cloud = mode === 'cloud' ? use(loadCloudRepository()) : null
 
   const bundle = useMemo(() => {
     const touched = new Set<SyncEntity>() // loại dữ liệu vừa được gửi lên, chờ làm mới query
@@ -39,8 +41,8 @@ export function RepositoryProvider({ mode, userId, children }: { mode: DataMode;
         for (const entity of touched) void queryClient.invalidateQueries({ queryKey: ['cloud', QUERY_ROOT[entity]] })
         touched.clear()
       },
-    })
-  }, [mode, userId, queryClient])
+    }, cloud)
+  }, [mode, userId, queryClient, cloud])
 
   useEffect(() => {
     const engine = bundle.sync?.engine

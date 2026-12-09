@@ -173,6 +173,8 @@
   - Cách dò lại (không cần khóa bí mật): `gh variable get` lấy URL + anon key (công khai) → `GET /rest/v1/<bảng>?select=<cột>&limit=0` (200 = có, 400 = thiếu cột), `POST /functions/v1/<tên>` (`NOT_FOUND` = chưa deploy), `GET /auth/v1/settings` (nhà cung cấp đăng nhập).
 - [ ] **Sau khi chủ dự án chạy thử:** sửa lỗi phát sinh với server thật (Claude).
 - [x] **Tùy chọn (v2):** Analytics bằng SQL RPC (`006`) + Google Picker — xong ở 0.12.0 (`2ec1796`, CI xanh).
+- **Dò server 09/12:** `007` ✅ · function `google-drive` ✅ · GitHub Variables có thêm `VITE_GOOGLE_CLIENT_ID` · còn thiếu: RPC `006` (`PGRST202`), bảng `ai_usage` (`008`, 404), function `codeforces-sync` + `exam-generator` (NOT_FOUND), biến `VITE_GOOGLE_API_KEY`.
+- [x] **09/12 (journal §69):** chunk Cloud Mode tách riêng (`repositories/cloud.ts` + `loadCloudRepository()` + `use()` trong RepositoryProvider, Suspense ở ModeGate): chunk RepositoryProvider 55 → 17 kB cho mọi người, 36 kB chỉ tải ở Cloud. Thống kê nhớ `PGRST202` trong phiên. Vitest 581, E2E 34.
 - **Dò server 07/12:** 001–004 ✅ (có `drive_folder_id`, `search_tsv`) · RPC `006` ❌ 404 (chưa chạy) · `005` không dò được · function `codeforces-sync` + `google-drive` ❌ chưa deploy · GitHub Variables chỉ có `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (chưa có `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`) · script thêm 4 môn: không dò được (RLS).
 - [x] Kiểm Edge Function thay `deno check` (07/12): `tsc` + shim Deno (map `npm:` vào `node_modules`) cho `google-drive` + `codeforces-sync` → sạch, lỗi cài thử bị bắt. Vẫn nên `deno check` thật khi có Deno.
 

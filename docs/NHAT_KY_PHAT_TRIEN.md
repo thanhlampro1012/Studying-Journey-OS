@@ -1391,3 +1391,12 @@ Nút tai nghe ở Focus Dock và thanh âm lượng tổng điều khiển ngu�
 - **Giới hạn lượt chống tiêu tiền vô tội vạ** (`database/008_ai_usage.sql`): mình cố ý không dùng `sync_checkpoints`, vì policy bảng đó cho người dùng ghi dòng của mình, tức là ai cũng tự đặt lại bộ đếm được. Bảng `ai_usage` chỉ cho đọc. Chỉ Edge Function (service role) mới gọi được `ai_usage_take`, và hàm này tăng bộ đếm bằng một câu `INSERT … ON CONFLICT DO UPDATE … WHERE count < limit`, nên 2 request cùng lúc không vượt giới hạn được. Đã chạy thử trên PGlite: lượt thứ 3 khi giới hạn là 2 trả `null`, người dùng bị chặn cả khi sửa bảng lẫn khi tự gọi hàm.
 - **Bẫy gặp phải:** khi thêm file từ máy, xóa `input.value` trước khi đọc `FileList` làm danh sách rỗng (vì `FileList` là danh sách "sống"). Sửa bằng cách chép ra mảng trước. E2E đã bắt được lỗi này.
 - Kiểm tra: lint, typecheck, 579 unit test (thêm `aiExam`), 34 E2E (thêm chép–dán có báo thiếu tài liệu, JSON sai, và đường Cloud giả lập Edge Function). Edge Function đã type-check với `@anthropic-ai/sdk` 1.18.0 thật (cài ở thư mục tạm, không thêm vào dự án). **Chưa gọi Claude thật** vì cần API key của bạn.
+
+## 69. Guest không tải code Cloud + dò lại server (09/12/2026)
+
+- **Tách chunk Cloud Mode** (`src/repositories/cloud.ts`): `SupabaseRepository`, hàng đợi offline và Sync Engine giờ nằm trong một chunk riêng, chỉ tải khi vào Cloud Mode. Chunk `RepositoryProvider` mà ai cũng tải giảm từ 55 kB xuống 17 kB; phần 36 kB còn lại chỉ người dùng Cloud mới tải.
+  - **Tại sao dùng `use(promise)`:** React 19 cho phép "chờ" một promise ngay trong component; khi chưa xong, React hiện `<Suspense fallback>` ("Đang mở không gian Cloud…"). Promise phải **ổn định** (cùng một object mỗi lần render), nên `loadCloudRepository()` giữ nó ở biến cấp module. Nếu tải lỗi vì mạng, biến được xóa để lần sau thử lại, còn lỗi hiện qua ErrorBoundary sẵn có (bản cũ bị xóa sau deploy thì `chunkReload` tự tải lại trang).
+  - `use()` được phép gọi trong `if`/toán tử 3 ngôi, khác với các hook khác.
+- **Thống kê không gọi lại RPC đang thiếu:** khi server trả `PGRST202` (chưa chạy SQL 006), app nhớ trong phiên và tính ở client luôn, khỏi một request 404 mỗi lần mở trang. Lỗi mạng hoặc 5xx thì vẫn thử lại lần sau.
+- **Dò server bằng anon key** (chỉ đọc những gì RLS cho phép): `007` ✅, function `google-drive` ✅; `006`, `008`, `codeforces-sync`, `exam-generator` chưa có. Bảng ở đầu `docs/VIEC_CAN_LAM.md` đã cập nhật.
+- Kiểm tra: lint, typecheck, Vitest 581/581 (thêm `remoteDailyMinutes`), E2E 34/34 (có các kịch bản Cloud giả lập).

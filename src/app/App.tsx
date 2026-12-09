@@ -68,6 +68,8 @@ function ModeGate() {
 
   return (
     <WorkspaceQueries key={`${mode}:${mode === 'cloud' ? userId : ''}`}>
+      {/* Cloud Mode tải chunk Supabase repository + Sync Engine lần đầu */}
+      <Suspense fallback={<Splash text="Đang mở không gian Cloud…" />}>
       <RepositoryProvider mode={mode} userId={userId}>
         {mode === 'cloud' && userId && <FocusRealtimeBridge userId={userId} />}
         <Routes>
@@ -111,6 +113,7 @@ function ModeGate() {
           </Route>
         </Routes>
       </RepositoryProvider>
+      </Suspense>
     </WorkspaceQueries>
   )
 }
@@ -120,10 +123,10 @@ function Lazy({ children }: { children: React.ReactNode }) {
   return <Suspense fallback={<p className="text-sm text-muted-foreground">Đang tải…</p>}>{children}</Suspense>
 }
 
-function Splash() {
+function Splash({ text = 'Đang kiểm tra phiên đăng nhập…' }: { text?: string }) {
   return (
-    <div className="grid min-h-dvh place-items-center bg-background text-muted-foreground">
-      Đang kiểm tra phiên đăng nhập…
+    <div role="status" className="grid min-h-dvh place-items-center bg-background text-muted-foreground">
+      {text}
     </div>
   )
 }

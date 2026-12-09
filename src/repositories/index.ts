@@ -6,8 +6,24 @@ import { getGuestDb, StudyOSGuestDb } from '@/lib/dexieDb'
 import { peekSupabase } from '@/lib/supabaseClient'
 import type { DataMode, IRepository } from './IRepository'
 import { LocalGuestRepository } from './LocalGuestRepository'
-import { SupabaseRepository } from './SupabaseRepository'
-import { createCloudSync, type CloudSync } from '@/sync/offlineRepository'
+import type { CloudSync, createCloudSync } from '@/sync/offlineRepository'
+
+type CloudSyncHooks = Parameters<typeof createCloudSync>[4]
+
+type CloudModule = typeof import('./cloud')
+let cloudModule: Promise<CloudModule> | null = null
+
+/**
+ * Tải chunk Cloud Mode một lần (promise dùng chung, ổn định để truyền cho `use()` của React).
+ * Lỗi tải (mạng chập chờn) không bị nhớ mãi: lần sau gọi lại sẽ thử lại.
+ */
+export function loadCloudRepository(): Promise<CloudModule> {
+  cloudModule ??= import('./cloud').catch((e: unknown) => {
+    cloudModule = null
+    throw e
+  })
+  return cloudModule
+}
 
 export type { DataMode, IRepository } from './IRepository'
 export { LocalGuestRepository } from './LocalGuestRepository'
@@ -41,13 +57,16 @@ export interface RepositoryBundle {
   sync: CloudSync | null
 }
 
-export function createRepository(mode: DataMode, userId: string | null, hooks?: Parameters<typeof createCloudSync>[4]): RepositoryBundle {
+/**
+ * `cloud` = module từ `loadCloudRepository()`; bắt buộc khi mode là 'cloud'
+ * (RepositoryProvider chờ nó bằng `use()` trước khi gọi).
+ */
+export function createRepository(mode: DataMode, userId: string | null, hooks?: CloudSyncHooks, cloud?: CloudModule | null): RepositoryBundle {
   if (mode !== 'cloud') return { repository: getGuestRepository(mode), sync: null }
   // Cloud Mode chỉ tới đây sau khi đăng nhập (ModeGate) -> AuthProvider đã tải xong client
   const client = peekSupabase()
   if (!client) throw new Error('Cloud Mode chưa sẵn sàng (thiếu cấu hình Supabase hoặc chưa đăng nhập)')
   if (!userId) throw new Error('Cloud Mode cần đăng nhập')
-  const inner = new SupabaseRepository(client)
-  const sync = createCloudSync(client, inner, userId, () => inner.requireUserId(), hooks)
-  return { repository: sync.repository, sync }
+  if (!cloud) throw new Error('Chưa tải xong phần Cloud Mode')
+  return cloud.createCloudBundle(client, userId, hooks)
 }

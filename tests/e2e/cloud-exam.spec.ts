@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Route } from '@playwright/test'
+import { NewExamBankSchema } from '../../src/types/exam'
 import { cloudSession, mockHost } from './helpers'
+
+function singleRow(route: Route, row: unknown) {
+  const offset = Number(new URL(route.request().url()).searchParams.get('offset'))
+  const rows = row && offset === 0 ? [row] : []
+  return route.fulfill({ json: rows, headers: {
+    'access-control-expose-headers': 'Content-Range',
+    'content-range': rows.length ? '0-0/1' : row ? '*/1' : '*/0',
+  } })
+}
 
 test('Cloud chưa chạy 009: giữ nháp sau khi tải lại và không ghi đề rỗng', async ({ page }) => {
   await cloudSession(page)
@@ -25,27 +35,43 @@ test('Cloud chưa chạy 009: giữ nháp sau khi tải lại và không ghi đ�
   expect(writes).toEqual(['/rest/v1/rpc/create_study_exam'])
 })
 
-test('Cloud: nộp khi mất mạng, đăng nhập lại, đồng bộ trước câu sai và đọc ở thiết bị thứ hai', async ({ page, context, browser }) => {
-  test.setTimeout(60_000)
+test('Cloud: tạo đề hai câu, nộp offline, đăng nhập lại và đối chiếu lịch sử, lỗi sai, báo cáo trên thiết bị thứ hai', async ({ page, context, browser }) => {
+  test.setTimeout(90_000)
   await cloudSession(page)
-  const created = '2026-12-08T01:00:00Z'
-  const bank = {
-    id: '11111111-1111-4111-8111-111111111111', subject_id: null, title: 'Đề Cloud', description: null,
-    time_limit_minutes: 10, source_type: 'manual', created_at: created,
-    exam_questions: [{
-      id: 'q1', chapter_tag: 'Toán', question_type: 'short_answer', prompt_md: 'Hai cộng hai bằng mấy?',
-      options_json: [], correct_answer_json: '4', difficulty: 1, explanation_md: null, created_at: created,
-    }],
-  }
+  const bankId = '11111111-1111-4111-8111-111111111111'
+  const questions = ['Hai cộng hai bằng mấy?', 'Ba cộng ba bằng mấy?'] as const
+  let bank: Record<string, unknown> | undefined
+  const bankWrites: string[] = []
   const writes: string[] = []
-  let attempt: { id: string } | undefined
+  let attempt: { id: string; user_id: string } | undefined
+  let mistake: Record<string, unknown> | undefined
   let rejectedMistakeId: string | undefined
   let disconnected = false
   await context.route(mockHost + '/**', (route) => {
     const request = route.request()
     const url = new URL(request.url())
     if (disconnected) return route.abort('internetdisconnected')
-    if (url.pathname.endsWith('/exam_banks')) return route.fulfill({ json: [bank] })
+    if (request.method() === 'POST' && /\/(create_study_exam|exam_banks|exam_questions)$/.test(url.pathname)) {
+      bankWrites.push(url.pathname)
+      const input = NewExamBankSchema.parse(request.postDataJSON().p_bank)
+      expect(input.sourceType).toBe('manual')
+      expect(input.questions.map((q) => q.promptMd)).toEqual(questions)
+      expect(input.questions.map((q) => q.correctAnswer)).toEqual([['4'], ['6']])
+      const rows = input.questions.map((q, i) => ({
+        id: `q${i}`, chapter_tag: q.chapterTag, question_type: q.questionType, prompt_md: q.promptMd,
+        options_json: q.options, correct_answer_json: q.correctAnswer, difficulty: q.difficulty,
+        explanation_md: q.explanationMd, created_at: new Date(Date.UTC(2026, 11, 8, 0, 0, 0, i + 1)).toISOString(),
+      }))
+      const created = {
+        id: bankId, subject_id: input.subjectId, title: input.title, description: input.description,
+        time_limit_minutes: input.timeLimitMinutes, source_type: input.sourceType, created_at: new Date().toISOString(),
+        exam_questions: rows,
+      }
+      // Khi đọc lại, thứ tự hàng từ REST có thể khác thứ tự tạo của RPC.
+      bank = { ...created, exam_questions: [...rows].reverse() }
+      return route.fulfill({ json: created })
+    }
+    if (url.pathname.endsWith('/exam_banks')) return singleRow(route, bank)
     if (url.pathname.endsWith('/exam_attempts')) {
       if (request.method() === 'POST') {
         writes.push('attempt')
@@ -53,7 +79,7 @@ test('Cloud: nộp khi mất mạng, đăng nhập lại, đồng bộ trước 
         expect(url.searchParams.get('on_conflict')).toBe('id')
         expect(request.headers().prefer).toContain('ignore-duplicates')
       }
-      return route.fulfill({ json: attempt ? [attempt] : [] })
+      return singleRow(route, attempt)
     }
     if (url.pathname.endsWith('/mistake_vault') && request.method() === 'POST') {
       expect(request.postDataJSON().source_attempt_id).toBe(attempt?.id)
@@ -62,24 +88,41 @@ test('Cloud: nộp khi mất mạng, đăng nhập lại, đồng bộ trước 
         return route.fulfill({ status: 403, json: { code: '42501', message: 'Denied' } })
       }
       expect(request.postDataJSON().id).toBe(rejectedMistakeId)
+      expect(request.postDataJSON().user_id).toBe(attempt?.user_id)
+      mistake = { ...request.postDataJSON(), created_at: new Date().toISOString() }
       writes.push('mistake')
     }
     return route.fulfill({ json: [], headers: { 'content-range': '*/0' } })
   })
-  await page.goto('exam/' + bank.id)
+  await page.goto('exam?compose=')
+  const form = page.getByRole('form', { name: 'Soạn đề ôn tập' })
+  await form.getByLabel('Tên đề').fill('Đề Cloud')
+  await form.getByLabel('Câu hỏi', { exact: true }).fill(questions[0])
+  await form.getByLabel('Đáp án mẫu', { exact: true }).fill('4')
+  await form.getByRole('button', { name: 'Thêm câu hỏi' }).click()
+  await form.getByLabel('Câu hỏi', { exact: true }).last().fill(questions[1])
+  await form.getByLabel('Đáp án mẫu', { exact: true }).last().fill('6')
+  await form.getByRole('button', { name: 'Lưu đề và luyện tập' }).click()
+  await expect(page.getByRole('button', { name: 'Bắt đầu làm bài' })).toBeVisible()
+  expect(bankWrites).toEqual(['/rest/v1/rpc/create_study_exam'])
+  await page.reload()
   await page.getByRole('button', { name: 'Bắt đầu làm bài' }).click()
+  await expect(page.getByText(questions[0], { exact: true })).toBeVisible()
   await page.getByLabel('Đáp án', { exact: true }).fill('5')
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
   disconnected = true
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByLabel('Đáp án', { exact: true })).toHaveValue('5')
+  await page.getByRole('button', { name: 'Câu sau' }).click()
+  await expect(page.getByText(questions[1], { exact: true })).toBeVisible()
+  await page.getByLabel('Đáp án', { exact: true }).fill('6')
   await page.getByRole('button', { name: 'Nộp bài' }).click()
-  await expect(page.getByText(/Đúng 0\/1/)).toBeVisible()
+  await expect(page.getByText(/Đúng 1\/2/)).toBeVisible()
   const resultUrl = page.url()
   const id = new URL(resultUrl).pathname.split('/').at(-1)
   await page.reload()
-  await expect(page.getByText(/Đúng 0\/1/)).toBeVisible()
+  await expect(page.getByText(/Đúng 1\/2/)).toBeVisible()
   await page.getByRole('link', { name: 'Kho lỗi sai' }).last().click()
   await expect(page.getByText('Hai cộng hai bằng mấy?').first()).toBeVisible()
   expect(writes).toEqual([])
@@ -96,7 +139,7 @@ test('Cloud: nộp khi mất mạng, đăng nhập lại, đồng bộ trước 
   const reopened = await context.newPage()
   await cloudSession(reopened)
   await reopened.goto(resultUrl)
-  await expect(reopened.getByText(/Đúng 0\/1/)).toBeVisible()
+  await expect(reopened.getByText(/Đúng 1\/2/)).toBeVisible()
   await expect(reopened.getByText('1 thay đổi không gửi được').first()).toBeVisible()
   await expect(reopened.getByText('Đã đồng bộ', { exact: true })).toHaveCount(0)
   expect(writes).toEqual(['attempt'])
@@ -110,11 +153,31 @@ test('Cloud: nộp khi mất mạng, đăng nhập lại, đồng bộ trước 
     await cloudSession(second)
     await second.route(mockHost + '/**', (route) => {
       const url = new URL(route.request().url())
-      if (url.pathname.endsWith('/exam_attempts') && url.searchParams.get('id') === `eq.${id}`) return route.fulfill({ json: [attempt] })
+      const filter = url.searchParams.get('id')
+      if (url.pathname.endsWith('/exam_attempts') && (!filter || filter === `eq.${id}`)) {
+        return singleRow(route, attempt)
+      }
+      if (url.pathname.endsWith('/mistake_vault')) return singleRow(route, mistake)
       return route.fulfill({ json: [], headers: { 'content-range': '*/0' } })
     })
-    await second.goto(resultUrl)
-    await expect(second.getByText(/Đúng 0\/1/)).toBeVisible()
+    const examUrl = new URL('../', resultUrl)
+    await second.goto(examUrl.href)
+    const history = second.getByRole('link', { name: /50%.*Đề Cloud/ })
+    await expect(history).toHaveCount(1)
+    await history.click()
+    await expect(second).toHaveURL(new URL(`attempts/${id}`, examUrl).href)
+    await expect(second.getByText(/Đúng 1\/2/)).toBeVisible()
+    await second.getByRole('button', { name: 'Mở menu' }).click()
+    await second.getByRole('link', { name: 'Kho lỗi sai', exact: true }).click()
+    const wrongAnswer = second.getByRole('button', { name: /Hai cộng hai bằng mấy.*Từ bài thi thử/ })
+    await expect(wrongAnswer).toHaveCount(1)
+    await wrongAnswer.click()
+    await expect(second.getByText('Trả lời: 5')).toBeVisible()
+    await second.goto(new URL('../report', examUrl).href)
+    await second.getByRole('radio', { name: 'Toàn bộ' }).click()
+    const report = second.getByRole('article', { name: 'Báo cáo học kỳ' })
+    await expect(report).toContainText(/Thi thử\s*1\s*điểm TB 50%/)
+    await expect(report).toContainText(/Lỗi sai ghi lại\s*1\s*0 đã khắc phục/)
   } finally {
     await second.close()
   }

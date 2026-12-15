@@ -1,6 +1,6 @@
 # Việc bạn cần tự làm — từng bước
 
-> Viết cho: chủ dự án StudyOS. Cập nhật: 08/12/2026 (phiên bản 0.17.0 + Drive duyệt thư mục + Tạo đề bằng AI). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
+> Viết cho: chủ dự án StudyOS. Cập nhật: 15/12/2026 (phiên bản 0.17.0 + Drive duyệt thư mục + Tạo đề bằng AI). App chạy trên GitHub Pages, **không cần terminal** để dùng hằng ngày.
 >
 > Địa chỉ app: **https://thanhlampro1012.github.io/Studying-Journey-OS/**
 >
@@ -13,10 +13,12 @@ Migration 007 đã chạy trên Supabase production. Edge Function `google-drive
 
 Đăng nhập Cloud Mode, mở **Split Reader → Google Drive → Kết nối Google Drive**, chọn tài khoản rồi cho phép StudyOS đọc học liệu. Khi quay lại StudyOS, ứng dụng tự quét toàn bộ tài liệu hỗ trợ và lưu mốc đồng bộ.
 
-## P0 trước khi phát hành frontend mới (15/12/2026)
+## P0 đã phát hành trên GitHub Pages (15/12/2026)
+
+Đã kiểm tra bản `2e9b7b1` trên Edge. Sổ cá nhân dùng được khi offline và nút Cloud chuyển tới Google. Bước 2 dưới đây cần tài khoản thử nghiệm để xác nhận đồng bộ thực tế.
 
 1. **Đã chạy [009_create_study_exam.sql](../database/009_create_study_exam.sql) trên production ngày 15/12.** RPC `create_study_exam` dùng lại `update_study_exam` của `007`. Đã kiểm tra quyền gọi của `authenticated` và `anon`. Khi dựng môi trường khác, chạy `009` sau `007` để tạo đề và câu hỏi trong cùng transaction.
-2. **Kiểm tra với tài khoản thử nghiệm.** Tạo đề hai câu, tải lại và kiểm tra thứ tự. Mở đề khi có mạng, chờ PWA tải xong, sau đó ngắt mạng. Làm sai một câu, nộp, tải lại kết quả và xem Kho lỗi sai. Đóng app, kết nối lại rồi mở bằng cùng tài khoản. Sau khi đồng bộ, kiểm tra trên thiết bị thứ hai có đúng một lượt thi và một lỗi sai. Thử đăng nhập lại và đối chiếu lịch sử báo cáo.
+2. **Kiểm tra với tài khoản thử nghiệm.** Tạo đề hai câu với tên riêng dễ tìm, tải lại và kiểm tra thứ tự. Mở đề khi có mạng, chờ PWA tải xong, sau đó ngắt mạng. Làm đúng một câu, sai một câu rồi nộp. Tải lại kết quả, kiểm tra điểm 50% và mở Kho lỗi sai. Đóng app, kết nối lại rồi mở bằng cùng tài khoản. Chờ “Đã đồng bộ”, đăng nhập lại và mở trên thiết bị thứ hai. Lịch sử phải có đúng một lượt thi cho đề vừa tạo và Kho lỗi sai có đúng một lỗi từ lượt đó. Trong Báo cáo → Toàn bộ, số lượt thi và số lỗi sai phải cùng tăng một so với trước khi thi.
 3. **Các dịch vụ còn thiếu.** Ngày 15/12, RPC `focus_minutes_by_day`, bảng `ai_usage` và hai Edge Function `codeforces-sync`, `exam-generator` đều trả 404. Xem bước 13 cho `006`, bước 5 cho Codeforces và bước 16 cho `008` cùng cấu hình AI.
 
 ## Trạng thái các phần khác (kiểm tra ngày 09/12/2026)

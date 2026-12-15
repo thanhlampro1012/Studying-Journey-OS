@@ -168,6 +168,7 @@
 
 ## Nhiệm vụ tiếp theo (Ưu tiên số 1)
 
+- **CI ngày 15/12**. Hai lần deploy liên tiếp (`2e9b7b1`, `a6f31aa`) không tìm thấy artifact ngay sau upload và thành công khi chạy lại. Đã tách `pages-build` và `deploy` trong `.github/workflows/ci.yml`. Job deploy nhận tên artifact từ job build để chạy lại riêng mà vẫn dùng đúng bản đã tải lên.
 - [ ] Thử frontend mới với tài khoản Cloud thật, tạo đề qua `009`, nộp khi mất mạng, đăng nhập lại và đối chiếu kết quả, lỗi sai và lịch sử trên hai thiết bị.
 - [ ] Cho sinh viên nhiều ngành tự thêm một môn thật, làm đề đầu tiên và quay lại Kho lỗi sai. Ghi nhận bước cần trợ giúp và lượt quay lại ôn.
 

@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Flame, Plus, Snowflake } from 'lucide-react'
 import type { Subject } from '@/types/domain'
-import { useReadiness } from '@/features/analytics/useAnalytics'
+import { useAllMistakes, useReadiness } from '@/features/analytics/useAnalytics'
 import { Today, SubjectTasks, useTaskList } from './StudyTasks'
 import { SubjectCard } from './SubjectCard'
 import { SubjectFormDialog } from './SubjectFormDialog'
@@ -16,6 +16,14 @@ export function SubjectsPage() {
   const profile = useProfile()
   const update = useUpdateSubject()
   const readiness = useReadiness()
+  const mistakes = useAllMistakes()
+  const openBySubject = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const { subjectId, mastered } of mistakes.data ?? []) {
+      if (subjectId && !mastered) counts.set(subjectId, (counts.get(subjectId) ?? 0) + 1)
+    }
+    return counts
+  }, [mistakes.data])
   const [dialog, setDialog] = useState<DialogState>(null)
   const now = new Date()
 
@@ -76,11 +84,12 @@ export function SubjectsPage() {
       )}
 
       {subjects.isSuccess && subjects.data.length > 0 && (
-        <div className="stagger grid gap-4 sm:grid-cols-2">
+        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2">
           {subjects.data.map((subject) => (
             <div key={subject.id} id={`subject-${subject.id}`}>
               <SubjectCard
                 subject={subject}
+                openMistakes={openBySubject.get(subject.id) ?? 0}
                 now={now}
                 readiness={readiness.data?.find((r) => r.subject.id === subject.id)?.readiness}
                 onEdit={() => setDialog(subject)}

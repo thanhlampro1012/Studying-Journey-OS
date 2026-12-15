@@ -32,6 +32,7 @@ const paceStyle: Record<PaceStatus, string> = {
 
 interface Props {
   subject: Subject
+  openMistakes: number
   now: Date
   onEdit: () => void
   onCompleteChapter: () => void
@@ -41,7 +42,7 @@ interface Props {
 
 const readinessTone = { low: 'text-destructive', medium: 'text-warning', high: 'text-success' } as const
 
-export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness }: Props) {
+export function SubjectCard({ subject, openMistakes, now, onEdit, onCompleteChapter, readiness }: Props) {
   const progress = chapterProgressPct(subject.completedChapters, subject.targetChapters)
   const urgency = examUrgency(subject.examDate, now)
   const pace = computeDailyPace(subject, now)
@@ -50,10 +51,10 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40">
       <span aria-hidden className="absolute inset-y-0 left-0 w-1" style={{ backgroundColor: subject.colorHex }} />
-      <header className="flex items-start justify-between gap-3">
+      <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           {subject.code && <p className="font-mono text-xs tracking-wide text-muted-foreground">{subject.code}</p>}
-          <h3 className="mt-0.5 truncate text-base font-semibold text-card-foreground">{subject.name}</h3>
+          <h3 className="mt-0.5 text-base font-semibold text-card-foreground [overflow-wrap:anywhere]">{subject.name}</h3>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
@@ -84,7 +85,7 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
 
       {subject.targetChapters > 0 && <>
         <div className="mt-5">
-          <div className="mb-1.5 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between text-xs text-muted-foreground">
             <span>
               Chương {subject.completedChapters}/{subject.targetChapters} · {progress}%
             </span>
@@ -124,9 +125,19 @@ export function SubjectCard({ subject, now, onEdit, onCompleteChapter, readiness
           </span>
         )}
       </p>
-      <Link className="mt-3 inline-block rounded-md bg-secondary px-3 py-2 text-sm font-medium" to={`/exam?compose=${encodeURIComponent(subject.id)}`}>
-        Soạn đề ôn tập
-      </Link>
+      <div className="mt-3 flex flex-wrap gap-2 text-sm font-medium">
+        <Link className="pressable inline-flex min-h-11 items-center rounded-md bg-secondary px-3 py-2 hover:underline" to={`/exam?compose=${encodeURIComponent(subject.id)}`}>
+          Soạn đề ôn tập
+        </Link>
+        {openMistakes > 0 && (
+          <Link
+            className="pressable inline-flex min-h-11 items-center rounded-md border border-border px-3 py-2 hover:bg-secondary"
+            to={`/mistakes?subject=${encodeURIComponent(subject.id)}`}
+          >
+            Ôn {openMistakes} lỗi sai<span className="sr-only"> môn {subject.name}</span>
+          </Link>
+        )}
+      </div>
       {readiness && (
         <Link
           to="/analytics"

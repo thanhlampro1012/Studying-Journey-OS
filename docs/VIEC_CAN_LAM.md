@@ -15,11 +15,24 @@ Migration 007 đã chạy trên Supabase production. Edge Function `google-drive
 
 ## P0 đã phát hành trên GitHub Pages (15/12/2026)
 
-Đã kiểm tra bản `2e9b7b1` trên Edge. Sổ cá nhân dùng được khi offline và nút Cloud chuyển tới Google. Bước 2 dưới đây cần tài khoản thử nghiệm để xác nhận đồng bộ thực tế.
+Đã kiểm tra Sổ cá nhân offline trên bản `628b6ce`. Chủ dự án đã đăng nhập Google trên trình duyệt thường và xác nhận Cloud Mode hiện **“Đã đồng bộ”**. Còn bước đối chiếu bài thi trên thiết bị thứ hai.
 
 1. **Đã chạy [009_create_study_exam.sql](../database/009_create_study_exam.sql) trên production ngày 15/12.** RPC `create_study_exam` dùng lại `update_study_exam` của `007`. Đã kiểm tra quyền gọi của `authenticated` và `anon`. Khi dựng môi trường khác, chạy `009` sau `007` để tạo đề và câu hỏi trong cùng transaction.
-2. **Kiểm tra với tài khoản thử nghiệm.** Tạo đề hai câu với tên riêng dễ tìm, tải lại và kiểm tra thứ tự. Mở đề khi có mạng, chờ PWA tải xong, sau đó ngắt mạng. Làm đúng một câu, sai một câu rồi nộp. Tải lại kết quả, kiểm tra điểm 50% và mở Kho lỗi sai. Đóng app, kết nối lại rồi mở bằng cùng tài khoản. Chờ “Đã đồng bộ”, đăng nhập lại và mở trên thiết bị thứ hai. Lịch sử phải có đúng một lượt thi cho đề vừa tạo và Kho lỗi sai có đúng một lỗi từ lượt đó. Trong Báo cáo → Toàn bộ, số lượt thi và số lỗi sai phải cùng tăng một so với trước khi thi.
+2. **Đối chiếu trên hai thiết bị.** Mở cùng tài khoản trên thiết bị thứ hai và tìm đề đã nộp offline. So sánh thứ tự câu, điểm và đáp án với thiết bị đầu tiên. Với đề hai câu làm đúng một câu, điểm phải là 50%. Kiểm tra Lịch sử có đúng một lượt nộp cho lần thử này và Kho lỗi sai có đúng một lỗi từ lượt đó. Trong **Báo cáo → Toàn bộ**, đối chiếu số lượt thi và số lỗi giữa hai máy. Nếu chưa có lượt thử, tạo đề hai câu với tên dễ tìm, ngắt mạng sau khi mở đề, làm sai một câu rồi nộp. Kết nối lại và chờ “Đã đồng bộ” trước khi đối chiếu.
 3. **Các dịch vụ còn thiếu.** Ngày 15/12, RPC `focus_minutes_by_day`, bảng `ai_usage` và hai Edge Function `codeforces-sync`, `exam-generator` đều trả 404. Xem bước 13 cho `006`, bước 5 cho Codeforces và bước 16 cho `008` cùng cấu hình AI.
+
+## Quan sát sinh viên làm đề và quay lại ôn
+
+Dùng bản có nút **Ôn N lỗi sai** trên thẻ môn. Mỗi sinh viên dùng Sổ cá nhân trên cùng thiết bị và trình duyệt trong hai lần học.
+
+1. **Lần đầu**, nhờ sinh viên thêm một môn đang học, tự soạn đề ngắn và nộp bài. Để họ tự tìm cách làm. Nếu cần gợi ý, ghi lại bước bị vướng và lời gợi ý. Nếu đúng hết, ghi “không có lỗi” và bỏ qua phần ôn.
+2. **Lần học tiếp theo**, ghi nhận sinh viên có tự quay lại ôn trước khi được nhắc hay không. Nếu cần, nhờ họ tìm câu sai của môn đó, giải thích cách làm đúng và đánh dấu đã khắc phục. Ghi cách họ tìm lại câu sai và điểm nào còn khó hiểu.
+
+| Mã / ngành | Thiết bị | Ngày làm đề | Tự nộp được? | Bước cần giúp / gợi ý | Ngày quay lại | Tự ôn / được nhắc / chưa ôn | Cách tìm câu sai và kết quả |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| … | … | … | … | … | … | … | … |
+
+Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có câu sai và đã có cơ hội học lần hai. Ghi riêng các trường hợp chưa quan sát được lần hai.
 
 ## Trạng thái các phần khác (kiểm tra ngày 09/12/2026)
 
@@ -30,7 +43,7 @@ Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (k
 | 1 | [Tự kiểm tra bản Demo](#1-tự-kiểm-tra-bản-demo-15-phút) | ❔ Chưa rõ | Nên làm | 15 phút |
 | 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | 🟡 Gần xong: `001`–`004` và `007` ✅ đã có trên server · `005` ❔ không dò được, chạy lại cho chắc · `006` xem bước 13 · `008` xem bước 16 | Cần cho Cloud Mode | 2 phút |
 | 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | ✅ Xong (Supabase đã bật Google) | Cần cho Cloud Mode | — |
-| 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Biến trên GitHub ✅ · còn **thử** 4.3–4.7 | Cần cho Cloud Mode | 15 phút |
+| 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Đã đăng nhập Google và thấy “Đã đồng bộ” · còn **thử** 4.4–4.7 | Cần cho Cloud Mode | 15 phút |
 | 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ❌ Chưa (09/12 server vẫn báo "function not found"; trong lúc chờ, app tự gọi thẳng Codeforces) | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
 | 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (mỗi lần push lên `main`; bản mới nhất đã lên) | Chỉ cần đọc | — |
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |

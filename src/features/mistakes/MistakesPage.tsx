@@ -18,10 +18,17 @@ const control = 'rounded-md border border-border bg-background px-2 py-1 text-sm
 export default function MistakesPage() {
   const mistakes = useMistakes()
   const subjects = useSubjects()
-  const [subjectId, setSubjectId] = useState<string | null>(null)
+  const [params, setParams] = useSearchParams()
+  const requested = params.get('subject')
+  const subjectId = subjects.isPending ? requested : subjects.data?.find((subject) => subject.id === requested)?.id ?? null
+  const selectSubject = (id: string) => {
+    const next = new URLSearchParams(params)
+    if (id) next.set('subject', id)
+    else next.delete('subject')
+    setParams(next, { replace: true })
+  }
   const [cause, setCause] = useState<RootCause | null>(null)
   // ?q=<tiêu đề> (mở từ Knowledge Graph): tìm sẵn lỗi đó, kể cả khi đã thành thạo
-  const [params] = useSearchParams()
   const [showMastered, setShowMastered] = useState(() => params.has('q'))
   const [query, setQuery] = useState(() => params.get('q') ?? '')
   const [editing, setEditing] = useState<Mistake | 'new' | null>(null)
@@ -81,11 +88,11 @@ export default function MistakesPage() {
       </div>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <label className="flex flex-1 items-center gap-2 rounded-md border border-border bg-background px-2">
+        <label className="flex min-w-0 flex-auto basis-48 items-center gap-2 rounded-md border border-border bg-background px-2 focus-within:ring-2 focus-within:ring-ring">
           <Search className="size-4 text-muted-foreground" aria-hidden />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm lỗi (không cần dấu)…" aria-label="Tìm lỗi sai" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none" />
         </label>
-        <select value={subjectId ?? ''} onChange={(e) => setSubjectId(e.target.value || null)} aria-label="Lọc theo môn" className={control}>
+        <select value={subjectId ?? ''} onChange={(e) => selectSubject(e.target.value)} aria-label="Lọc theo môn" className={cn(control, 'min-h-11 max-w-full')}>
           <option value="">Tất cả môn</option>
           {subjects.data?.map((s) => (
             <option key={s.id} value={s.id}>
@@ -93,7 +100,7 @@ export default function MistakesPage() {
             </option>
           ))}
         </select>
-        <label className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <label className="flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground">
           <input type="checkbox" checked={showMastered} onChange={(e) => setShowMastered(e.target.checked)} /> Hiện đã khắc phục
         </label>
       </div>
@@ -101,8 +108,11 @@ export default function MistakesPage() {
       {mistakes.isPending && <p className="mt-6 text-sm text-muted-foreground">Đang tải…</p>}
       {mistakes.isError && <p className="mt-6 text-sm text-destructive">Không tải được: {mistakes.error.message}</p>}
       {mistakes.data && visible.length === 0 && (
-        <p className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-          {all.length === 0 ? 'Chưa có lỗi sai nào — ghi lại ngay khi làm sai bài tập để không sai lần hai.' : 'Không có lỗi nào khớp bộ lọc.'}
+        <p role="status" className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          {all.length === 0 ? 'Chưa có lỗi sai nào — ghi lại ngay khi làm sai bài tập để không sai lần hai.'
+            : subjectId && scoped.length > 0 && summary.open === 0 && !showMastered
+              ? 'Bạn đã khắc phục hết lỗi của môn này. Bật “Hiện đã khắc phục” để xem lại.'
+              : 'Không có lỗi nào khớp bộ lọc.'}
         </p>
       )}
       <ul className="stagger mt-4 space-y-2">

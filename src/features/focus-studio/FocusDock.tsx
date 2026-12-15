@@ -40,7 +40,7 @@ export function FocusDock() {
         style={{ transform: `scaleX(${progress})` }}
         aria-hidden
       />
-      <div className="flex h-14 items-center gap-3 px-3">
+      <div className="flex min-h-14 flex-wrap items-center justify-center gap-x-3 gap-y-1 px-3">
         <div className="hidden items-center gap-1 sm:flex" role="group" aria-label="Preset học tập">
           {presets.map((p) => (
             <button
@@ -59,7 +59,7 @@ export function FocusDock() {
           ))}
         </div>
 
-        <div className="mx-auto flex items-center gap-3">
+        <div className="mx-auto flex flex-wrap items-center justify-center gap-2 sm:gap-3">
           <div className="text-right">
             <p className="flex items-center justify-end gap-1 text-[11px] leading-none text-muted-foreground">
               {fromOtherDevice && (
@@ -83,7 +83,7 @@ export function FocusDock() {
             <button
               type="button"
               onClick={s.start}
-              className="flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
+              className="flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
               <Play className="size-4" aria-hidden /> Bắt đầu
             </button>

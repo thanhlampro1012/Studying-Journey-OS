@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { RemoteError } from '@/repositories/supabase/unwrap'
 import type { QueuedMutation } from '@/sync/lib/mutation'
 import { createMutationStore } from '@/sync/mutationStore'
@@ -44,6 +44,34 @@ const note = (recordId: string, payload: Record<string, unknown> = { title: reco
   ({ entity: 'notes', op: 'insert', recordId, payload: { id: recordId, ...payload } }) as const
 
 describe('SyncEngine', () => {
+  it('dừng phiên trong lúc chờ phản hồi thì không gửi tiếp hoặc báo trạng thái sang phiên mới', async () => {
+    const sent: string[] = []
+    let stop = () => {}
+    const { engine, net, snapshots, applied } = setup(async (m) => {
+      sent.push(m.recordId)
+      stop()
+      return { kind: 'applied' }
+    })
+    net.online = false
+    await engine.enqueue(note('a'))
+    await engine.enqueue(note('b'))
+    await engine.flush()
+    net.online = true
+    vi.stubGlobal('window', new EventTarget())
+    vi.stubGlobal('document', new EventTarget())
+    try {
+      stop = engine.start()
+      await engine.flush()
+      expect(sent).toEqual(['a'])
+      expect(applied).toEqual([])
+      expect(snapshots.at(-1)?.state).toBe('syncing')
+      expect((await engine.pendingMutations()).map((m) => m.recordId)).toEqual(['a', 'b'])
+    } finally {
+      stop()
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('gửi theo đúng thứ tự ghi (FIFO) rồi xóa khỏi hàng đợi', async () => {
     const sent: string[] = []
     const { engine, store } = setup(async (m) => {

@@ -58,8 +58,12 @@ export default function ExamListPage() {
   const startMiniExam = async () => {
     const bank = mistakesToMiniExam(mistakes.data ?? [], null)
     if (!bank) return
-    const created = await actions.createBank.mutateAsync(bank)
-    void navigate(`/exam/${created.id}`)
+    try {
+      const created = await actions.createBank.mutateAsync(bank)
+      void navigate(`/exam/${created.id}`)
+    } catch (e) {
+      setMessage({ tone: 'error', lines: [e instanceof Error ? e.message : 'Chưa tạo được đề. Hãy thử lại.'] })
+    }
   }
 
   return (

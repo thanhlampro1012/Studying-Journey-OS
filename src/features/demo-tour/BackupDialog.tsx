@@ -5,8 +5,9 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Download, FileUp, X } from 'lucide-react'
+import { z } from 'zod'
 import { version as appVersion } from '../../../package.json'
-import { backupCounts, backupFileName, createBackup, MAX_BACKUP_BYTES, parseBackup, type BackupData, type StudyOSBackup } from '@/lib/backup/backupFormat'
+import { backupBlob, backupCounts, backupFileName, BACKUP_SIZE_ERROR, MAX_BACKUP_BYTES, parseBackup, type BackupData, type StudyOSBackup } from '@/lib/backup/backupFormat'
 import { getGuestRepository } from '@/repositories'
 
 const fmtDateTime = (iso: string) => new Date(iso).toLocaleString('vi-VN', { dateStyle: 'medium', timeStyle: 'short' })
@@ -30,7 +31,15 @@ export function BackupDialog({ mode, resetDemo, onClose }: { mode: 'guest' | 'pe
   const download = () => {
     if (!current) return
     const now = new Date()
-    const blob = new Blob([JSON.stringify(createBackup(current, now, appVersion), null, 2)], { type: 'application/json' })
+    setError(null)
+    setDone(null)
+    let blob: Blob
+    try {
+      blob = backupBlob(current, now, appVersion)
+    } catch (e) {
+      setError(e instanceof Error && !(e instanceof z.ZodError) ? e.message : 'Chưa tạo được bản sao. Hãy kiểm tra dữ liệu trong sổ.')
+      return
+    }
     const url = URL.createObjectURL(blob)
     const a = Object.assign(document.createElement('a'), { href: url, download: backupFileName(now) })
     a.click()
@@ -45,10 +54,17 @@ export function BackupDialog({ mode, resetDemo, onClose }: { mode: 'guest' | 'pe
     setDone(null)
     setIncoming(null)
     if (!file) return
-    if (file.size > MAX_BACKUP_BYTES) return setError('File quá lớn (> 25 MB) — không phải bản sao lưu StudyOS.')
-    const result = parseBackup(await file.text())
-    if (result.ok) setIncoming(result.backup)
-    else setError(result.error)
+    if (file.size > MAX_BACKUP_BYTES) return setError(BACKUP_SIZE_ERROR)
+    setBusy(true)
+    try {
+      const result = parseBackup(await file.text())
+      if (result.ok) setIncoming(result.backup)
+      else setError(result.error)
+    } catch {
+      setError('Không đọc được bản sao. Hãy chọn lại file.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const restore = async () => {
@@ -92,7 +108,7 @@ export function BackupDialog({ mode, resetDemo, onClose }: { mode: 'guest' | 'pe
             {resetDemo ? 'Các mục bên dưới sẽ được thay bằng dữ liệu mẫu ban đầu. Hãy tải bản sao nếu muốn giữ phần đã học.' : 'Bản sao gồm dữ liệu học trong sổ đang mở. Hãy giữ riêng các tệp tài liệu khi đổi máy.'}
           </p>
           {current ? <Counts data={current} /> : <div className="h-16 animate-pulse rounded-md bg-secondary/60" />}
-          <button type="button" onClick={download} disabled={!current} className="pressable flex items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
+          <button type="button" onClick={download} disabled={!current || busy} className="pressable flex min-h-11 items-center gap-2 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
             <Download className="size-4" aria-hidden /> Tải file .json
           </button>
         </section>
@@ -116,8 +132,8 @@ export function BackupDialog({ mode, resetDemo, onClose }: { mode: 'guest' | 'pe
           </div>
         ) : <section className="space-y-3 border-t border-border pt-4">
           <h3 className="text-sm font-medium">Khôi phục từ file</h3>
-          <input ref={fileRef} type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void pick(e)} aria-label="Chọn file sao lưu" />
-          <button type="button" onClick={() => fileRef.current?.click()} className="pressable flex items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary">
+          <input ref={fileRef} type="file" disabled={busy} accept="application/json,.json" className="sr-only" onChange={(e) => void pick(e)} aria-label="Chọn file sao lưu" />
+          <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="pressable flex min-h-11 items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50">
             <FileUp className="size-4" aria-hidden /> Chọn file sao lưu…
           </button>
 

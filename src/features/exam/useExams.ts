@@ -1,7 +1,8 @@
 /** Hook TanStack Query cho Thi thử (qua Repository -> Guest & Cloud). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRepository } from '@/app/RepositoryProvider'
-import type { NewExamAttempt, NewExamBank } from '@/types/exam'
+import { ExamAttemptSchema, type NewExamAttempt, type NewExamBank } from '@/types/exam'
+import { MistakeSchema, NewMistakeSchema } from '@/types/domain'
 import { attemptToMistakes } from './lib/examLinks'
 
 export function useBanks() {
@@ -41,19 +42,25 @@ export function useExamActions() {
     updateBank: useMutation({ mutationFn: ({ id, input }: { id: string; input: NewExamBank }) => repo.exams.updateBank(id, input), onSuccess: refresh }),
     createBank: useMutation({ mutationFn: (input: NewExamBank) => repo.exams.createBank(input), onSuccess: refresh }),
     removeBank: useMutation({ mutationFn: (id: string) => repo.exams.removeBank(id), onSuccess: refresh }),
-    /**
-     * Lưu lượt thi rồi tự đưa câu sai vào Kho lỗi sai. Lượt thi lưu TRƯỚC (đó là dữ liệu quan trọng
-     * nhất). ID giữ cùng bản nháp để thử lại khi lưu lỗi sai dở dang.
-     */
+    /** Cloud ghi cả bài và lỗi sai vào outbox. Dùng lại ID trong bản nháp khi gửi lại. */
     submitAttempt: useMutation({
       mutationFn: async ({ attemptId, mistakeIds, ...input }: NewExamAttempt & { attemptId: string; mistakeIds: Record<string, string> }) => {
-        const attempt = await repo.exams.saveAttempt(input, attemptId)
+        const attempt = repo.exams.enqueueSubmission
+          ? ExamAttemptSchema.parse({ ...input, id: attemptId })
+          : await repo.exams.saveAttempt(input, attemptId)
         const mistakes = attemptToMistakes({
           attemptId: attempt.id,
           subjectId: attempt.subjectId,
           questions: attempt.snapshot.questions,
           results: attempt.snapshot.results,
         })
+        if (repo.exams.enqueueSubmission) {
+          const rows = mistakes.map(({ questionId, ...mistake }) => MistakeSchema.parse({
+            ...NewMistakeSchema.parse(mistake), id: mistakeIds[questionId], mastered: false, createdAt: attempt.completedAt,
+          }))
+          const saved = await repo.exams.enqueueSubmission(attempt, rows)
+          return { attempt: saved, mistakesAdded: saved.snapshot.results.filter((r) => !r.correct).length }
+        }
         await Promise.all(mistakes.map(({ questionId, ...mistake }) => repo.mistakes.create(mistake, mistakeIds[questionId])))
         return { attempt, mistakesAdded: mistakes.length }
       },

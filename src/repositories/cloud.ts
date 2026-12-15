@@ -8,7 +8,7 @@ import { createCloudSync } from '@/sync/offlineRepository'
 import { SupabaseRepository } from './SupabaseRepository'
 
 export function createCloudBundle(client: SupabaseClient, userId: string, hooks?: Parameters<typeof createCloudSync>[4]) {
-  const inner = new SupabaseRepository(client)
+  const inner = new SupabaseRepository(client, userId)
   const sync = createCloudSync(client, inner, userId, () => inner.requireUserId(), hooks)
   return { repository: sync.repository, sync }
 }

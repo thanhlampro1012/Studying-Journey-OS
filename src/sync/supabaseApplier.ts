@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { extractWikiLinks } from '@/lib/wikiLinks'
 import { ReviewCardSchema, ReviewResultSchema } from '@/types/cards'
+import { ExamAttemptSchema } from '@/types/exam'
 import { FocusSessionSchema, MistakePatchSchema, MistakeSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema, TaskSchema } from '@/types/domain'
 import { EntityNotFoundError, type IRepository } from '@/repositories/IRepository'
 import { newFocusSessionToRow, newSubjectToRow } from '@/repositories/supabase/mappers'
@@ -86,6 +87,12 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
   return async function apply(m) {
     try {
       switch (m.entity) {
+        case 'exam_attempts': {
+          const attempt = ExamAttemptSchema.parse(m.payload)
+          if (m.op !== 'insert' || attempt.id !== m.recordId) throw new Error('Lượt thi không hợp lệ')
+          await inner.exams.saveAttempt(attempt, attempt.id)
+          return { kind: 'applied' }
+        }
         case 'notes': {
           if (m.op === 'delete') {
             unwrap(await client.from('notes').delete().eq('id', m.recordId))

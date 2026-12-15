@@ -7,9 +7,10 @@ import { Cloud, CloudOff, LoaderCircle, TriangleAlert, X } from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useSyncStatusStore } from '@/sync/syncStatusStore'
 
-function label(state: string, pending: number): string {
+function label(state: string, pending: number, failed: number): string {
   if (state === 'offline') return pending ? `Ngoại tuyến · ${pending} thay đổi chờ gửi` : 'Ngoại tuyến'
-  if (pending === 0) return 'Đã đồng bộ'
+  if (state === 'paused') return 'Đăng nhập lại tài khoản ban đầu để tiếp tục đồng bộ'
+  if (pending === 0) return failed ? 'Chưa đồng bộ xong' : 'Đã đồng bộ'
   return state === 'waiting' ? `Mạng chập chờn · ${pending} thay đổi chờ` : `Đang gửi ${pending} thay đổi`
 }
 
@@ -28,7 +29,7 @@ export function SyncIndicator() {
         title={lastError ?? undefined}
       >
         <Icon className={cn('size-3.5 shrink-0', Icon === LoaderCircle && 'animate-spin')} aria-hidden />
-        {label(state, pending)}
+        {label(state, pending, failed)}
       </p>
       {failed > 0 && (
         <div className="rounded-md border border-destructive/40 bg-destructive/5 p-1.5">

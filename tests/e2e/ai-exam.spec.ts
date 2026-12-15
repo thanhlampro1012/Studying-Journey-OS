@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import type { ExamQuestion } from '../../src/types/exam'
+import { cloudSession, mockHost } from './helpers'
 
 const okResult = {
   status: 'ok', title: 'Đề AI mạng máy tính', timeLimitMinutes: 20, notes: '', missing: [],
@@ -67,21 +69,11 @@ test.describe('Cloud Mode qua Edge Function', () => {
   test.use({ serviceWorkers: 'block' })
 
   test('server báo thiếu tài liệu, bấm "Vẫn tạo" gọi lại với cờ force rồi lưu đề', async ({ page }) => {
-    const userId = '01010101-0101-4101-8101-010101010101'
-    const expires = Math.floor(Date.now() / 1000) + 3600
-    const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
-    const jwt = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: userId, exp: expires, role: 'authenticated' }), 'dGVzdA'].join('.')
-    await page.addInitScript((f) => {
-      localStorage.setItem('studyos.dataMode', 'cloud')
-      localStorage.setItem('sb-studyos-e2e-auth-token', JSON.stringify({
-        access_token: f.jwt, refresh_token: 'test-only', expires_at: f.expires, expires_in: 3600, token_type: 'bearer',
-        user: { id: f.userId, aud: 'authenticated', email: 'student@example.test', app_metadata: {}, user_metadata: {} },
-      }))
-    }, { jwt, expires, userId })
+    await cloudSession(page)
 
     const generateCalls: { instructions: string; documents: { name: string; kind: string; data: string }[] }[] = []
     let questions: Record<string, unknown>[] = []
-    await page.route('https://studyos-e2e.invalid/**', async (route) => {
+    await page.route(mockHost + '/**', async (route) => {
       const req = route.request()
       const url = new URL(req.url())
       if (url.pathname.endsWith('/exam-generator')) {
@@ -90,13 +82,18 @@ test.describe('Cloud Mode qua Edge Function', () => {
         generateCalls.push(body)
         return route.fulfill({ json: { result: generateCalls.length === 1 ? missingResult : okResult, remaining: 3 - generateCalls.length } })
       }
-      if (url.pathname.endsWith('/exam_banks') && req.method() === 'POST') return route.fulfill({ json: { id: 'bank-ai-1' } })
-      if (url.pathname.endsWith('/exam_questions') && req.method() === 'POST') {
-        questions = (req.postDataJSON() as Record<string, unknown>[]).map((q, i) => ({ ...q, id: `q${i}` }))
-        return route.fulfill({ status: 201, body: '' })
+      const creating = url.pathname.endsWith('/rpc/create_study_exam') && req.method() === 'POST'
+      if (creating) {
+        const bank = req.postDataJSON().p_bank
+        expect(bank.sourceType).toBe('imported_deck')
+        questions = bank.questions.map((q: ExamQuestion, i: number) => ({
+          id: `q${i}`, chapter_tag: q.chapterTag, question_type: q.questionType, prompt_md: q.promptMd,
+          options_json: q.options, correct_answer_json: q.correctAnswer, explanation_md: q.explanationMd,
+          difficulty: q.difficulty, created_at: new Date(Date.UTC(2026, 11, 1, 0, 0, i)).toISOString(),
+        }))
       }
       const bankRow = { id: 'bank-ai-1', subject_id: null, title: okResult.title, description: null, time_limit_minutes: 20, source_type: 'imported_deck', created_at: new Date().toISOString(), exam_questions: questions }
-      if (url.pathname.endsWith('/exam_banks') && url.searchParams.get('id') === 'eq.bank-ai-1') return route.fulfill({ json: bankRow })
+      if (creating) return route.fulfill({ json: bankRow })
       if (url.pathname.endsWith('/exam_banks') && questions.length) return route.fulfill({ json: [bankRow] })
       return route.fulfill({ json: [], headers: { 'content-range': '*/0' } })
     })

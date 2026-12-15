@@ -15,8 +15,9 @@ import { ExamAttemptSchema, ExamBankSchema } from '@/types/exam'
 
 export const BACKUP_FORMAT = 'studyos-backup'
 export const BACKUP_VERSION = 1
-/** File lớn hơn mức này gần như chắc chắn không phải bản sao lưu StudyOS -> từ chối trước khi đọc. */
+/** Giới hạn theo số byte UTF-8 của file, áp dụng cả khi tạo và khi đọc. */
 export const MAX_BACKUP_BYTES = 25 * 1024 * 1024
+export const BACKUP_SIZE_ERROR = 'Bản sao vượt giới hạn 25 MiB. Hãy dùng bản JSON gọn hơn. Dữ liệu trong sổ vẫn được giữ nguyên.'
 
 export const BackupDataSchema = z.object({
   profile: ProfileSchema.nullable(),
@@ -59,6 +60,15 @@ export function backupCounts(data: BackupData): Array<{ label: string; count: nu
 
 export function createBackup(data: BackupData, now: Date, appVersion: string): StudyOSBackup {
   return BackupSchema.parse({ format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: now.toISOString(), appVersion, data })
+}
+
+export function backupBlob(data: BackupData, now: Date, appVersion: string): Blob {
+  const backup = createBackup(data, now, appVersion)
+  const dangling = danglingReference(backup.data)
+  if (dangling) throw new Error(dangling)
+  const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' })
+  if (blob.size > MAX_BACKUP_BYTES) throw new Error(BACKUP_SIZE_ERROR)
+  return blob
 }
 
 export function backupFileName(now: Date): string {

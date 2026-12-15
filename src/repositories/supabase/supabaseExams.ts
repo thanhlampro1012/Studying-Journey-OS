@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
-import { ExamAttemptSchema, ExamBankSchema, NewExamAttemptSchema, NewExamBankSchema, type ExamQuestion } from '@/types/exam'
+import { ExamAttemptSchema, ExamBankSchema, NewExamAttemptSchema, NewExamBankSchema } from '@/types/exam'
 import type { ExamRepository } from '../IRepository'
 import { readPages } from './readPages'
 import { unwrap } from './unwrap'
@@ -92,20 +92,6 @@ export const AttemptRowSchema = z
     }),
   )
 
-const questionToRow = (q: ExamQuestion, userId: string, bankId: string, index: number) => ({
-  user_id: userId,
-  bank_id: bankId,
-  chapter_tag: q.chapterTag,
-  question_type: q.questionType,
-  prompt_md: q.promptMd,
-  options_json: q.options,
-  correct_answer_json: q.correctAnswer,
-  explanation_md: q.explanationMd,
-  difficulty: q.difficulty,
-  // created_at tăng dần theo thứ tự câu -> đọc lại đúng thứ tự
-  created_at: new Date(Date.now() + index).toISOString(),
-})
-
 export function createSupabaseExams(client: SupabaseClient, requireUserId: () => Promise<string>): ExamRepository {
   const getBank = async (id: string) => {
     const row: unknown = unwrap(await client.from('exam_banks').select(BANK_COLUMNS).eq('id', id).maybeSingle())
@@ -121,23 +107,10 @@ export function createSupabaseExams(client: SupabaseClient, requireUserId: () =>
     getBank,
 
     async createBank(input) {
-      const d = NewExamBankSchema.parse(input)
-      const userId = await requireUserId()
-      const bank = unwrap(
-        await client
-          .from('exam_banks')
-          .insert({ user_id: userId, subject_id: d.subjectId, title: d.title, description: d.description, time_limit_minutes: d.timeLimitMinutes, source_type: d.sourceType })
-          .select('id')
-          .single(),
-      ) as { id: string }
-      const inserted = await client.from('exam_questions').insert(d.questions.map((q, i) => questionToRow(q, userId, bank.id, i)))
-      if (inserted.error) {
-        await client.from('exam_banks').delete().eq('id', bank.id) // không để lại đề rỗng
-        throw new Error(inserted.error.message)
-      }
-      const created = await getBank(bank.id)
-      if (!created) throw new Error('Không đọc lại được đề vừa tạo')
-      return created
+      const bank = NewExamBankSchema.parse(input)
+      const result = await client.rpc('create_study_exam', { p_bank: bank })
+      if (result.error?.code === 'PGRST202') throw new Error('Cloud cần cập nhật 009 để tạo bộ đề. Hãy giữ bản nháp và thử lại sau.')
+      return BankRowSchema.parse(unwrap(result))
     },
 
     async updateBank(id, input) {

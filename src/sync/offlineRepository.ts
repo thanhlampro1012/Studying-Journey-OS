@@ -1,12 +1,13 @@
 /**
  * OfflineRepository — bọc SupabaseRepository mà KHÔNG đổi interface `IRepository`:
  * UI và hook TanStack Query không biết dữ liệu đang chờ trong hàng đợi hay đã lên server.
- * Nhóm offline: môn học, ghi chú, phiên tập trung, thẻ ôn, lỗi sai. Phần còn lại đi thẳng server.
+ * Nhóm offline: môn học, đầu việc, ghi chú, phiên tập trung, thẻ ôn, lượt thi và lỗi sai.
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DataMode, IRepository } from '@/repositories/IRepository'
 import { createMutationStore, type MutationStore } from './mutationStore'
 import { createOfflineNotes } from './offline/offlineNotes'
+import { createOfflineExams } from './offline/offlineExams'
 import { createOfflineCards, createOfflineFocusSessions, createOfflineMistakes } from './offline/offlineStudy'
 import { createOfflineTasks } from './offline/offlineTasks'
 import { createOfflineSubjects } from './offline/offlineSubjects'
@@ -16,7 +17,7 @@ import type { QueuedMutation } from './lib/mutation'
 import type { ReadStore, SyncQueue } from './offline/readCache'
 import { createReadStore } from './readStore'
 import { createLocalSearch } from '@/repositories/localSearch'
-import { RemoteError, isRetryableError } from '@/repositories/supabase/unwrap'
+import { RemoteError, SessionChangedError, isRetryableError } from '@/repositories/supabase/unwrap'
 
 export class OfflineRepository implements IRepository {
   readonly mode: DataMode = 'cloud'
@@ -39,7 +40,7 @@ export class OfflineRepository implements IRepository {
     this.subjects = createOfflineSubjects(inner.subjects, queue, store)
     this.algoProblems = inner.algoProblems
     this.tasks = createOfflineTasks(inner.tasks, queue, store)
-    this.exams = inner.exams
+    this.exams = createOfflineExams(inner.exams, queue, store)
     this.notes = createOfflineNotes(inner.notes, queue, this.noteStamps, undefined, store)
     this.focusSessions = createOfflineFocusSessions(inner.focusSessions, queue, store)
     this.cards = createOfflineCards(inner.cards, queue, store)
@@ -89,10 +90,15 @@ export function createCloudSync(
   hooks: { onSnapshot?: (s: SyncSnapshot) => void; onApplied?: (m: QueuedMutation, r: ApplyResult) => void } = {},
 ): CloudSync {
   const store = createMutationStore(`studyos-sync-${ownerId}`)
+  const apply = createSupabaseApplier(client, inner, async () => ownerId)
   let repository: OfflineRepository | null = null
   const engine = new SyncEngine({
     store,
-    apply: createSupabaseApplier(client, inner, requireUserId),
+    async apply(m) {
+      // Phiên có thể đổi giữa hai lần gửi, kể cả khi tab cũ vẫn đang mở.
+      if (await requireUserId() !== ownerId) throw new SessionChangedError()
+      return apply(m)
+    },
     onSnapshot: hooks.onSnapshot,
     onApplied: (m, r) => {
       repository?.handleApplied(m, r)

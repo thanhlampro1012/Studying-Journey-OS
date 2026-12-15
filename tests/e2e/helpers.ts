@@ -1,5 +1,21 @@
 import { expect, type Page } from '@playwright/test'
 
+export const mockHost = 'https://studyos-e2e.invalid'
+
+export async function cloudSession(page: Page, state?: string, userId = '01010101-0101-4101-8101-010101010101') {
+  const expires = Math.floor(Date.now() / 1000) + 3600
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
+  const jwt = [encode({ alg: 'HS256', typ: 'JWT' }), encode({ sub: userId, exp: expires, role: 'authenticated' }), 'dGVzdA'].join('.')
+  await page.addInitScript((fixture) => {
+    localStorage.setItem('studyos.dataMode', 'cloud')
+    localStorage.setItem('sb-studyos-e2e-auth-token', JSON.stringify({
+      access_token: fixture.jwt, refresh_token: 'test-only', expires_at: fixture.expires, expires_in: 3600, token_type: 'bearer',
+      user: { id: fixture.userId, aud: 'authenticated', email: 'student@example.test', app_metadata: {}, user_metadata: {} },
+    }))
+    if (fixture.state) sessionStorage.setItem('studyos.driveOAuthState', JSON.stringify({ state: fixture.state, createdAt: Date.now() }))
+  }, { jwt, expires, userId, state })
+}
+
 /** Mỗi test có browser context mới = IndexedDB/localStorage trống -> bắt đầu từ màn hình chào như người lạ. */
 export async function enterDemo(page: Page, { tour = false }: { tour?: boolean } = {}) {
   if (!tour) {

@@ -7,7 +7,9 @@
  * - Tự chạy khi: có mạng lại (`online`), tab hiện lại, định kỳ, và ngay sau mỗi lần ghi.
  * Mọi phụ thuộc (store, hàm gửi, đồng hồ, hẹn giờ) truyền vào -> test được không cần mạng/trình duyệt.
  */
-import { isRetryableError } from '@/repositories/supabase/unwrap'
+import { SessionChangedError, isRetryableError } from '@/repositories/supabase/unwrap'
+import type { Mistake } from '@/types/domain'
+import { ExamAttemptSchema, type ExamAttempt } from '@/types/exam'
 import { backoffDelay, newMutation, type QueuedMutation } from './lib/mutation'
 import type { MutationStore } from './mutationStore'
 
@@ -23,7 +25,7 @@ export type Applier = (m: QueuedMutation) => Promise<ApplyResult>
 export interface SyncSnapshot {
   pending: number
   failed: number
-  state: 'idle' | 'syncing' | 'waiting' | 'offline'
+  state: 'idle' | 'syncing' | 'waiting' | 'offline' | 'paused'
   lastError: string | null
   lastSyncedAt: number | null
 }
@@ -43,6 +45,7 @@ export interface SyncEngineDeps {
 export class SyncEngine {
   private running: Promise<void> | null = null
   private again = false
+  private stopped = false
   private inFlightSeq: number | null = null
   private cancelTimer: (() => void) | null = null
   private lastSyncedAt: number | null = null
@@ -54,7 +57,7 @@ export class SyncEngine {
 
   constructor(private readonly deps: SyncEngineDeps) {
     this.now = deps.now ?? (() => new Date())
-    this.isOnline = deps.isOnline ?? (() => typeof navigator === 'undefined' || navigator.onLine)
+    this.isOnline = deps.isOnline ?? (() => typeof navigator === 'undefined' || navigator.onLine !== false)
     this.schedule =
       deps.schedule ??
       ((fn, ms) => {
@@ -74,6 +77,17 @@ export class SyncEngine {
 
   pendingMutations(): Promise<QueuedMutation[]> {
     return this.deps.store.all()
+  }
+
+  /** Một transaction cục bộ. FIFO đảm bảo lượt thi được gửi trước các lỗi sai tham chiếu nó. */
+  async enqueueSubmission(attempt: ExamAttempt, mistakes: Mistake[]): Promise<ExamAttempt> {
+    const now = this.now()
+    const saved = await this.deps.store.enqueueSubmission(
+      newMutation({ entity: 'exam_attempts', op: 'insert', recordId: attempt.id, payload: attempt }, now),
+      mistakes.map((m) => newMutation({ entity: 'mistake_vault', op: 'insert', recordId: m.id, payload: m }, now)),
+    )
+    void this.flush()
+    return ExamAttemptSchema.parse(saved.payload)
   }
 
   /** Gửi hết những gì đến hạn. Gọi chồng nhau thì chỉ chạy một lượt (và chạy lại một lần nếu có việc mới). */
@@ -99,9 +113,10 @@ export class SyncEngine {
   private async loop(): Promise<void> {
     this.cancelTimer?.()
     this.cancelTimer = null
-    for (;;) {
+    while (!this.stopped) {
       if (!this.isOnline()) return this.emit('offline')
       const m = await this.deps.store.next()
+      if (this.stopped) return
       if (!m || m.seq === undefined) {
         return this.emit('idle')
       }
@@ -111,21 +126,28 @@ export class SyncEngine {
         return this.emit('waiting')
       }
       this.inFlightSeq = m.seq
-      await this.emit('syncing')
       try {
+        await this.emit('syncing')
+        if (this.stopped) return
         const result = await this.deps.apply(m)
+        if (this.stopped) return
         await this.deps.store.remove(m.seq)
         if (result.kind === 'applied' && result.serverUpdatedAt) await this.deps.store.rebase(m.recordId, m.baseUpdatedAt, result.serverUpdatedAt)
         this.lastSyncedAt = this.now().getTime()
         this.lastError = null
-        this.deps.onApplied?.(m, result)
+        if (!this.stopped) this.deps.onApplied?.(m, result)
       } catch (error) {
+        if (this.stopped) return
+        if (error instanceof SessionChangedError) {
+          this.lastError = error.message
+          return this.emit('paused')
+        }
         const message = error instanceof Error ? error.message : String(error)
         this.lastError = message
         if (isRetryableError(error)) {
           const delay = backoffDelay(m.retryCount, this.random())
           await this.deps.store.update(m.seq, { retryCount: m.retryCount + 1, nextAttemptAt: this.now().getTime() + delay, lastError: message })
-          this.cancelTimer = this.schedule(() => void this.flush(), delay)
+          if (!this.stopped) this.cancelTimer = this.schedule(() => void this.flush(), delay)
           return this.emit('waiting')
         }
         await this.deps.store.update(m.seq, { status: 'failed', lastError: message })
@@ -153,6 +175,7 @@ export class SyncEngine {
 
   /** Gắn các sự kiện trình duyệt. Trả về hàm gỡ. */
   start(intervalMs = 30_000): () => void {
+    this.stopped = false
     const kick = () => void this.flush()
     const onVisible = () => document.visibilityState === 'visible' && kick()
     window.addEventListener('online', kick)
@@ -161,6 +184,7 @@ export class SyncEngine {
     const timer = setInterval(kick, intervalMs)
     kick()
     return () => {
+      this.stopped = true
       window.removeEventListener('online', kick)
       window.removeEventListener('offline', kick)
       document.removeEventListener('visibilitychange', onVisible)
@@ -172,6 +196,7 @@ export class SyncEngine {
   private async emit(state: SyncSnapshot['state']): Promise<void> {
     if (!this.deps.onSnapshot) return
     const all = await this.deps.store.all()
+    if (this.stopped) return
     this.deps.onSnapshot({
       pending: all.filter((m) => m.status === 'pending').length,
       failed: all.filter((m) => m.status === 'failed').length,

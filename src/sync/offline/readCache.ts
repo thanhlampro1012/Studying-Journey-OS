@@ -8,6 +8,7 @@
 import type { z } from 'zod'
 import { isRetryableError } from '@/repositories/supabase/unwrap'
 import type { QueuedMutation, SyncEntity } from '../lib/mutation'
+import type { SyncEngine } from '../syncEngine'
 
 /** Kho key-value bền (IndexedDB). Lỗi ghi không được làm hỏng lần đọc. */
 export interface ReadStore {
@@ -31,21 +32,31 @@ export class ReadCache<T> {
 
   constructor(private readonly persist?: Persist<T>) {}
 
+  remember(key: string, value: T): void {
+    this.last.set(key, value)
+    this.persist?.store.set(this.diskKey(key), value).catch(() => undefined)
+  }
+
+  async cached(key: string): Promise<T | undefined> {
+    const value = this.last.get(key)
+    if (value !== undefined) return value
+    const fromDisk = await this.readDisk(key)
+    if (fromDisk !== undefined) this.last.set(key, fromDisk)
+    return fromDisk
+  }
+
   async read(key: string, fetcher: () => Promise<T>): Promise<T> {
     try {
+      // Khi trình duyệt đã báo mất mạng, không chờ các lần thử lại của HTTP client.
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new TypeError('Đang ngoại tuyến')
       const value = await fetcher()
-      this.last.set(key, value)
-      // Không chờ: ghi đĩa chậm/lỗi (hết quota, private mode) không được làm chậm trang
-      this.persist?.store.set(this.diskKey(key), value).catch(() => undefined)
+      this.remember(key, value)
       return value
     } catch (error) {
       if (!isRetryableError(error)) throw error
-      const cached = this.last.get(key)
-      if (cached !== undefined) return cached
-      const fromDisk = await this.readDisk(key)
-      if (fromDisk === undefined) throw error
-      this.last.set(key, fromDisk)
-      return fromDisk
+      const cached = await this.cached(key)
+      if (cached === undefined) throw error
+      return cached
     }
   }
 
@@ -66,6 +77,7 @@ export class ReadCache<T> {
 
 /** Phần Sync Engine mà lớp offline cần: thêm vào hàng đợi + xem hàng đợi (để chồng lên dữ liệu đọc). */
 export interface SyncQueue {
+  enqueueSubmission: SyncEngine['enqueueSubmission']
   enqueue(input: {
     entity: SyncEntity
     op: QueuedMutation['op']

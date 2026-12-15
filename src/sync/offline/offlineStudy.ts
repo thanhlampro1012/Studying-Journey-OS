@@ -3,6 +3,7 @@
  * khi đang học, nên đi qua hàng đợi offline. Bản ghi mới có id do CLIENT sinh (UUID), nên gửi lại không trùng.
  */
 import type { CardRepository, FocusSessionRepository, MistakeRepository } from '@/repositories/IRepository'
+import { isRetryableError } from '@/repositories/supabase/unwrap'
 import { NewReviewCardSchema, ReviewCardSchema, ReviewResultSchema, freshCardState, type ReviewCard } from '@/types/cards'
 import {
   FocusSessionSchema,
@@ -135,9 +136,13 @@ export function createOfflineMistakes(inner: MistakeRepository, queue: SyncQueue
 
   return {
     async list(filter) {
-      const rows = await lists.read(JSON.stringify(filter ?? {}), () => inner.list(filter))
-      for (const m of rows) known.set(m.id, m)
-      const merged = overlayPending(rows, await queue.pendingMutations(), 'mistake_vault', mistakeFromInsert, patch)
+      const pending = await queue.pendingMutations()
+      const rows = await lists.read(JSON.stringify(filter ?? {}), () => inner.list(filter)).catch((error: unknown) => {
+        if (!isRetryableError(error) || !pending.some((m) => m.entity === 'mistake_vault' && m.op === 'insert' && m.status === 'pending')) throw error
+        return []
+      })
+      const merged = overlayPending(rows, pending, 'mistake_vault', mistakeFromInsert, patch)
+      for (const m of merged) known.set(m.id, m)
       return filter?.subjectId ? merged.filter((m) => m.subjectId === filter.subjectId) : merged
     },
     async create(input, id) {

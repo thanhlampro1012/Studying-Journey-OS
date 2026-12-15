@@ -37,7 +37,7 @@ import { createSupabaseExams } from './supabase/supabaseExams'
 import { createSupabaseMistakes } from './supabase/supabaseMistakes'
 import { createSupabaseNotes } from './supabase/supabaseNotes'
 import { createSupabaseSearch } from './supabase/supabaseSearch'
-import { unwrap } from './supabase/unwrap'
+import { SessionChangedError, unwrap } from './supabase/unwrap'
 
 const SUBJECT_COLUMNS =
   'id, code, name, color_hex, exam_date, target_chapters, completed_chapters, xp, is_archived, drive_folder_id'
@@ -46,7 +46,7 @@ const SUBJECT_COLUMNS =
 export class SupabaseRepository implements IRepository {
   readonly mode = 'cloud' as const
 
-  constructor(private readonly client: SupabaseClient) {
+  constructor(private readonly client: SupabaseClient, private readonly ownerId: string) {
     this.notes = createSupabaseNotes(client, () => this.requireUserId())
     this.cards = createSupabaseCards(client, () => this.requireUserId())
     this.mistakes = createSupabaseMistakes(client, () => this.requireUserId())
@@ -62,8 +62,8 @@ export class SupabaseRepository implements IRepository {
    */
   async requireUserId(): Promise<string> {
     const { data, error } = await this.client.auth.getSession()
-    if (error || !data.session) throw new Error('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại')
-    return data.session.user.id
+    if (error || data.session?.user.id !== this.ownerId) throw new SessionChangedError()
+    return this.ownerId
   }
 
   readonly profile = {

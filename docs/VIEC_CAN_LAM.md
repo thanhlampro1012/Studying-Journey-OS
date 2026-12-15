@@ -13,7 +13,13 @@ Migration 007 đã chạy trên Supabase production. Edge Function `google-drive
 
 Đăng nhập Cloud Mode, mở **Split Reader → Google Drive → Kết nối Google Drive**, chọn tài khoản rồi cho phép StudyOS đọc học liệu. Khi quay lại StudyOS, ứng dụng tự quét toàn bộ tài liệu hỗ trợ và lưu mốc đồng bộ.
 
-## Bạn đang ở đâu (Claude kiểm tra ngày 09/12/2026)
+## P0 trước khi phát hành frontend mới (15/12/2026)
+
+1. **Đã chạy [009_create_study_exam.sql](../database/009_create_study_exam.sql) trên production ngày 15/12.** RPC `create_study_exam` dùng lại `update_study_exam` của `007`. Đã kiểm tra quyền gọi của `authenticated` và `anon`. Khi dựng môi trường khác, chạy `009` sau `007` để tạo đề và câu hỏi trong cùng transaction.
+2. **Kiểm tra với tài khoản thử nghiệm.** Tạo đề hai câu, tải lại và kiểm tra thứ tự. Mở đề khi có mạng, chờ PWA tải xong, sau đó ngắt mạng. Làm sai một câu, nộp, tải lại kết quả và xem Kho lỗi sai. Đóng app, kết nối lại rồi mở bằng cùng tài khoản. Sau khi đồng bộ, kiểm tra trên thiết bị thứ hai có đúng một lượt thi và một lỗi sai. Thử đăng nhập lại và đối chiếu lịch sử báo cáo.
+3. **Các dịch vụ còn thiếu.** Ngày 15/12, RPC `focus_minutes_by_day`, bảng `ai_usage` và hai Edge Function `codeforces-sync`, `exam-generator` đều trả 404. Xem bước 13 cho `006`, bước 5 cho Codeforces và bước 16 cho `008` cùng cấu hình AI.
+
+## Trạng thái các phần khác (kiểm tra ngày 09/12/2026)
 
 Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (khóa công khai, chỉ đọc được những gì RLS cho phép) và xem **tên** các biến trên GitHub. Mình không xem giá trị khóa nào. Những gì **không dò được từ xa** (bạn đã bấm thử trên app chưa, đã ghim Taskbar chưa) được ghi là "chưa rõ": bạn tự đánh dấu.
 

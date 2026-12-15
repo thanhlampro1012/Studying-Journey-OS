@@ -18,6 +18,13 @@ export class RemoteError extends Error {
   }
 }
 
+/** Chờ đúng tài khoản đăng nhập lại, giữ nguyên hàng đợi và số lần thử. */
+export class SessionChangedError extends Error {
+  constructor() {
+    super('Phiên đăng nhập đã thay đổi. Hãy đăng nhập lại bằng tài khoản ban đầu.')
+  }
+}
+
 export const isRetryableStatus = (status: number) => status === 0 || status === 408 || status === 429 || status >= 500
 
 /** Lỗi có nên thử lại không (cả lỗi mạng ném thẳng từ fetch, không qua PostgREST). */

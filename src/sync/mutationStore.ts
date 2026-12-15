@@ -27,6 +27,7 @@ function omitSeq(m: QueuedMutation): QueuedMutation {
 export interface MutationStore {
   /** Thêm (đã gộp với mutation đang chờ của cùng bản ghi, trừ mutation đang được gửi). */
   enqueue(m: QueuedMutation, inFlightSeq: number | null): Promise<void>
+  enqueueSubmission(attempt: QueuedMutation, mistakes: QueuedMutation[]): Promise<QueuedMutation>
   /** Mutation chờ gửi tiếp theo (theo thứ tự), bỏ qua mutation đã `failed`. */
   next(): Promise<QueuedMutation | undefined>
   /** Mọi mutation (chờ + lỗi), theo thứ tự. */
@@ -50,6 +51,16 @@ export function createMutationStore(name = 'studyos-sync'): MutationStore {
   })
 
   return {
+    async enqueueSubmission(attempt, mistakes) {
+      // Giữ nguyên snapshot đầu tiên nếu hai tab nộp cùng một lượt thi.
+      return db.transaction('rw', db.mutations, async () => {
+        const existing = parseAll(await db.mutations.where('recordId').equals(attempt.recordId).toArray())
+          .find((m) => m.entity === 'exam_attempts')
+        if (existing) return existing
+        await db.mutations.bulkAdd([attempt, ...mistakes].map(omitSeq))
+        return attempt
+      })
+    },
     async enqueue(m, inFlightSeq) {
       await db.transaction('rw', db.mutations, async () => {
         const sameRecord = parseAll(await db.mutations.where('recordId').equals(m.recordId).sortBy('seq'))

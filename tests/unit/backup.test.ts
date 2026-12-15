@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import rawSeed from '@contracts/demo_seed_data.json'
-import { backupCounts, backupFileName, createBackup, parseBackup } from '@/lib/backup/backupFormat'
+import { backupBlob, backupCounts, backupFileName, createBackup, MAX_BACKUP_BYTES, parseBackup } from '@/lib/backup/backupFormat'
 import { StudyOSGuestDb } from '@/lib/dexieDb'
 import { LocalGuestRepository } from '@/repositories/LocalGuestRepository'
 import { parseDemoSeed } from '@/types/seed'
@@ -27,6 +27,14 @@ describe('parseBackup', () => {
   it('đọc lại được file vừa tạo', () => {
     const result = parseBackup(JSON.stringify(valid()))
     expect(result.ok).toBe(true)
+  })
+
+  it('kiểm tra đúng số byte UTF-8 cả ở ngưỡng 25 MiB và khi vượt một byte', () => {
+    const data = valid().data
+    const remaining = MAX_BACKUP_BYTES - backupBlob(data, NOW, '').size
+    const version = 'ộ'.repeat(Math.floor(remaining / 3)) + 'a'.repeat(remaining % 3)
+    expect(backupBlob(data, NOW, version).size).toBe(MAX_BACKUP_BYTES)
+    expect(() => backupBlob(data, NOW, version + 'a')).toThrow(/25 MiB/)
   })
 
   it('báo lỗi rõ ràng: không phải JSON / không phải StudyOS / phiên bản mới hơn', () => {

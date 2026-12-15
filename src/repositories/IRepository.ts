@@ -99,6 +99,8 @@ export interface ExamRepository {
   updateBank(id: string, input: NewExamBank): Promise<ExamBank>
   removeBank(id: string): Promise<void>
   saveAttempt(input: NewExamAttempt, attemptId?: string): Promise<ExamAttempt>
+  /** Repository có outbox lưu cả lượt thi và các lỗi sai trong một lần ghi. */
+  enqueueSubmission?(attempt: ExamAttempt, mistakes: Mistake[]): Promise<ExamAttempt>
   getAttempt(id: string): Promise<ExamAttempt | null>
   /** Mới nhất trước. */
   listAttempts(filter?: { bankId?: string; subjectId?: string; limit?: number }): Promise<ExamAttempt[]>

@@ -1,7 +1,7 @@
 /** Bài tập thuật toán trên PostgreSQL (`algo_problems`, UNIQUE (user_id, platform, external_id)). */
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { mergeSyncFields, syncKey } from '@/lib/algo/mergeSync'
-import { AlgoProblemPatchSchema, NewAlgoProblemSchema, type AlgoProblem, type NewAlgoProblem } from '@/types/domain'
+import { AlgoProblemPatchSchema, NewAlgoProblemSchema, type AlgoProblem } from '@/types/domain'
 import { EntityNotFoundError, type AlgoProblemRepository } from '../IRepository'
 import { AlgoProblemRowSchema } from './mappers'
 import { readPages } from './readPages'
@@ -66,7 +66,7 @@ export function createSupabaseAlgo(client: SupabaseClient, requireUserId: () => 
     },
 
     /** Đọc bài đã có -> gộp theo quy tắc mergeSyncFields -> upsert MỘT lần theo khóa UNIQUE. */
-    async upsertMany(inputs: NewAlgoProblem[]) {
+    async upsertMany(inputs, codeforces) {
       const userId = await requireUserId()
       const existing = new Map((await list()).map((p) => [syncKey(p), p]))
       let added = 0
@@ -77,6 +77,15 @@ export function createSupabaseAlgo(client: SupabaseClient, requireUserId: () => 
         return { user_id: userId, ...toRow(found ? { ...input, ...mergeSyncFields(found, input), snippetCode: found.snippetCode, notesMd: found.notesMd, timeComplexity: found.timeComplexity, spaceComplexity: found.spaceComplexity } : input) }
       })
       if (rows.length) unwrap(await client.from('algo_problems').upsert(rows, { onConflict: 'user_id,platform,external_id' }))
+      // Nếu lưu bài thất bại, thiết bị khác vẫn có thể tải lại ngay. Retry dùng cùng khóa UNIQUE.
+      if (codeforces) {
+        unwrap(await client.from('sync_checkpoints').upsert({
+          user_id: userId,
+          source_key: `codeforces:${codeforces.handle.toLowerCase()}`,
+          last_synced_at: codeforces.syncedAt,
+          metadata_json: { submissions: codeforces.submissions },
+        }, { onConflict: 'user_id,source_key' }))
+      }
       return { added, updated: rows.length - added }
     },
   }

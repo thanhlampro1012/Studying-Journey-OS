@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useRepository } from '@/app/RepositoryProvider'
+import { useAuth } from '@/app/session/AuthProvider'
 import {
   CodeforcesError,
   CodeforcesHandleSchema,
@@ -41,11 +42,9 @@ export function useAlgoActions() {
   }
 }
 
-const storageKey = (mode: string) => `studyos:codeforces-sync:${mode}`
-
-function readState(mode: string): CodeforcesSyncState {
+function readState(key: string): CodeforcesSyncState {
   try {
-    return parseSyncState(localStorage.getItem(storageKey(mode)))
+    return parseSyncState(localStorage.getItem(key))
   } catch {
     return parseSyncState(null) // localStorage bị chặn (chế độ riêng tư...)
   }
@@ -61,19 +60,21 @@ export interface SyncOutcome {
 /** Đồng bộ Codeforces: validate handle -> throttle 30' -> tải -> chuẩn hóa -> upsertMany. */
 export function useCodeforcesSync() {
   const repo = useRepository()
+  const { userId } = useAuth()
+  const key = `studyos:codeforces-sync:${repo.mode === 'cloud' ? `cloud:${userId}` : repo.mode}`
   const queryClient = useQueryClient()
-  const [state, setState] = useState<CodeforcesSyncState>(() => readState(repo.mode))
+  const [state, setState] = useState<CodeforcesSyncState>(() => readState(key))
 
   const save = useCallback(
     (next: CodeforcesSyncState) => {
       setState(next)
       try {
-        localStorage.setItem(storageKey(repo.mode), JSON.stringify(next))
+        localStorage.setItem(key, JSON.stringify(next))
       } catch {
         /* không lưu được mốc throttle thì vẫn dùng state trong phiên */
       }
     },
-    [repo.mode],
+    [key],
   )
 
   const mutation = useMutation({
@@ -81,12 +82,16 @@ export function useCodeforcesSync() {
       const parsed = CodeforcesHandleSchema.safeParse(rawHandle)
       if (!parsed.success) throw new CodeforcesError(parsed.error.issues[0]?.message ?? 'Handle không hợp lệ')
       const handle = parsed.data
-      const wait = syncCooldownMs(readState(repo.mode), handle, new Date())
+      const wait = syncCooldownMs(readState(key), handle, new Date())
       if (wait > 0) throw new CodeforcesError(`Vừa đồng bộ xong — thử lại sau ${Math.ceil(wait / 60_000)} phút để tránh bị Codeforces chặn`)
 
       const batch = await loadSubmissions(repo.mode, handle, repo.mode === 'cloud' ? peekSupabase() : null)
-      const result = batch.cached ? { added: 0, updated: 0 } : await repo.algoProblems.upsertMany(normalizeSubmissions(batch.submissions))
-      save({ handle, lastSyncedAt: new Date().toISOString(), ...result })
+      const checkpoint = batch.syncedAt ? { handle, syncedAt: batch.syncedAt, submissions: batch.submissions.length } : undefined
+      const result = batch.cached
+        ? { added: 0, updated: 0 }
+        : await repo.algoProblems.upsertMany(normalizeSubmissions(batch.submissions), checkpoint)
+      // Đọc cache trên thiết bị khác không được kéo dài thời gian chờ thêm 30 phút.
+      save({ handle, lastSyncedAt: batch.syncedAt ?? new Date().toISOString(), ...result })
       return { ...result, cached: batch.cached, stale: batch.stale }
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [repo.mode, 'algo'] }),

@@ -5,8 +5,8 @@
  *  1. Xác thực bằng JWT của chính người dùng -> mọi truy vấn DB vẫn chịu RLS (KHÔNG dùng service_role).
  *  2. Nếu `sync_checkpoints` (source_key = codeforces:<handle>) mới cập nhật < 30 phút -> trả `cached: true`,
  *     không gọi ra ngoài (dữ liệu đã được app upsert vào `algo_problems` ở lần trước, dùng chung mọi thiết bị).
- *  3. Quá TTL -> gọi `user.status`, rút gọn các trường cần thiết, ghi mốc checkpoint, trả về cho app.
- *     App chuẩn hóa + upsert bằng đúng logic đã có unit test (src/lib/algo/codeforces.ts) — không nhân đôi code.
+ *  3. Quá TTL -> gọi `user.status`, trả các trường cần thiết kèm thời điểm lấy dữ liệu.
+ *     Repository chỉ ghi checkpoint sau khi lưu bài thành công để lần thử lại không bị chặn.
  *  4. Codeforces lỗi/timeout -> trả `stale: true` (nếu từng đồng bộ) để app không bao giờ trắng trang.
  *
  * Deploy:  supabase functions deploy codeforces-sync
@@ -95,12 +95,6 @@ Deno.serve(async (req) => {
   }
 
   const now = new Date().toISOString()
-  await supabase
-    .from('sync_checkpoints')
-    .upsert(
-      { user_id: userId, source_key: sourceKey, last_synced_at: now, metadata_json: { submissions: submissions.length } },
-      { onConflict: 'user_id,source_key' },
-    )
   await supabase.from('profiles').update({ codeforces_handle: handle }).eq('id', userId)
 
   return json({ cached: false, stale: false, syncedAt: now, submissions: submissions.map(slim) })

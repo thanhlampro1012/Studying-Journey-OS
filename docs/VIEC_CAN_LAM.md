@@ -34,7 +34,7 @@ Dùng bản có nút **Ôn N lỗi sai** trên thẻ môn. Mỗi sinh viên dùn
 
 Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có câu sai và đã có cơ hội học lần hai. Ghi riêng các trường hợp chưa quan sát được lần hai.
 
-## Trạng thái triển khai (cập nhật ngày 15/12/2026)
+## Trạng thái triển khai (cập nhật ngày 16/12/2026)
 
 Đã kiểm tra cấu hình production qua Supabase CLI và tên biến trên GitHub. Các bước tạo project, chạy SQL và deploy bên dưới dành cho lần dựng môi trường mới. Phần thử trên thiết bị thật và quan sát sinh viên để cuối cùng.
 
@@ -44,7 +44,7 @@ Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có 
 | 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | ✅ Đã có `001`–`009`, RLS bật trên 15/15 bảng public | Cần cho Cloud Mode | — |
 | 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | ✅ Xong (Supabase đã bật Google) | Cần cho Cloud Mode | — |
 | 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Đã đăng nhập Google và thấy “Đã đồng bộ” · còn **thử** 4.4–4.7 | Cần cho Cloud Mode | 15 phút |
-| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ✅ Bản 1 ACTIVE, chờ kiểm tra đồng bộ bằng tài khoản thật | Cần cho đồng bộ Codeforces ở Cloud Mode | — |
+| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ✅ Bản 2 ACTIVE; OPTIONS 200 và JWT được bật. Chờ kiểm tra đồng bộ bằng tài khoản thật | Đã triển khai | — |
 | 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (mỗi lần push lên `main`; bản mới nhất đã lên) | Chỉ cần đọc | — |
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
@@ -193,9 +193,9 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 ## 5. Deploy Edge Function `codeforces-sync` (15 phút)
 
-> **Đã deploy ngày 15/12.** Trên production chỉ cần bước 4 khi kiểm tra tích hợp.
+> **Đã deploy bản 2 ngày 16/12.** Bước 4 dành cho kiểm tra tích hợp sau mỗi lần cập nhật.
 
-**Tại sao:** Codeforces chặn nếu gọi API quá dày. Function này cache kết quả 30 phút phía server, dùng chung cho mọi thiết bị. Function chạy bằng JWT của người đăng nhập nên RLS vẫn áp dụng, không cần `service_role`.
+**Tại sao:** Codeforces chặn nếu gọi API quá dày. Function dùng JWT người đăng nhập và `sync_checkpoints` để giới hạn cache 30 phút; checkpoint chỉ được ghi sau khi app lưu bài thành công. Các bài và checkpoint vẫn chịu RLS, không cần `service_role`.
 
 1. Cài Supabase CLI qua npx (không cần cài toàn cục), đăng nhập:
    ```powershell

@@ -13,6 +13,8 @@ const REQUEST_TIMEOUT_MS = 15_000
 
 export interface SubmissionBatch {
   submissions: CfSubmission[]
+  /** Mốc gốc do Edge Function trả về, kể cả khi đọc cache. */
+  syncedAt?: string
   /** true = server vừa đồng bộ trong 30 phút qua, dữ liệu đã nằm trong DB — không cần upsert lại. */
   cached: boolean
   /** true = Codeforces đang lỗi, server trả về trạng thái cũ. */
@@ -36,6 +38,7 @@ export async function fetchSubmissionsDirect(handle: string, fetchImpl: typeof f
 const EdgeResponseSchema = z.object({
   cached: z.boolean(),
   stale: z.boolean(),
+  syncedAt: z.iso.datetime({ offset: true }),
   submissions: z.array(CfSubmissionSchema),
 })
 

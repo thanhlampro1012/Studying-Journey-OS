@@ -66,7 +66,10 @@ export interface AlgoProblemRepository {
   update(id: string, patch: AlgoProblemPatch): Promise<AlgoProblem>
   remove(id: string): Promise<void>
   /** Đồng bộ hàng loạt (Codeforces): bài đã có (cùng platform + externalId) được gộp, bài mới được thêm. */
-  upsertMany(inputs: NewAlgoProblem[]): Promise<{ added: number; updated: number }>
+  upsertMany(
+    inputs: NewAlgoProblem[],
+    codeforces?: { handle: string; syncedAt: string; submissions: number },
+  ): Promise<{ added: number; updated: number }>
 }
 
 export interface FocusSessionRepository {

@@ -68,7 +68,7 @@ test('JSON dán sai cấu trúc thì báo lỗi, không lưu đề', async ({ pa
 test.describe('Cloud Mode qua Edge Function', () => {
   test.use({ serviceWorkers: 'block' })
 
-  test('server báo thiếu tài liệu, bấm "Vẫn tạo" gọi lại với cờ force rồi lưu đề', async ({ page }) => {
+  async function openCloudExam(page: Page, automatic: boolean) {
     await cloudSession(page)
 
     const generateCalls: { instructions: string; documents: { name: string; kind: string; data: string }[] }[] = []
@@ -78,7 +78,7 @@ test.describe('Cloud Mode qua Edge Function', () => {
       const url = new URL(req.url())
       if (url.pathname.endsWith('/exam-generator')) {
         const body = req.postDataJSON()
-        if (body.action === 'status') return route.fulfill({ json: { enabled: true, remaining: 3, limit: 10 } })
+        if (body.action === 'status') return route.fulfill({ json: { enabled: automatic, remaining: 3, limit: 10 } })
         generateCalls.push(body)
         return route.fulfill({ json: { result: generateCalls.length === 1 ? missingResult : okResult, remaining: 3 - generateCalls.length } })
       }
@@ -103,17 +103,33 @@ test.describe('Cloud Mode qua Edge Function', () => {
     const dialog = page.getByRole('dialog', { name: 'Tạo đề bằng AI' })
     await dialog.getByLabel('Mô tả form đề').fill('2 câu tầng mạng + 1 câu bảo mật chương 5')
     await dialog.getByLabel('Thêm tài liệu từ máy').setInputFiles({ name: 'slide.md', mimeType: 'text/markdown', buffer: Buffer.from('# Tầng mạng\nIP định tuyến.') })
-    await expect(dialog.getByText('Còn 3 lượt hôm nay')).toBeVisible()
+    const expectSaved = async () => {
+      await expect(dialog).toBeHidden()
+      expect(questions).toHaveLength(2)
+      await expect(page.getByRole('form', { name: 'Soạn đề ôn tập' }).getByLabel('Tên đề')).toHaveValue('Đề AI mạng máy tính')
+    }
+    return { dialog, generateCalls, expectSaved }
+  }
 
+  test('chưa bật API, dán JSON và lưu đề lên Cloud', async ({ page }) => {
+    const { dialog, generateCalls, expectSaved } = await openCloudExam(page, false)
+    await expect(dialog.getByText(/Server chưa bật tạo đề tự động/)).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Tạo đề bằng Claude' })).toHaveCount(0)
+    await dialog.getByLabel('Câu trả lời JSON của Claude').fill(JSON.stringify(okResult))
+    await dialog.getByRole('button', { name: 'Kiểm tra & lưu đề' }).click()
+    await expectSaved()
+    expect(generateCalls).toHaveLength(0)
+  })
+
+  test('server báo thiếu tài liệu, bấm "Vẫn tạo" gọi lại với cờ force rồi lưu đề', async ({ page }) => {
+    const { dialog, generateCalls, expectSaved } = await openCloudExam(page, true)
+    await expect(dialog.getByText('Còn 3 lượt hôm nay')).toBeVisible()
     await dialog.getByRole('button', { name: 'Tạo đề bằng Claude' }).click()
     await expect(dialog.getByRole('alert', { name: 'Tài liệu còn thiếu' }).getByText('Chương 5 - Bảo mật')).toBeVisible()
     expect(generateCalls[0]?.documents).toEqual([{ name: 'slide.md', kind: 'text', mediaType: 'text/plain', data: '# Tầng mạng\nIP định tuyến.' }])
     expect(generateCalls[0]?.instructions).not.toContain('TẠO ĐỀ VỚI PHẦN ĐANG CÓ')
-
     await dialog.getByRole('button', { name: 'Vẫn tạo với phần đang có' }).click()
-    await expect(dialog).toBeHidden()
+    await expectSaved()
     expect(generateCalls[1]?.instructions).toContain('TẠO ĐỀ VỚI PHẦN ĐANG CÓ')
-    expect(questions).toHaveLength(2)
-    await expect(page.getByRole('form', { name: 'Soạn đề ôn tập' }).getByLabel('Tên đề')).toHaveValue('Đề AI mạng máy tính')
   })
 })

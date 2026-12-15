@@ -16,9 +16,10 @@ create table if not exists public.ai_usage (
 alter table public.ai_usage enable row level security;
 drop policy if exists ai_usage_read_own on public.ai_usage;
 create policy ai_usage_read_own on public.ai_usage for select to authenticated using (user_id = auth.uid());
--- Không có policy insert/update/delete: client không ghi được.
-revoke insert, update, delete on public.ai_usage from anon, authenticated;
+-- Chỉ cho client đã đăng nhập đọc bộ đếm của mình, kể cả khi schema cấp thêm quyền mặc định.
+revoke all privileges on public.ai_usage from public, anon, authenticated;
 grant select on public.ai_usage to authenticated;
+grant select, insert, update on public.ai_usage to service_role;
 
 -- Lấy 1 lượt: còn lượt -> trả số lượt đã dùng hôm nay (sau khi cộng); hết lượt -> NULL.
 -- Một câu INSERT ... ON CONFLICT DO UPDATE ... WHERE nên 2 request cùng lúc không vượt giới hạn được.

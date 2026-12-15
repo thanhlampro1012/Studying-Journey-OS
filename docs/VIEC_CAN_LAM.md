@@ -19,7 +19,7 @@ Migration 007 đã chạy trên Supabase production. Edge Function `google-drive
 
 1. **Đã chạy [009_create_study_exam.sql](../database/009_create_study_exam.sql) trên production ngày 15/12.** RPC `create_study_exam` dùng lại `update_study_exam` của `007`. Đã kiểm tra quyền gọi của `authenticated` và `anon`. Khi dựng môi trường khác, chạy `009` sau `007` để tạo đề và câu hỏi trong cùng transaction.
 2. **Đối chiếu trên hai thiết bị.** Mở cùng tài khoản trên thiết bị thứ hai và tìm đề đã nộp offline. So sánh thứ tự câu, điểm và đáp án với thiết bị đầu tiên. Với đề hai câu làm đúng một câu, điểm phải là 50%. Kiểm tra Lịch sử có đúng một lượt nộp cho lần thử này và Kho lỗi sai có đúng một lỗi từ lượt đó. Trong **Báo cáo → Toàn bộ**, đối chiếu số lượt thi và số lỗi giữa hai máy. Nếu chưa có lượt thử, tạo đề hai câu với tên dễ tìm, ngắt mạng sau khi mở đề, làm sai một câu rồi nộp. Kết nối lại và chờ “Đã đồng bộ” trước khi đối chiếu.
-3. **Các dịch vụ còn thiếu.** Ngày 15/12, RPC `focus_minutes_by_day`, bảng `ai_usage` và hai Edge Function `codeforces-sync`, `exam-generator` đều trả 404. Xem bước 13 cho `006`, bước 5 cho Codeforces và bước 16 cho `008` cùng cấu hình AI.
+3. **Bản production ngày 15/12.** [Bản `3a50f49`](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/runs/49584398484) đã có nút **Ôn N lỗi sai**. Supabase đã chạy `006` và `008`. Hai Edge Function `codeforces-sync` và `exam-generator` đã hoạt động với xác thực JWT. Cách chép–dán đề dùng được ngay. Muốn tạo đề tự động qua Claude API, xem bước 16.
 
 ## Quan sát sinh viên làm đề và quay lại ôn
 
@@ -34,42 +34,34 @@ Dùng bản có nút **Ôn N lỗi sai** trên thẻ môn. Mỗi sinh viên dùn
 
 Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có câu sai và đã có cơ hội học lần hai. Ghi riêng các trường hợp chưa quan sát được lần hai.
 
-## Trạng thái các phần khác (kiểm tra ngày 09/12/2026)
+## Trạng thái triển khai (cập nhật ngày 15/12/2026)
 
-Mình kiểm tra bằng cách hỏi thẳng Supabase của bạn qua anon key (khóa công khai, chỉ đọc được những gì RLS cho phép) và xem **tên** các biến trên GitHub. Mình không xem giá trị khóa nào. Những gì **không dò được từ xa** (bạn đã bấm thử trên app chưa, đã ghim Taskbar chưa) được ghi là "chưa rõ": bạn tự đánh dấu.
+Đã kiểm tra cấu hình production qua Supabase CLI và tên biến trên GitHub. Các bước tạo project, chạy SQL và deploy bên dưới dành cho lần dựng môi trường mới. Phần thử trên thiết bị thật và quan sát sinh viên để cuối cùng.
 
 | # | Việc | Tình trạng | Bắt buộc? | Thời gian |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | [Tự kiểm tra bản Demo](#1-tự-kiểm-tra-bản-demo-15-phút) | ❔ Chưa rõ | Nên làm | 15 phút |
-| 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | 🟡 Gần xong: `001`–`004` và `007` ✅ đã có trên server · `005` ❔ không dò được, chạy lại cho chắc · `006` xem bước 13 · `008` xem bước 16 | Cần cho Cloud Mode | 2 phút |
+| 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | ✅ Đã có `001`–`009`, RLS bật trên 15/15 bảng public | Cần cho Cloud Mode | — |
 | 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | ✅ Xong (Supabase đã bật Google) | Cần cho Cloud Mode | — |
 | 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Đã đăng nhập Google và thấy “Đã đồng bộ” · còn **thử** 4.4–4.7 | Cần cho Cloud Mode | 15 phút |
-| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ❌ Chưa (09/12 server vẫn báo "function not found"; trong lúc chờ, app tự gọi thẳng Codeforces) | Cần cho đồng bộ Codeforces ở Cloud Mode | 15 phút |
+| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ✅ Bản 1 ACTIVE, chờ kiểm tra đồng bộ bằng tài khoản thật | Cần cho đồng bộ Codeforces ở Cloud Mode | — |
 | 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (mỗi lần push lên `main`; bản mới nhất đã lên) | Chỉ cần đọc | — |
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
-| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | ⬜ Chưa (sau khi chạy lại `005`) | Cần cho Realtime | 10 phút |
+| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Đã xác nhận hai policy của `005`, chờ thử trên hai thiết bị | Cần cho Realtime | 10 phút |
 | 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ✅ Function `google-drive` đang chạy, có `VITE_GOOGLE_CLIENT_ID`. Mỗi tài khoản Google cấp quyền đọc Drive ở lần kết nối đầu. | Cần cho Drive | — |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
-| 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ❌ Chưa (09/12 server vẫn báo `PGRST202` cho `rpc/focus_minutes_by_day`) | Nên làm (không chạy app vẫn đúng, chỉ chậm hơn) | 2 phút |
+| 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ✅ RPC đã chạy, đã kiểm tra mốc thời gian và số phút theo ngày | Đã triển khai | — |
 | 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Chưa (chưa có biến `VITE_GOOGLE_API_KEY`; cần bước 11 trước) | Tùy chọn | 10 phút |
 | 15 | [Thử môn học offline + nhập bài CP](#15-thử-môn-học-offline--nhập-bài-cp-10-phút) | ⬜ Mới (0.12.0) | Nên làm | 10 phút |
-| 16 | [Tạo đề bằng AI (Claude API)](#16-tạo-đề-bằng-ai-claude-api-tùy-chọn-15-phút) | ⬜ Chưa (09/12: bảng `ai_usage` 404, function `exam-generator` "not found"). Cần chạy `008`, đặt secret `ANTHROPIC_API_KEY`, deploy `exam-generator`. Cách chép–dán claude.ai dùng được ngay | Tùy chọn | 15 phút |
+| 16 | [Tạo đề bằng AI (Claude API)](#16-tạo-đề-bằng-ai-claude-api-tùy-chọn-15-phút) | `008` đã chạy, `exam-generator` bản 1 ACTIVE. Thiếu `ANTHROPIC_API_KEY` để tự động gọi Claude | Tùy chọn | 15 phút |
 
 ### Làm tiếp theo thứ tự này
 
-0. **Thêm 4 môn của bạn** (1 phút, nếu chưa làm): chạy script SQL Claude đưa ngày 06/12 (Mạng máy tính, Vi tích phân 2, Competitive Programming, Hệ thống máy tính, đã gắn sẵn folder Drive). Script KHÔNG nằm trong repo vì có email của bạn; mất file thì nhờ Claude tạo lại, hoặc tự thêm từng môn trên app.
-1. **Chạy lại `005` + chạy `006`** (3 phút): Supabase → **SQL Editor** → dán `database/005_realtime_focus.sql` → **Run**, rồi `database/006_analytics_rpc.sql` → **Run**. Cả hai chạy lại nhiều lần không sao. Tiện tay chạy câu kiểm RLS ở bước 2.5.
-2. **Thử Cloud Mode** (15 phút): bước 4.3 → 4.7 (đăng nhập, thêm môn, Offline Sync, tìm kiếm toàn văn). Tìm kiếm toàn văn dùng được ngay vì `004` đã có trên server.
-3. **Thử Realtime** (10 phút): bước 10.
-4. **Deploy `codeforces-sync`** (15 phút, cần PowerShell): bước 5. Sau lần `npx supabase login` + `link` này, bước 11 đỡ được nửa việc.
-5. **Google Drive** (30 phút): bước 11.
-6. **Trang Tiếng Anh** (5 phút): bước 12.1.
-7. **Thử 2 tính năng mới 08/12** (10 phút):
-   - **Duyệt Drive như trên Drive**: Reader → **Google Drive** → tab **Duyệt thư mục** → bấm vào folder, quay lại bằng đường dẫn phía trên, mở một PDF. Mới chỉ test với Drive giả lập, gặp lỗi thì chụp màn hình gửi mình.
-   - **Tạo đề bằng AI**: **Thi thử** → **Tạo đề bằng AI** → thử cách chép–dán claude.ai. Muốn app tự gọi Claude thì làm bước 16.
-8. Khi rảnh: bước 1 (checklist Demo), 8 (Taskbar), 7 (Sentry), 9 (CV).
+1. **Cấu hình tùy chọn.** Nếu cần tạo đề tự động, đặt secret trong Supabase theo bước 16. Khi chưa đặt, dùng cách chép–dán JSON.
+2. **Kiểm tra tích hợp sau triển khai.** Đối chiếu lượt thi và Realtime trên hai thiết bị, đồng bộ Codeforces và mở tài liệu Drive bằng tài khoản thử. Xem bước 4, 5, 10 và 11.
+3. **Quan sát sinh viên sau cùng.** Dùng mẫu ở đầu tài liệu để ghi lại trải nghiệm làm đề và quay lại ôn.
 
 ---
 
@@ -100,7 +92,7 @@ Máy tự kiểm tra 17 luồng E2E mỗi lần push, nhưng mắt người vẫ
 
 ## 2. Tạo project Supabase + chạy SQL (20 phút)
 
-> **Tình trạng 05/12:** project đã có; `001`–`004` đã chạy (server có cột `wrong_attempts` và `search_tsv`). Chỉ còn: chạy lại `005` (mục 4.5 bên dưới) và câu kiểm RLS (mục 5).
+> **Đã hoàn tất trên production.** Chỉ làm lại các bước dưới đây khi dựng một project mới.
 
 **Tại sao:** Guest Mode lưu dữ liệu trong trình duyệt của một máy. Cloud Mode lưu lên PostgreSQL để dùng nhiều máy. Mỗi bảng đều bật **Row Level Security**, nên người này không bao giờ đọc được dữ liệu của người khác, kể cả khi ai đó lấy được anon key (anon key vốn công khai).
 
@@ -111,14 +103,16 @@ Máy tự kiểm tra 17 luồng E2E mỗi lần push, nhưng mắt người vẫ
    - *Region*: **Southeast Asia (Singapore)** cho nhanh nhất từ Việt Nam.
    - Gói **Free**.
 3. Chờ khoảng 2 phút cho project khởi tạo xong.
-4. Menu trái → **SQL Editor** → **New query**. Chạy **lần lượt** 5 file, mỗi file một lần:
+4. Menu trái → **SQL Editor** → **New query**. Chạy lần lượt 9 file trong `database/` theo số thứ tự.
    1. Mở `database/001_initial_schema.sql` trong VS Code → `Ctrl + A`, `Ctrl + C` → dán vào SQL Editor → **Run**. Phải thấy "Success. No rows returned".
    2. Làm tương tự với `database/002_auto_create_profile.sql`.
    3. Rồi `database/003_algo_wrong_attempts.sql`.
    4. Rồi `database/004_fulltext_search.sql` (tìm kiếm toàn văn tiếng Việt cho `Ctrl+K`).
    5. Rồi `database/005_realtime_focus.sql` (quyền cho kênh Realtime của đồng hồ Pomodoro: chỉ chính bạn nghe/gửi được trên kênh của mình).
-
-   **Bạn đã chạy 001–003 rồi thì chỉ cần chạy thêm 004 và 005.** Hai file này chạy lại nhiều lần cũng không sao.
+   6. `database/006_analytics_rpc.sql` cộng phút học theo ngày.
+   7. `database/007_student_work.sql` quản lý đầu việc và cập nhật đề.
+   8. `database/008_ai_usage.sql` giới hạn số lượt tạo đề tự động.
+   9. `database/009_create_study_exam.sql` tạo đề cùng các câu hỏi trong một transaction. File này dùng hàm của `007`.
 
    Nếu báo lỗi: chụp màn hình lỗi gửi mình. **Không** sửa SQL theo kiểu "tắt RLS cho chạy được".
 5. **Kiểm tra RLS** (quan trọng). Chạy câu này trong SQL Editor:
@@ -128,7 +122,7 @@ Máy tự kiểm tra 17 luồng E2E mỗi lần push, nhưng mắt người vẫ
    where schemaname = 'public'
    order by tablename;
    ```
-   Kết quả phải có **13 bảng**, cột `rowsecurity` đều là **true**. Có bảng nào `false` thì dừng lại và báo mình.
+   Trên bản hiện tại, cả **15 bảng** đều có `rowsecurity` là **true**.
 
 ---
 
@@ -172,7 +166,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 ## 4. Tạo `.env.local` và thử Cloud Mode (10 phút)
 
-> **Tình trạng 05/12:** mục 1–2 ✅ (GitHub đã có `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`; bạn dùng bản GitHub Pages nên **không cần** `.env.local`). Còn **thử** mục 3–7.
+> **Tình trạng ngày 15/12.** Bản GitHub Pages đã có cấu hình Supabase và đã đăng nhập Google thành công. Mục 4–7 dùng khi kiểm tra tích hợp.
 
 1. Supabase → **Project Settings** → **API** (hoặc **Data API**): copy **Project URL** và khóa **anon / public**.
    - **Không** copy khóa `service_role`. Khóa đó có toàn quyền, bỏ qua RLS, và không bao giờ được nằm ở Frontend.
@@ -186,7 +180,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 3. Mở lại **https://thanhlampro1012.github.io/Studying-Journey-OS/** → màn hình chào có nút **"Đăng nhập Google (Cloud Mode)"** bấm được → đăng nhập.
 4. Kiểm tra: thêm một môn học → vào Supabase → **Table Editor** → bảng `subjects` → thấy dòng mới.
 5. Kiểm tra RLS bằng tay: đăng nhập tài khoản Google thứ hai (nhớ thêm vào Test users) → **không** thấy môn học của tài khoản thứ nhất.
-6. **Thử Offline Sync** (tính năng mới của Chặng 4, chưa từng chạy với server thật nên rất cần bạn thử):
+6. **Thử Offline Sync cho ghi chú và thẻ ôn** khi kiểm tra tích hợp.
    1. Ở Cloud Mode, mở Split Reader, mở một ghi chú, thấy ô trạng thái ở thanh bên ghi **"Đã đồng bộ"**.
    2. Nhấn `F12` → tab **Network** → ô **No throttling** đổi thành **Offline**.
    3. Sửa ghi chú, chấm vài thẻ ở trang Ôn thẻ. Ô trạng thái phải đổi thành **"Ngoại tuyến · N thay đổi chờ gửi"**, và chỗ vừa sửa vẫn hiện đúng.
@@ -199,7 +193,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 ## 5. Deploy Edge Function `codeforces-sync` (15 phút)
 
-> **Tình trạng 05/12: ❌ chưa.** Gọi thử function trên server nhận về "Requested function was not found". Chưa deploy thì ô "Đồng bộ Codeforces" ở Cloud Mode sẽ báo lỗi; Demo Mode không bị ảnh hưởng.
+> **Đã deploy ngày 15/12.** Trên production chỉ cần bước 4 khi kiểm tra tích hợp.
 
 **Tại sao:** Codeforces chặn nếu gọi API quá dày. Function này cache kết quả 30 phút phía server, dùng chung cho mọi thiết bị. Function chạy bằng JWT của người đăng nhập nên RLS vẫn áp dụng, không cần `service_role`.
 
@@ -441,6 +435,8 @@ Tiến độ khi đó lưu trong trình duyệt. Để được chấm bài, bô
 
 ## 13. Chạy SQL `006` (Thống kê nhanh hơn, 2 phút)
 
+> **Production đã chạy `006`.** Bước 1 dành cho project mới.
+
 **Tại sao:** trang Thống kê ở Cloud không phải tải mọi phiên tập trung 1 năm về máy nữa. PostgreSQL cộng sẵn phút học theo ngày, gửi về tối đa khoảng 380 dòng.
 
 1. Supabase → **SQL Editor** → dán `database/006_analytics_rpc.sql` → **Run** → "Success". Chạy lại nhiều lần không sao.
@@ -467,6 +463,8 @@ Chưa chạy file này thì app tự tính ở client như cũ, không có lỗi
 2. **Nhập bài CP** (cần môn Competitive Programming đã gắn folder `CP14` ở bước 11.7): trang **Thuật toán** → ô **Nhập từ Drive** → **Xem trước** → **Nhập N bài**. Bấm tag `buoi1` ở thanh thống kê → chỉ còn bài của buổi 1. Bấm lại **Xem trước** → "Không có bài mới" (không bị trùng).
 
 ## 16. Tạo đề bằng AI (Claude API, tùy chọn, 15 phút)
+
+> **Production đã hoàn tất bước 2 và 4.** Để bật tạo đề tự động, làm bước 1 và 3 rồi kiểm tra theo bước 5.
 
 Không làm bước này thì nút **Tạo đề bằng AI** vẫn dùng được theo cách chép–dán claude.ai (miễn phí). Làm xong thì ở Cloud Mode app tự gọi Claude và lưu đề luôn.
 
@@ -495,5 +493,5 @@ Không làm bước này thì nút **Tạo đề bằng AI** vẫn dùng đượ
 ## Việc còn lại
 
 - **Phần code của mình đã xong hết** (Chặng 0–5, gồm Realtime Pomodoro, Google Drive và trang Tiếng Anh).
-- Việc của bạn: xem mục **"Làm tiếp theo thứ tự này"** ở đầu file. Các phần Cloud (Offline Sync, Realtime, Codeforces, Drive duyệt thư mục, Tạo đề bằng AI qua Claude API) chưa từng chạy với server thật, nên gặp lỗi gì cứ chụp màn hình gửi mình sửa.
+- Xem mục **“Làm tiếp theo thứ tự này”** ở đầu file để phân biệt các phần đã triển khai với các bài kiểm tra cần tài khoản thật.
 - Làm xong bước nào, bảo mình "kiểm tra lại việc cần làm": mình dò lại server và cập nhật bảng ở đầu file.

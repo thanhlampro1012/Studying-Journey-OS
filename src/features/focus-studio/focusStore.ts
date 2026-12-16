@@ -1,6 +1,6 @@
 /**
  * Focus Dock state (Zustand) — module-level, sống ngoài cây React nên không bao giờ bị
- * reset khi chuyển trang hay đổi chế độ Guest/Cloud. Logic thời gian nằm ở `lib/timer.ts`
+ * reset khi chuyển trang. Mỗi không gian có bản lưu riêng. Logic thời gian nằm ở `lib/timer.ts`
  * (hàm thuần); store chỉ điều phối: gọi hàm thuần + phát hiệu ứng phụ (âm thanh).
  *
  * Realtime Pomodoro (Cloud Mode): thao tác của người dùng được phát qua `broadcaster` (do
@@ -278,7 +278,9 @@ export const useFocusStore = create<FocusState>()(
       }
     },
     {
-      name: 'studyos.focusDock',
+      // Chờ xác định đúng không gian trước khi đọc phiên, kể cả lúc vừa tải lại trang.
+      name: 'studyos.focusDock:welcome',
+      skipHydration: true,
       version: 1,
       storage: createJSONStorage(() => localStorage),
       partialize: (s): PersistedFocus => ({
@@ -297,8 +299,25 @@ export const useFocusStore = create<FocusState>()(
         youtubeList: s.youtubeList,
         youtubeActiveId: s.youtubeActiveId,
       }),
-      merge: (persisted, current) => mergePersisted(persisted, current),
-      onRehydrateStorage: () => (state) => audioEngine.setMasterVolume(state?.masterVolume ?? 0.8),
+      merge: (persisted, current) => mergePersisted(persisted, { ...current, ...DEFAULTS, audioOn: false, youtubeShown: false }),
+      onRehydrateStorage: () => (state, error) => {
+        if (error) useFocusStore.setState(useFocusStore.getInitialState())
+        audioEngine.setMasterVolume(state?.masterVolume ?? DEFAULTS.masterVolume)
+      },
     },
   ),
 )
+
+/** localStorage đọc đồng bộ. Chuyển key trước khi khôi phục để giữ nguyên phiên của tài khoản cũ. */
+export function openFocusWorkspace(workspace: string) {
+  const name = `studyos.focusDock:${workspace}`
+  const storage = useFocusStore.persist
+  if (storage?.getOptions().name === name) return
+  if (useFocusStore.getState().audioOn) void audioEngine.pause()
+  if (!storage) {
+    useFocusStore.setState(useFocusStore.getInitialState())
+    return
+  }
+  storage.setOptions({ name })
+  void storage.rehydrate()
+}

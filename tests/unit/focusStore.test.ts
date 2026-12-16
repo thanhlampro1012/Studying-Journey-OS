@@ -11,13 +11,14 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => void memory.delete(k),
 })
 
-const { useFocusStore } = await import('@/features/focus-studio/focusStore')
+const { openFocusWorkspace, useFocusStore } = await import('@/features/focus-studio/focusStore')
 const MIN = 60_000
 const T0 = 1_800_000_000_000
 
 beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(T0)
+  openFocusWorkspace('personal')
   useFocusStore.getState().cancel()
   useFocusStore.getState().setConfig({ mode: 'pomodoro', focusMinutes: 25, breakMinutes: 5 })
 })
@@ -73,8 +74,22 @@ describe('focusStore', () => {
 
   it('lưu trạng thái timer vào localStorage để mở lại app vẫn chạy tiếp', () => {
     useFocusStore.getState().start()
-    const saved = JSON.parse(memory.get('studyos.focusDock') ?? '{}') as { state: { timer: unknown } }
-    expect(saved.state.timer).toMatchObject({ status: 'running', endTimestamp: T0 + 25 * MIN })
+    openFocusWorkspace('guest')
+    expect(useFocusStore.getState().timer.status).toBe('idle')
+    openFocusWorkspace('personal')
+    expect(useFocusStore.getState().timer).toMatchObject({ status: 'running', endTimestamp: T0 + 25 * MIN })
+  })
+
+  it('nhật ký chờ lưu chỉ được mở lại đúng tài khoản, kể cả khi dữ liệu tài khoản khác hỏng', () => {
+    openFocusWorkspace('cloud:A')
+    useFocusStore.getState().setSubject('sub_net')
+    useFocusStore.getState().start()
+    useFocusStore.getState().tick(T0 + 25 * MIN)
+    memory.set('studyos.focusDock:cloud:B', '{')
+    openFocusWorkspace('cloud:B')
+    expect(useFocusStore.getState()).toMatchObject({ timer: { status: 'idle' }, rev: 0, subjectId: null, pendingLog: null })
+    openFocusWorkspace('cloud:A')
+    expect(useFocusStore.getState().pendingLog).toMatchObject({ subjectId: 'sub_net', actualMinutes: 25 })
   })
 })
 

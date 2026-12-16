@@ -24,6 +24,7 @@ function MicroLogForm({ session }: { session: FinishedSession }) {
   useEffect(() => firstField.current?.focus(), [])
 
   const save = async (withNotes: boolean, thenBreak: boolean) => {
+    if (create.isPending) return
     // Lỗi đã hiện qua `create.isError` -> nuốt rejection để không thành unhandled promise
     const saved = await create.mutateAsync({
       subjectId: session.subjectId,
@@ -37,9 +38,11 @@ function MicroLogForm({ session }: { session: FinishedSession }) {
       startedAt: new Date(session.startedAt).toISOString(),
       endedAt: new Date(session.endedAt).toISOString(),
     }).catch(() => null)
-    if (!saved) return
+    const current = useFocusStore.getState()
+    // Trong lúc chờ lưu, người học có thể đổi tài khoản hoặc mở phiên mới trên máy khác.
+    if (!saved || current.pendingLog !== session) return
     clearPendingLog()
-    if (thenBreak) startBreak()
+    if (thenBreak && current.timer.status === 'finished') startBreak()
   }
 
   const onSubmit = (e: FormEvent) => {

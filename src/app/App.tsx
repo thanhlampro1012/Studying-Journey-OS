@@ -1,8 +1,9 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { FocusStudioPage } from '@/features/focus-studio/FocusStudioPage'
 import { FocusTicker } from '@/features/focus-studio/FocusTicker'
+import { openFocusWorkspace } from '@/features/focus-studio/focusStore'
 import { FocusRealtimeBridge } from '@/features/focus-studio/realtime/FocusRealtimeBridge'
 import { SubjectsPage } from '@/features/subjects/SubjectsPage'
 import { AppShell } from './AppShell'
@@ -47,7 +48,7 @@ export function App() {
   return (
     <AuthProvider>
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || undefined}>
-        {/* Ngoài ModeGate: đồng hồ chạy tiếp cả khi đổi chế độ hay ở màn hình chào */}
+        {/* Giữ nhịp đồng hồ ở gốc app khi chuyển trang trong cùng không gian. */}
         <FocusTicker />
         <ModeGate />
       </BrowserRouter>
@@ -59,15 +60,23 @@ export function App() {
 function ModeGate() {
   const mode = useSessionStore((s) => s.mode)
   const { status, userId } = useAuth()
+  const workspace = mode === 'cloud' ? (userId ? `cloud:${userId}` : null) : mode
+  const [ready, setReady] = useState<string | null>(null)
+  useEffect(() => {
+    openFocusWorkspace(workspace ?? 'welcome')
+    setReady(workspace)
+  }, [workspace])
 
   if (mode === null) return <WelcomeScreen />
   if (mode === 'cloud') {
     if (status === 'loading') return <Splash />
-    if (status !== 'signed-in') return <WelcomeScreen />
+    if (status !== 'signed-in' || !userId) return <WelcomeScreen />
   }
+  // Chỉ gắn Realtime và Micro-Log khi đã khôi phục đúng phiên của người dùng hiện tại.
+  if (ready !== workspace) return <Splash text="Đang mở không gian học…" />
 
   return (
-    <WorkspaceQueries key={`${mode}:${mode === 'cloud' ? userId : ''}`}>
+    <WorkspaceQueries key={workspace}>
       {/* Cloud Mode tải chunk Supabase repository + Sync Engine lần đầu */}
       <Suspense fallback={<Splash text="Đang mở không gian Cloud…" />}>
       <RepositoryProvider mode={mode} userId={userId}>

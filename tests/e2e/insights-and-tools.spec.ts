@@ -44,8 +44,9 @@ test('Bảng nháp Alt + D: vẽ, hoàn tác, tự lưu qua tải lại', async 
   await pad.getByRole('button', { name: 'Hoàn tác' }).click()
   await expect(pad.getByRole('status')).toHaveText(/^1 nét/)
 
-  await page.waitForTimeout(600) // lưu trễ 400ms
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('studyos:scratchpad') ?? 'null')?.strokes?.length)).toBe(1)
   await page.reload()
+  await expect(page.getByRole('heading', { name: 'Môn học học kỳ này' })).toBeVisible()
   await page.keyboard.press('Alt+d')
   await expect(page.getByRole('complementary', { name: 'Bảng nháp' }).getByRole('status')).toHaveText(/^1 nét/)
   await page.keyboard.press('Escape')

@@ -49,7 +49,7 @@ Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có 
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
-| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Đã xác nhận hai policy của `005`, chờ thử trên hai thiết bị | Cần cho Realtime | 10 phút |
+| 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Đã xác nhận hai policy của `005` và đạt 4 E2E với WebSocket giả lập. Còn thử với tài khoản Google thật | Cần cho Realtime | 10 phút |
 | 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ✅ Function `google-drive` đang chạy, có `VITE_GOOGLE_CLIENT_ID`. Mỗi tài khoản Google cấp quyền đọc Drive ở lần kết nối đầu. | Cần cho Drive | — |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
 | 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ✅ RPC đã chạy, đã kiểm tra mốc thời gian và số phút theo ngày | Đã triển khai | — |
@@ -67,7 +67,7 @@ Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có 
 
 ## 1. Tự kiểm tra bản Demo (15 phút)
 
-Máy tự kiểm tra 17 luồng E2E mỗi lần push, nhưng mắt người vẫn bắt được những thứ máy không thấy (chữ khó đọc, nút lệch, cảm giác chậm).
+CI chạy bộ E2E mỗi lần push lên `main`. Khi thử Demo, chú ý chữ khó đọc, nút lệch và những thao tác phản hồi chậm.
 
 1. Mở **https://thanhlampro1012.github.io/Studying-Journey-OS/** bằng Edge (hoặc app đã ghim ở bước 8). Không cần chạy terminal.
 2. Bấm **"Trải nghiệm Demo"**. Dữ liệu mẫu phải hiện trong khoảng 1 giây.
@@ -316,7 +316,9 @@ Cần: đã làm bước 2 (có chạy `005`), 3, 4.
 4. Máy B: bấm **Tạm dừng** → máy A cũng dừng. Bấm tiếp tục ở máy nào cũng được.
 5. Để hết giờ (chọn thời lượng ngắn cho nhanh): chỉ **một** máy hỏi Micro-Log (máy bấm Bắt đầu). Supabase → **Table Editor** → `focus_sessions` → chỉ có **1** dòng mới, không bị nhân đôi.
 6. Mở máy B **sau khi** máy A đã chạy → máy B vẫn nhận đúng đồng hồ (máy mới mở sẽ hỏi "đang chạy gì không?").
-7. Máy B không nhận gì → kiểm tra đã chạy `005` chưa, và 2 máy có đúng cùng tài khoản không. Vẫn lỗi thì `F12` → **Console** → chụp màn hình gửi mình.
+7. Khi cả hai máy đang đếm, đóng StudyOS trên B. Hủy phiên trên A và giữ A mở. Mở lại B khi có mạng. Sau khi kết nối, B phải hiện **Bắt đầu**.
+8. Trên cùng một trình duyệt, tạm dừng một phiên rồi đăng xuất. Dùng tài khoản thử khác chưa có phiên, kiểm tra đồng hồ ở **Bắt đầu** và không hiện nhật ký cũ. Đăng nhập lại tài khoản đầu, kiểm tra nút **Tiếp tục**.
+9. Nếu máy B không nhận gì, kiểm tra hai máy dùng cùng tài khoản, đã tải bản mới và đã chạy `005`.
 
 ---
 

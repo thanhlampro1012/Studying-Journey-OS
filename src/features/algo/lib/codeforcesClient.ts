@@ -44,7 +44,18 @@ const EdgeResponseSchema = z.object({
 
 export async function fetchSubmissionsViaEdge(client: SupabaseClient, handle: string): Promise<SubmissionBatch> {
   const { data, error } = await client.functions.invoke<unknown>('codeforces-sync', { body: { handle } })
-  if (error) throw error
+  if (error) {
+    const context: unknown = error instanceof Error && 'context' in error ? error.context : null
+    if (context instanceof Response) {
+      if (context.status === 503 || context.status === 429) throw new CodeforcesError('Codeforces đang gặp sự cố, thử lại sau')
+      if (context.status === 400) {
+        const body = z.object({ error: z.string() }).safeParse(await context.json().catch(() => null))
+        if (body.success && /not found/i.test(body.data.error)) throw new CodeforcesError('Không tìm thấy handle này trên Codeforces')
+        throw new CodeforcesError('Codeforces từ chối yêu cầu. Kiểm tra lại handle và thử lại.')
+      }
+    }
+    throw error
+  }
   const parsed = EdgeResponseSchema.safeParse(data)
   if (!parsed.success) throw new CodeforcesError('Phản hồi từ máy chủ đồng bộ không đúng định dạng')
   return parsed.data

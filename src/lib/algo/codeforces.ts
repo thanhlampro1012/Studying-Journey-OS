@@ -9,39 +9,9 @@
  */
 import { z } from 'zod'
 import type { NewAlgoProblem } from '@/types/domain'
+import { CODEFORCES_CACHE_TTL_SECONDS, CfStatusResponseSchema, type CfSubmission } from '../../../supabase/functions/_shared/codeforces.ts'
 
-export const CODEFORCES_CACHE_TTL_SECONDS = 1800
-/** Đủ cho người mới; người nộp nhiều hơn vẫn được đồng bộ phần mới nhất. */
-export const CODEFORCES_SUBMISSION_LIMIT = 2000
-export const CODEFORCES_HANDLE_REGEX = /^[A-Za-z0-9_.-]{3,24}$/
-
-export const CodeforcesHandleSchema = z
-  .string()
-  .trim()
-  .regex(CODEFORCES_HANDLE_REGEX, 'Handle Codeforces gồm 3–24 ký tự: chữ, số, _ . -')
-
-const CfProblemSchema = z.object({
-  contestId: z.number().int().optional(),
-  problemsetName: z.string().optional(),
-  index: z.string().min(1),
-  name: z.string().min(1),
-  rating: z.number().int().optional(),
-  tags: z.array(z.string()).default([]),
-})
-
-export const CfSubmissionSchema = z.object({
-  id: z.number().int(),
-  creationTimeSeconds: z.number().int().nonnegative(),
-  problem: CfProblemSchema,
-  /** Không có khi bài đang chấm. */
-  verdict: z.string().optional(),
-})
-export type CfSubmission = z.infer<typeof CfSubmissionSchema>
-
-export const CfStatusResponseSchema = z.discriminatedUnion('status', [
-  z.object({ status: z.literal('OK'), result: z.array(CfSubmissionSchema) }),
-  z.object({ status: z.literal('FAILED'), comment: z.string().default('Codeforces từ chối yêu cầu') }),
-])
+export * from '../../../supabase/functions/_shared/codeforces.ts'
 
 export class CodeforcesError extends Error {
   constructor(message: string) {

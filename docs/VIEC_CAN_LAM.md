@@ -15,7 +15,7 @@ Migration 007 đã chạy trên Supabase production. Edge Function `google-drive
 
 ## P0 đã phát hành trên GitHub Pages (15/12/2026)
 
-Đã kiểm tra Sổ cá nhân offline trên bản `628b6ce`. Chủ dự án đã đăng nhập Google trên trình duyệt thường và xác nhận Cloud Mode hiện **“Đã đồng bộ”**. Còn bước đối chiếu bài thi trên thiết bị thứ hai.
+Đã kiểm tra Sổ cá nhân offline trên [bản `f25fa94`](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/runs/49705044700). Khi đóng tab rồi mở lại, Lịch sử, Kho lỗi sai và Báo cáo đều khớp một lượt thi, 50% và một lỗi sai. Chủ dự án đã đăng nhập Google trên trình duyệt thường và xác nhận Cloud Mode hiện **“Đã đồng bộ”**. Còn bước đối chiếu bài thi trên thiết bị thứ hai.
 
 1. **Đã chạy [009_create_study_exam.sql](../database/009_create_study_exam.sql) trên production ngày 15/12.** RPC `create_study_exam` dùng lại `update_study_exam` của `007`. Đã kiểm tra quyền gọi của `authenticated` và `anon`. Khi dựng môi trường khác, chạy `009` sau `007` để tạo đề và câu hỏi trong cùng transaction.
 2. **Đối chiếu trên hai thiết bị.** Mở cùng tài khoản trên thiết bị thứ hai và tìm đề đã nộp offline. So sánh thứ tự câu, điểm và đáp án với thiết bị đầu tiên. Với đề hai câu làm đúng một câu, điểm phải là 50%. Kiểm tra Lịch sử có đúng một lượt nộp cho lần thử này và Kho lỗi sai có đúng một lỗi từ lượt đó. Trong **Báo cáo → Toàn bộ**, đối chiếu số lượt thi và số lỗi giữa hai máy. Nếu chưa có lượt thử, tạo đề hai câu với tên dễ tìm, ngắt mạng sau khi mở đề, làm sai một câu rồi nộp. Kết nối lại và chờ “Đã đồng bộ” trước khi đối chiếu.
@@ -44,13 +44,13 @@ Khi tổng hợp, tính tỷ lệ tự quay lại ôn trên số sinh viên có 
 | 2 | [Tạo project Supabase + chạy SQL](#2-tạo-project-supabase--chạy-sql-20-phút) | ✅ Đã có `001`–`009`, RLS bật trên 15/15 bảng public | Cần cho Cloud Mode | — |
 | 3 | [Bật đăng nhập Google](#3-bật-đăng-nhập-google-25-phút) | ✅ Xong (Supabase đã bật Google) | Cần cho Cloud Mode | — |
 | 4 | [Tạo `.env.local` và thử Cloud Mode](#4-tạo-envlocal-và-thử-cloud-mode-10-phút) | 🟡 Đã đăng nhập Google và thấy “Đã đồng bộ” · còn **thử** 4.4–4.7 | Cần cho Cloud Mode | 15 phút |
-| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | ✅ Bản 2 ACTIVE; OPTIONS 200 và JWT được bật. Chờ kiểm tra đồng bộ bằng tài khoản thật | Đã triển khai | — |
+| 5 | [Deploy Edge Function `codeforces-sync`](#5-deploy-edge-function-codeforces-sync-15-phút) | Bản 3 ACTIVE, JWT đã bật. Sổ cá nhân nhập thành công 1.265 bài qua API công khai. Còn thử đồng bộ trong Cloud Mode | Đã triển khai | — |
 | 6 | [Bản online trên GitHub Pages](#6-bản-online-trên-github-pages-đã-tự-động) | ✅ Tự động (mỗi lần push lên `main`; bản mới nhất đã lên) | Chỉ cần đọc | — |
 | 7 | [Bật Sentry (tùy chọn)](#7-bật-sentry-tùy-chọn-15-phút) | ⬜ Chưa (chưa có biến `VITE_SENTRY_DSN`) | Tùy chọn | 15 phút |
 | 8 | [Cài app lên Taskbar](#8-cài-app-lên-taskbar-windows-5-phút) | ❔ Chưa rõ | Nên làm | 5 phút |
 | 9 | [Chuẩn bị cho CV / phỏng vấn](#9-chuẩn-bị-cho-cv--phỏng-vấn) | ⬜ Việc dài hạn | Nên làm | tùy bạn |
 | 10 | [Thử Realtime Pomodoro trên 2 thiết bị](#10-thử-realtime-pomodoro-trên-2-thiết-bị-10-phút) | Đã xác nhận hai policy của `005` và đạt 4 E2E với WebSocket giả lập. Còn thử với tài khoản Google thật | Cần cho Realtime | 10 phút |
-| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | ✅ Function `google-drive` đang chạy, có `VITE_GOOGLE_CLIENT_ID`. Mỗi tài khoản Google cấp quyền đọc Drive ở lần kết nối đầu. | Cần cho Drive | — |
+| 11 | [Kết nối Google Drive](#11-kết-nối-google-drive-30-phút) | Bản 7 ACTIVE. Đã thử lỗi giữa hai lô và đồng bộ lại 501 file với Drive giả lập. Còn mở file và kiểm tra thay đổi trên Drive thật. | Cần cho Drive | — |
 | 12 | [Trang Tiếng Anh + Phòng luyện IELTS](#12-trang-tiếng-anh-thử--đưa-phòng-luyện-ielts-vào-studyos-1530-phút) | ⬜ Mới (0.10.0) | Thử: nên làm · nhúng IELTS: tùy chọn | 5–30 phút |
 | 13 | [Chạy SQL `006` (Thống kê nhanh hơn)](#13-chạy-sql-006-thống-kê-nhanh-hơn-2-phút) | ✅ RPC đã chạy, đã kiểm tra mốc thời gian và số phút theo ngày | Đã triển khai | — |
 | 14 | [Nút "Duyệt Drive" (Google Picker)](#14-nút-duyệt-drive-google-picker-10-phút) | ⬜ Chưa (chưa có biến `VITE_GOOGLE_API_KEY`; cần bước 11 trước) | Tùy chọn | 10 phút |
@@ -193,7 +193,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
 
 ## 5. Deploy Edge Function `codeforces-sync` (15 phút)
 
-> **Đã deploy bản 2 ngày 16/12.** Bước 4 dành cho kiểm tra tích hợp sau mỗi lần cập nhật.
+> **Đã deploy bản 3 ngày 16/12.** Khi Codeforces quá tải, app giữ mốc đồng bộ cũ để bạn thử lại. Nếu chưa từng đồng bộ, app báo thử lại sau.
 
 **Tại sao:** Codeforces chặn nếu gọi API quá dày. Function dùng JWT người đăng nhập và `sync_checkpoints` để giới hạn cache 30 phút; checkpoint chỉ được ghi sau khi app lưu bài thành công. Các bài và checkpoint vẫn chịu RLS, không cần `service_role`.
 
@@ -212,7 +212,7 @@ https://<mã-project>.supabase.co/auth/v1/callback
    npx supabase functions deploy codeforces-sync
    ```
    Function chỉ dùng `SUPABASE_URL` và `SUPABASE_ANON_KEY`, là 2 biến Supabase tự cấp. **Không cần** đặt secret nào.
-4. Thử: trong app (Cloud Mode) → **Thuật toán** → ô "Đồng bộ Codeforces" → nhập handle của bạn → **Đồng bộ**. Bài đã AC hiện ra.
+4. Trong Cloud Mode, mở **Công cụ bổ sung → Thuật toán**. Nhập handle có bài đã AC rồi bấm **Đồng bộ**. Tìm một mã bài đã biết trong danh sách. Tải lại và đồng bộ ngay lần nữa, kiểm tra thông báo thời gian chờ. Trên thiết bị thứ hai, đăng nhập cùng tài khoản và nhập cùng handle trong vòng 30 phút. Kiểm tra thông báo đã đồng bộ từ thiết bị khác và bài chỉ hiện một lần.
 
 ---
 

@@ -68,6 +68,34 @@ test('Codeforces Cloud chỉ ghi mốc sau khi lưu bài và tách thời gian c
   await expect(other.getByRole('textbox', { name: 'Codeforces' })).toHaveValue('')
 })
 
+test('Codeforces Cloud phân biệt quá tải và sai handle, cho thử lại khi chưa có cache', async ({ page }) => {
+  await cloudSession(page)
+  const handles: string[] = []
+  await page.route(mockHost + '/**', async (route) => {
+    const req = route.request()
+    if (req.url().endsWith('/codeforces-sync')) {
+      handles.push(req.postDataJSON().handle)
+      if (handles.length === 1) return route.fulfill({ status: 503, json: { error: 'Codeforces đang gặp sự cố, thử lại sau' } })
+      if (handles.length === 2) return route.fulfill({ status: 400, json: { error: 'handle: User with handle typo not found' } })
+      return route.fulfill({ json: { cached: true, stale: false, syncedAt: new Date().toISOString(), submissions: [] } })
+    }
+    return route.fulfill({ json: [], headers: { 'content-range': '*/0' } })
+  })
+  await page.goto('algo')
+  const form = page.getByRole('form', { name: 'Đồng bộ Codeforces' })
+  const input = form.getByLabel('Codeforces')
+  const sync = form.getByRole('button')
+  await input.fill('typo')
+  await sync.click()
+  await expect(form.getByRole('alert')).toContainText('Codeforces đang gặp sự cố, thử lại sau')
+  await sync.click()
+  await expect(form.getByRole('alert')).toContainText('Không tìm thấy handle')
+  await input.fill('student')
+  await sync.click()
+  await expect(form.getByRole('status')).toContainText('từ thiết bị khác')
+  expect(handles).toEqual(['typo', 'typo', 'student'])
+})
+
 test('Codeforces không tính lại 30 phút khi nhận dữ liệu cũ lúc bảo trì', async ({ page }) => {
   await cloudSession(page)
   let calls = 0

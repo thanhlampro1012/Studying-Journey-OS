@@ -12,6 +12,7 @@ import {
   type CfSubmission,
 } from '@/lib/algo/codeforces'
 import { fetchSubmissionsDirect } from '@/features/algo/lib/codeforcesClient'
+import { getSubmissions } from '../../supabase/functions/codeforces-sync/submissions.ts'
 
 let nextId = 1
 const sub = (contestId: number | undefined, index: string, verdict: string | undefined, t: number, extra: Partial<CfSubmission['problem']> = {}): CfSubmission => ({
@@ -100,6 +101,43 @@ describe('throttle', () => {
     expect(CodeforcesHandleSchema.safeParse(' tourist ').data).toBe('tourist')
     expect(CodeforcesHandleSchema.safeParse('a b').success).toBe(false)
     expect(CodeforcesHandleSchema.safeParse('ab').success).toBe(false)
+  })
+})
+
+describe('codeforces-sync — lỗi tạm thời và cache phía server', () => {
+  const old = '2020-01-01T00:00:00.000Z'
+
+  it('còn hạn thì không gọi Codeforces', async () => {
+    const current = new Date().toISOString()
+    let calls = 0
+    const result = await getSubmissions('student', current, async () => {
+      calls++
+      return Response.json({ status: 'OK', result: [] })
+    })
+    expect(calls).toBe(0)
+    expect(result).toEqual({ cached: true, stale: false, syncedAt: current, submissions: [] })
+  })
+
+  it.each([[503, 'Maintenance'], [429, 'Busy'], [400, 'Call limit exceeded']] as const)(
+    'HTTP %i kèm FAILED giữ mốc cũ, chưa có dữ liệu thì báo 503', async (status, comment) => {
+      const request = async () => Response.json({ status: 'FAILED', comment }, { status })
+      await expect(getSubmissions('student', old, request)).resolves.toEqual({ cached: true, stale: true, syncedAt: old, submissions: [] })
+      await expect(getSubmissions('student', null, request)).resolves.toMatchObject({ status: 503 })
+    },
+  )
+
+  it('handle không tồn tại vẫn trả lỗi dù đã có cache', async () => {
+    const request = async () => Response.json({ status: 'FAILED', comment: 'User not found' }, { status: 400 })
+    await expect(getSubmissions('student', old, request)).resolves.toEqual({ error: 'User not found', status: 400 })
+  })
+
+  it('dữ liệu thiếu problem không làm mất cache, thử lại chỉ trả các trường app cần', async () => {
+    const bad = async () => Response.json({ status: 'OK', result: [{ id: 10 }] })
+    await expect(getSubmissions('student', old, bad)).resolves.toMatchObject({ stale: true, syncedAt: old })
+    const row = sub(20, 'C', 'OK', 123)
+    const retry = async () => Response.json({ status: 'OK', result: [{ ...row, author: { members: [] } }] })
+    const result = await getSubmissions('student', old, retry)
+    expect(result).toEqual({ cached: false, stale: false, syncedAt: expect.any(String), submissions: [row] })
   })
 })
 

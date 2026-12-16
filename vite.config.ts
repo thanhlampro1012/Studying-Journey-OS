@@ -28,6 +28,8 @@ export default defineConfig({
   define,
   worker: { format: 'es' },
   build: {
+    // Grammar TextMate của C++ (shiki/dist/langs/cpp.mjs) là 1 module đơn ~797 kB raw (~60 kB gzip), đã tách tải lười theo ngôn ngữ.
+    chunkSizeWarningLimit: 850,
     rolldownOptions: {
       output: {
         // Thư viện lõi ít đổi -> chunk riêng, trình duyệt giữ cache qua các bản cập nhật app.

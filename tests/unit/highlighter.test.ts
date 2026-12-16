@@ -24,4 +24,18 @@ describe('highlightCode', () => {
     expect(html).not.toContain('<b>') // thẻ trong chuỗi code phải được escape
     expect(html).toContain('&#x3C;b>')
   })
+
+  it('tải lười một lần khi gọi song song cùng ngôn ngữ Python', async () => {
+    const [first, second] = await Promise.all([
+      highlightCode('def add(a, b): return "<ok>"', 'py'),
+      highlightCode('print(add(1, 2))', 'python'),
+    ])
+    expect(first).toContain('<pre class="shiki')
+    expect(first).toContain('&#x3C;ok>')
+    expect(second).toContain('<pre class="shiki')
+  })
+
+  it('từ chối ngôn ngữ không hỗ trợ', async () => {
+    await expect(highlightCode('++++', 'brainfuck')).rejects.toThrow('Ngôn ngữ không hỗ trợ: brainfuck')
+  })
 })

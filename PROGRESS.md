@@ -23,7 +23,7 @@
 | **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟢 **Đã deploy Edge Function `google-drive`** — còn mở file và kiểm tra thay đổi trên Drive thật |
 | **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Đã deploy `codeforces-sync` & `exam-generator`** — còn đối chiếu Cloud offline exam trên 2 thiết bị và thử Codeforces Cloud thật |
 | **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟢 **Code + SQL xong** — đã có `004`–`009` trên production và 4 E2E Realtime giả lập; còn kiểm chứng trên 2 thiết bị thật |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code + CI/Pages xong** — 600 unit test + 49 luồng E2E + GitHub Pages tự động; Sentry và `ANTHROPIC_API_KEY` là tùy chọn |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code + CI/Pages xong** — 602 unit test + 49 luồng E2E + GitHub Pages tự động; Sentry và `ANTHROPIC_API_KEY` là tùy chọn |
 
 **Ước lượng tổng thể:** code và hạ tầng production (Supabase `001`–`009`, 3 Edge Functions, GitHub Pages) đã sẵn sàng. Còn lại là **kiểm chứng tích hợp trên tài khoản/thiết bị thật** và **quan sát sinh viên dùng thử** theo [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
 
@@ -182,11 +182,11 @@
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
 | Lint (Oxlint) | **0 lỗi, 0 cảnh báo** (`npm run lint`, chạy trên CI trước typecheck) |
-| Unit test (Vitest) | **600/600 pass** trong 68 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| Unit test (Vitest) | **602/602 pass** trong 68 file · chạy lại trên **GitHub Actions** mỗi lần push |
 | E2E (Playwright) | **49 luồng** pass · trên máy/CI chạy Playwright Chromium (`npm run e2e`) |
 | Build production | ✅ gói chính ~208 KB gzip (trước tối ưu 265 KB), các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
 | Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
-| Hiệu năng | Vào Demo ~190 ms; bố cục đồ thị 150 nút ~18 ms; tìm 2.000 mục ~4,6 ms (`npm run bench`, `npm run bench:demo`) |
+| Hiệu năng | FCP ~488 ms · vào Demo ~246 ms · JS lần đầu ~215 kB gzip · đồ thị 150 nút ~22 ms · tìm 2.000 mục ~5,5 ms (`npm run bench`, `npm run bench:demo`) |
 | Quy mô | ~14.200 dòng TypeScript/TSX trong 148 file (`src/`) |
 
 **Phân bổ test:**

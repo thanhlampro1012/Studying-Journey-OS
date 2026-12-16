@@ -16,22 +16,22 @@ Một dự án kỹ thuật tốt nhưng trình bày sơ sài rất dễ bị l�
 
 ## 2. Bộ Kiểm thử & CI/CD Chuẩn Kỹ sư (Chứng minh Code Chất lượng)
 
-### A. Unit Tests (Vitest — `tests/unit/`)
+### A. Unit Tests (Vitest — `tests/unit/`, hiện có 602 test trong 68 file)
 Tập trung test các khối logic có thuật toán & xử lý biên rõ ràng:
 - `sm2.test.ts`: Kiểm tra tính khoảng cách ngày, hạ `ease_factor` không bao giờ thấp hơn `1.3`, reset khi `q < 3`.
 - `readiness.test.ts`: Kiểm tra công thức tính Readiness Score với môn chưa thi lần nào, môn mới đọc 1 phần, môn quá hạn thẻ SM-2.
-- `examGrader.test.ts`: Chấm đúng trắc nghiệm 1 đáp án, nhiều đáp án, kiểm tra snapshot bất biến.
-- `syncQueue.test.ts`: Kiểm tra gom trùng mutation, thứ tự gửi FIFO, xử lý Conflict Copy khi timestamp server mới hơn.
-- `deckSchema.test.ts`: Kiểm tra Zod bắt lỗi file JSON deck hỏng hoặc thiếu đáp án đúng.
+- `examGrader.test.ts`: Chấm đúng trắc nghiệm 1 đáp án, nhiều đáp án, điền đáp án ngắn, kiểm tra snapshot bất biến.
+- `syncEngine.test.ts` & `syncRules.test.ts`: Kiểm tra gom trùng mutation, thứ tự gửi FIFO, backoff và xử lý Conflict Copy khi timestamp server mới hơn.
+- `portableDeck.test.ts`: Kiểm tra Zod bắt lỗi file JSON deck hỏng hoặc thiếu đáp án đúng.
+- `focusStore.test.ts` & `focusSync.test.ts`: Kiểm tra đồng hồ Focus đa tab, giữ `sessionId` qua reload/pause và phân xử `rev` kiểu Lamport.
 
-### B. End-to-End Tests (Playwright — `tests/e2e/`)
-- `guest-mode.spec.ts`: Vào Guest Mode -> Kiểm tra dữ liệu mẫu hiển thị -> Tìm `Ctrl + K` ra đúng môn.
-- `focus-dock.spec.ts`: Bắt đầu Pomodoro -> Chuyển qua 3 trang khác nhau -> Xác nhận đồng hồ vẫn đang chạy liên tục không bị reset.
-- `exam-to-mistake.spec.ts`: Làm 1 bài thi cố tình sai 1 câu -> Nộp bài -> Vào Mistake Vault xác nhận câu sai đó đã tự động xuất hiện.
+### B. End-to-End Tests (Playwright — `tests/e2e/`, hiện có 49 luồng)
+- `guest-tour.spec.ts`: Vào Guest Mode -> Kiểm tra dữ liệu mẫu hiển thị -> Đi hết Recruiter Tour 4 bước.
+- `focus-dock-navigation.spec.ts` & `focus-realtime.spec.ts`: Bắt đầu Pomodoro -> Chuyển trang / đồng bộ đa tab / Web Locks chống ghi đúp Micro-Log -> Xác nhận đồng hồ vẫn chạy liên tục.
+- `exam-submission.spec.ts` & `cloud-exam.spec.ts`: Làm bài thi -> Nộp bài (cả offline Cloud giả lập) -> Vào Kho lỗi sai & Báo cáo xác nhận dữ liệu khớp.
 
 ### C. GitHub Actions CI (`.github/workflows/ci.yml`)
-Mỗi lần tạo Pull Request hoặc Push lên `main`, tự động chạy 4 bước:
-`ESLint -> TypeScript Typecheck (tsc --noEmit) -> Vitest Unit Tests -> Vite Production Build`.
+Mỗi lần tạo Pull Request hoặc Push lên `main`, tự động chạy song song `verify` (`Oxlint -> TypeScript Typecheck (tsc --noEmit) -> Vitest 602 tests -> Vite Production Build`) và `e2e` (`49 luồng Playwright`); khi push vào `main` và cả 2 job xanh thì chạy tiếp `pages-build` -> `deploy` lên GitHub Pages.
 Gắn huy hiệu xanh (`CI Passing`) ngay đầu file `README.md`.
 
 ---
@@ -40,11 +40,16 @@ Gắn huy hiệu xanh (`CI Passing`) ngay đầu file `README.md`.
 
 Bạn có thể điều chỉnh số liệu thực tế sau khi hoàn thành để đưa thẳng vào mục **Projects** của CV tiếng Anh:
 
-> **StudyOS — Offline-First Personal Learning OS (PWA)** | *React, TypeScript, Tailwind, PostgreSQL (Supabase), Google Drive API, Web Audio API*
-> - Architected a **Dual-Mode (Cloud + Offline-First)** PWA with Repository Pattern and **IndexedDB (Dexie.js)** mutation queue, enabling instant Optimistic UI updates and automated conflict resolution when reconnecting.
-> - Engineered a secure **Server-Side OAuth 2.0 Refresh Token flow** (AES-256-GCM encryption + PostgreSQL **RLS**) and **Google Drive Delta Sync** (`changes.list`), reducing metadata sync latency by ~80% while keeping credentials isolated from the client.
-> - Implemented Vietnamese accent-insensitive fuzzy search (`unaccent` + `pg_trgm` GIN indexes), **Web Audio API** zero-asset focus sound synthesis, and an immutable-snapshot **Exam & SM-2 Spaced Repetition Engine** backed by SQL RPC analytics.
-> - Ensured code reliability with end-to-end **Zod** validation, **Web Workers** for non-blocking PDF/deck parsing, **Vitest + Playwright** automated testing, and **GitHub Actions CI/CD**.
+> **StudyOS — Offline-First Personal Learning OS (PWA)** | *React 19, TypeScript, Tailwind CSS, PostgreSQL (Supabase), Edge Functions (Deno), Google Drive API, Web Audio API*
+> - Architected a **Dual-Mode (Local/Guest + Cloud Offline-First)** PWA using Repository Pattern and per-account **IndexedDB (Dexie.js)** outbox queues, enabling instant Optimistic UI updates, idempotent retries, and optimistic-concurrency `(Conflict Copy)` resolution.
+> - Engineered a **Server-Side Google OAuth 2.0 Refresh Flow** (**AES-256-GCM** server-only token encryption + PostgreSQL **RLS**) and **Google Drive Delta Sync** (`changes.list` from pre-fetched `startPageToken`), keeping credentials isolated from the browser.
+> - Built multi-device & multi-tab **Realtime Pomodoro** synchronization (`Supabase Broadcast` on private RLS channels, Lamport-style `rev` conflict resolution, Web Locks API Micro-Log deduplication), Vietnamese accent-insensitive FTS (`unaccent` + `pg_trgm` GIN), and an immutable-snapshot **Exam & SM-2 Engine**.
+> - Maintained strict type safety (`TypeScript strict`, end-to-end **Zod** validation), non-blocking **Web Workers** (PDF, deck parsing, Fruchterman–Reingold graph layout), **Oxlint**, **602 Vitest unit tests**, **49 Playwright E2E flows**, and automated **GitHub Actions CI/CD**.
+
+*Tóm tắt tiếng Việt để trả lời phỏng vấn:*
+- Tự thiết kế **Offline Sync Engine** + **Repository Pattern** tách biệt UI khỏi nguồn dữ liệu (IndexedDB / Supabase PostgreSQL + RLS).
+- Giải quyết đồng bộ **Pomodoro đa tab & đa thiết bị** (Lamport `rev`, bù lệch giờ, Web Locks API chống ghi đúp Micro-Log) và **OAuth Refresh Token phía server** (mã hóa AES-256-GCM + Drive Delta Sync).
+- Đảm bảo chất lượng kỹ sư: TS `strict`, Zod mọi biên, Web Workers tránh nghẽn UI, Oxlint 0 cảnh báo, 602 unit test + 49 luồng E2E trên CI.
 
 ---
 

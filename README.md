@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.17.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-600%20passing-2f8f5b)
+![Unit tests](https://img.shields.io/badge/unit%20tests-602%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-49%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
@@ -124,7 +124,7 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
 - **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
-- **600 unit test** (Vitest, 68 file) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token, Drive Delta và tạo đề AI.
+- **602 unit test** (Vitest, 68 file) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token, Drive Delta và tạo đề AI.
 - **49 luồng E2E Playwright**, chạy trên bản build production:
   - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
   - Sổ cá nhân (offline), ôn thẻ SM-2, thêm môn, đầu việc Hôm nay, kho lỗi sai theo môn, sửa ghi chú `[[wiki]]`, đọc/tạo PDF·Word·LaTeX·EPUB·ODS·ZIP;
@@ -140,16 +140,16 @@ flowchart LR
 
 | Chỉ số | Kết quả |
 | :--- | ---: |
-| Màn hình chào hiện chữ đầu tiên (FCP) | ~170 ms |
-| Bấm "Trải nghiệm Demo" → có dữ liệu mẫu (gồm ghi IndexedDB) | ~190 ms |
-| JS tải lần đầu (nén gzip) | ~205 kB |
-| Bố cục đồ thị 150 nút / 298 cạnh, 300 vòng (trong Web Worker) | ~18 ms |
-| Bố cục đồ thị 300 nút / 598 cạnh, 300 vòng | ~67 ms |
-| Tìm `Ctrl+K` không dấu trên 2.000 mục | ~4,6 ms |
+| Màn hình chào hiện chữ đầu tiên (FCP) | ~488 ms |
+| Bấm "Trải nghiệm Demo" → có dữ liệu mẫu (gồm ghi IndexedDB) | ~246 ms |
+| JS tải lần đầu (nén gzip) | ~215 kB |
+| Bố cục đồ thị 150 nút / 298 cạnh, 300 vòng (trong Web Worker) | ~22 ms |
+| Bố cục đồ thị 300 nút / 598 cạnh, 300 vòng | ~74 ms |
+| Tìm `Ctrl+K` không dấu trên 2.000 mục | ~5,5 ms |
 | SM-2: chấm 10.000 thẻ | ~14 ms |
 
 Những gì giữ cho lần tải đầu nhẹ:
-- pdf.js, KaTeX, shiki chỉ tải khi mở trang cần (lazy route);
+- pdf.js, KaTeX, shiki chỉ tải khi mở trang cần (lazy route); riêng Shiki tải lười tiếp từng grammar ngôn ngữ theo code block thực tế;
 - `supabase-js` chỉ tải khi đã cấu hình Cloud: Demo Mode bớt ~56 kB gzip;
 - Sentry bị loại hẳn khỏi bản build khi không cấu hình DSN.
 

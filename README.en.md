@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.17.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-600%20passing-2f8f5b)
+![Unit tests](https://img.shields.io/badge/unit%20tests-602%20passing-2f8f5b)
 ![E2E](https://img.shields.io/badge/e2e-49%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
@@ -123,7 +123,7 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`.
 - **Oxlint** (hooks rules, `no-explicit-any`, regex, Vitest…): 0 errors, 0 warnings.
-- **600 unit tests** (Vitest, 68 files) for the pure logic, including the sync engine, search, realtime sync, token encryption, Drive delta sync and AI exam parsing.
+- **602 unit tests** (Vitest, 68 files) for the pure logic, including the sync engine, search, realtime sync, token encryption, Drive delta sync and AI exam parsing.
 - **49 Playwright E2E flows** against the production build:
   - entering the demo and finishing the tour; every page opens with no console errors and **no outgoing requests**;
   - offline personal workspace, SM-2 review, adding a course, Today tasks, per-subject mistake review, editing a `[[wiki]]` note, viewing/creating PDF·Word·LaTeX·EPUB·ODS·ZIP;
@@ -138,13 +138,18 @@ Measured on the development machine (Windows, Edge, no network or CPU throttling
 
 | Metric | Result |
 | :--- | ---: |
-| Welcome screen first contentful paint | ~170 ms |
-| "Try the demo" click → demo data on screen (including IndexedDB writes) | ~190 ms |
-| Initial JS (gzip) | ~205 kB |
-| Graph layout, 150 nodes / 298 edges, 300 iterations (Web Worker) | ~18 ms |
-| Graph layout, 300 nodes / 598 edges, 300 iterations | ~67 ms |
-| Accent-insensitive `Ctrl+K` over 2,000 items | ~4.6 ms |
+| Welcome screen first contentful paint | ~488 ms |
+| "Try the demo" click → demo data on screen (including IndexedDB writes) | ~246 ms |
+| Initial JS (gzip) | ~215 kB |
+| Graph layout, 150 nodes / 298 edges, 300 iterations (Web Worker) | ~22 ms |
+| Graph layout, 300 nodes / 598 edges, 300 iterations | ~74 ms |
+| Accent-insensitive `Ctrl+K` over 2,000 items | ~5.5 ms |
 | SM-2: grading 10,000 cards | ~14 ms |
+
+What keeps initial load small:
+- `pdf.js`, KaTeX and `shiki` load only on demand via lazy routes; Shiki also lazy-loads each language grammar per code block;
+- `supabase-js` and the sync chunk load only when Cloud Mode is configured;
+- Sentry is excluded completely from the build when `VITE_SENTRY_DSN` is unset.
 
 ## Tech stack
 

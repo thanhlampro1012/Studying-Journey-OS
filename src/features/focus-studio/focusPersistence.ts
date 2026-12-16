@@ -8,6 +8,7 @@ import { AudioMixSchema } from '@/types/domain'
 import { MAX_YOUTUBE_ITEMS, STARTER_YOUTUBE, YouTubeItemSchema } from './lib/youtube'
 
 const base = {
+  sessionId: z.uuid().optional(),
   mode: z.enum(['pomodoro', 'flowtime']),
   phase: z.enum(['focus', 'break']),
   plannedMs: z.number().nonnegative(),
@@ -36,6 +37,7 @@ export type FocusConfig = z.infer<typeof FocusConfigSchema>
 
 /** Phiên focus vừa kết thúc, chờ người dùng điền Micro-Log rồi mới ghi vào DB. */
 export const FinishedSessionSchema = z.object({
+  sessionId: z.uuid().optional(),
   mode: z.enum(['pomodoro', 'flowtime']),
   presetName: z.string().nullable(),
   subjectId: z.string().nullable(),
@@ -73,4 +75,19 @@ export type PersistedFocus = z.infer<typeof PersistedFocusSchema>
 export function mergePersisted<T extends PersistedFocus>(persisted: unknown, current: T): T {
   const parsed = PersistedFocusSchema.safeParse(persisted)
   return parsed.success ? { ...current, ...parsed.data } : current
+}
+
+/** Cùng trình duyệt dùng chung giờ và deviceId. Hết giờ tự nhiên và lưu nhật ký không tăng rev. */
+export function mergeFocusTab<T extends PersistedFocus>(persisted: unknown, current: T): T {
+  const parsed = PersistedFocusSchema.safeParse(persisted)
+  if (!parsed.success || parsed.data.rev < current.rev) return current
+  const other = parsed.data
+  // Giữ nguyên tham chiếu khi đang nhập hoặc chờ lưu Micro-Log của cùng một phiên.
+  const sameLog = (other.pendingLog?.sessionId ?? other.pendingLog?.startedAt) === (current.pendingLog?.sessionId ?? current.pendingLog?.startedAt)
+  const pendingLog = sameLog ? current.pendingLog : other.pendingLog
+  if (other.rev === current.rev && other.timer.status === current.timer.status && pendingLog === current.pendingLog) return current
+  return {
+    ...current, pendingLog, timer: other.timer, owner: other.owner, rev: other.rev,
+    config: other.config, subjectId: other.subjectId, activePresetId: other.activePresetId, activePresetName: other.activePresetName,
+  }
 }

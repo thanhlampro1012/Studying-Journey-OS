@@ -39,3 +39,6 @@ src-tauri/target/
 
 # Cache build TypeScript (tsc -b)
 *.tsbuildinfo
+
+# Local agent / MCP state
+.serena/

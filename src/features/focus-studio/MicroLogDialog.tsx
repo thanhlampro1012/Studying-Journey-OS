@@ -3,15 +3,49 @@
  * "Bỏ qua" vẫn lưu phiên (để thống kê phút học), chỉ bỏ trống phần ghi chú.
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { NotebookPen } from 'lucide-react'
-import { useFocusStore } from './focusStore'
+import { useRepository } from '@/app/RepositoryProvider'
+import { syncFocusTab, useFocusStore } from './focusStore'
 import type { FinishedSession } from './focusPersistence'
 import { useCreateFocusSession } from './useFocusSessions'
 
 export function MicroLogDialog() {
   const pending = useFocusStore((s) => s.pendingLog)
-  if (!pending) return null
-  return <MicroLogForm key={pending.startedAt} session={pending} />
+  const repo = useRepository()
+  const queryClient = useQueryClient()
+  const seenPending = useRef<FinishedSession | null>(null)
+  useEffect(() => {
+    const prev = seenPending.current
+    seenPending.current = pending
+    if (prev && !pending) {
+      void queryClient.invalidateQueries({ queryKey: [repo.mode, 'focusSessions'] })
+    }
+  }, [pending, queryClient, repo.mode])
+  const [claimed, setClaimed] = useState<FinishedSession | null>(null)
+  useEffect(() => {
+    if (!pending) return
+    const key = useFocusStore.persist?.getOptions().name
+    if (!key || !navigator.locks) {
+      setClaimed(pending)
+      return
+    }
+    // Giữ khóa đến lúc lưu hoặc đóng tab. Tab đang chờ chỉ tiếp quản nếu phiên chưa được lưu.
+    const controller = new AbortController()
+    const { signal } = controller
+    void navigator.locks.request(`${key}:log:${pending.sessionId ?? pending.startedAt}`, { signal }, async () => {
+      if (signal.aborted) return
+      syncFocusTab()
+      if (useFocusStore.getState().pendingLog !== pending) return
+      setClaimed(pending)
+      await new Promise<void>((release) => signal.addEventListener('abort', () => release(), { once: true }))
+    }).catch(() => {
+      if (!signal.aborted) setClaimed(pending)
+    })
+    return () => controller.abort()
+  }, [pending])
+  if (!pending || claimed !== pending) return null
+  return <MicroLogForm key={pending.sessionId ?? pending.startedAt} session={pending} />
 }
 
 function MicroLogForm({ session }: { session: FinishedSession }) {
@@ -25,8 +59,11 @@ function MicroLogForm({ session }: { session: FinishedSession }) {
 
   const save = async (withNotes: boolean, thenBreak: boolean) => {
     if (create.isPending) return
+    syncFocusTab()
+    if (useFocusStore.getState().pendingLog !== session) return
     // Lỗi đã hiện qua `create.isError` -> nuốt rejection để không thành unhandled promise
     const saved = await create.mutateAsync({
+      id: session.sessionId,
       subjectId: session.subjectId,
       mode: session.mode,
       presetName: session.presetName,

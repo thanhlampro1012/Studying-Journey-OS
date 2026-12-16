@@ -1,6 +1,6 @@
 # StudyOS — Tiến độ & Tính năng hiện có
 
-> Cập nhật: **07/12/2026** · Phiên bản: `0.17.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
+> Cập nhật: **16/12/2026** · Phiên bản: `0.17.0` · Repo: <https://github.com/thanhlampro1012/Studying-Journey-OS>
 >
 > Giải thích chi tiết từng bước (phần 1–7, gồm Chặng 4, audit UI/UX và trang Tiếng Anh): [`docs/NHAT_KY_PHAT_TRIEN.md`](docs/NHAT_KY_PHAT_TRIEN.md).
 >
@@ -18,14 +18,14 @@
 
 | Chặng | Nội dung | Trạng thái |
 | :--- | :--- | :--- |
-| **0** | Móng dự án, Database, PWA, Guest/Cloud Mode | 🟡 **Code xong** — còn chạy schema trên Supabase thật + ghim Taskbar |
-| **1** | Focus Dock bất tử, Web Audio, Micro-Log, `Ctrl + K` | 🟢 **Code xong** — chờ dùng thật vài buổi để tinh chỉnh |
-| **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟢 **Code xong** — gồm kết nối Google Drive (Edge Function + mã hóa token); chờ chạy thử với Google thật |
-| **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Code xong** — chạy đầy đủ ở Demo; Cloud Mode + đồng bộ Codeforces qua server chờ Supabase |
-| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟢 **Code xong** — Offline Sync (hàng đợi, tự gửi lại, xử lý xung đột ghi chú), tìm kiếm toàn văn tiếng Việt (`database/004`), Realtime Pomodoro nhiều thiết bị (`database/005`), Drive Delta Sync. Chờ chạy thử trên Supabase thật |
-| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code xong** — Thống kê + Readiness, Bản đồ điểm yếu, Đồ thị tri thức, Tour 30 giây, ảnh Tổng kết tuần, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry (tùy chọn), Oxlint, 27 luồng E2E + CI, benchmark. Chỉ còn việc của bạn: tạo tài khoản Sentry nếu muốn bật |
+| **0** | Móng dự án, Database, PWA, Guest/Cloud Mode | 🟢 **Code + DB xong** — đã chạy SQL `001`–`009` (RLS 15/15 bảng) và bật Google OAuth trên Supabase; còn ghim Taskbar |
+| **1** | Focus Dock bất tử, Web Audio, Micro-Log, `Ctrl + K` | 🟢 **Code xong** — đã bổ sung đồng bộ đa tab + Web Locks chống ghi đúp Micro-Log |
+| **2** | Môn học + Daily Pacer, Split Reader PDF/Markdown/LaTeX, `Alt+N`, Google Drive | 🟢 **Đã deploy Edge Function `google-drive`** — còn mở file và kiểm tra thay đổi trên Drive thật |
+| **3** | Ôn thẻ SM-2, Kho lỗi sai, Thi thử Boss Fight, Algo Tracker → **mốc v1.0** | 🟢 **Đã deploy `codeforces-sync` & `exam-generator`** — còn đối chiếu Cloud offline exam trên 2 thiết bị và thử Codeforces Cloud thật |
+| **4** | Offline Sync, tìm kiếm FTS tiếng Việt, Drive Delta, Realtime → **v2.0** | 🟢 **Code + SQL xong** — đã có `004`–`009` trên production và 4 E2E Realtime giả lập; còn kiểm chứng trên 2 thiết bị thật |
+| **5** | Knowledge Graph, Analytics, Recruiter Tour, E2E + CI/CD | 🟢 **Code + CI/Pages xong** — 600 unit test + 49 luồng E2E + GitHub Pages tự động; Sentry và `ANTHROPIC_API_KEY` là tùy chọn |
 
-**Ước lượng tổng thể:** code đủ 6/6 chặng (v2.0). Còn lại là **chạy thử với Supabase + Google thật** (`docs/VIEC_CAN_LAM.md`), sau đó sửa lỗi phát sinh.
+**Ước lượng tổng thể:** code và hạ tầng production (Supabase `001`–`009`, 3 Edge Functions, GitHub Pages) đã sẵn sàng. Còn lại là **kiểm chứng tích hợp trên tài khoản/thiết bị thật** và **quan sát sinh viên dùng thử** theo [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
 
 ---
 
@@ -137,13 +137,13 @@
 
 ## 3. Chưa làm được (để khỏi kỳ vọng nhầm)
 
-| Tính năng | Dự kiến |
+| Tính năng | Tình trạng / Dự kiến |
 | :--- | :--- |
-| Cloud Mode chạy thật (đăng nhập Google, dữ liệu trên PostgreSQL) — code đã có, chưa thử | Khi tạo Supabase |
-| Đồng bộ Codeforces qua server (cache dùng chung mọi thiết bị) — hiện Demo gọi thẳng Codeforces | Khi tạo Supabase |
-| Google Drive, Realtime Pomodoro, Offline Sync, tìm kiếm toàn văn — code xong, chưa chạy với server thật | Khi bạn làm `docs/VIEC_CAN_LAM.md` bước 2.4, 10, 11 |
-| Theo dõi lỗi bằng Sentry — code xong, tắt mặc định | Khi bạn tạo tài khoản Sentry (xem `docs/VIEC_CAN_LAM.md` bước 7) |
-| Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần |
+| Đối chiếu Cloud offline exam & Realtime Pomodoro trên **2 thiết bị thật** | Đã chạy tốt trên test giả lập; chờ kiểm chứng thực tế (`docs/VIEC_CAN_LAM.md` mục P0 & bước 4, 10) |
+| Kết nối Google Drive & đồng bộ Codeforces Cloud với tài khoản thật | Edge Function đã ACTIVE; chờ thử tải file thật / sync trên 2 máy (bước 5, 11, 15) |
+| Tạo đề bằng AI tự động qua Claude API | Edge Function `exam-generator` đã ACTIVE; hiện dùng chép–dán JSON (đặt `ANTHROPIC_API_KEY` ở bước 16 nếu muốn tự động) |
+| Theo dõi lỗi bằng Sentry & Google Picker ("Duyệt Drive") | Code xong, tắt mặc định; bật khi đặt `VITE_SENTRY_DSN` / `VITE_GOOGLE_API_KEY` (bước 7, 14) |
+| Thông báo hệ thống (Windows notification) khi hết phiên | Khi cần (hoặc bọc Tauri v2.1) |
 
 ---
 
@@ -182,8 +182,8 @@
 | :--- | :--- |
 | TypeScript | `strict` + `noUncheckedIndexedAccess`, **0 lỗi**, không dùng `any` |
 | Lint (Oxlint) | **0 lỗi, 0 cảnh báo** (`npm run lint`, chạy trên CI trước typecheck) |
-| Unit test (Vitest) | **553/553 pass** trong 63 file · chạy lại trên **GitHub Actions** mỗi lần push |
-| E2E (Playwright) | **27 luồng** pass · trên máy dùng Edge có sẵn (`npm run e2e`), trên CI dùng Chromium |
+| Unit test (Vitest) | **600/600 pass** trong 68 file · chạy lại trên **GitHub Actions** mỗi lần push |
+| E2E (Playwright) | **49 luồng** pass · trên máy/CI chạy Playwright Chromium (`npm run e2e`) |
 | Build production | ✅ gói chính ~208 KB gzip (trước tối ưu 265 KB), các trang nặng lazy-load (Thống kê ~9 KB kể cả ảnh tổng kết, Đồ thị ~6 KB) · `npm audit`: vài cảnh báo *moderate* chỉ trong công cụ build (`workbox-build` → `glob`), không vào app |
 | Smoke test giao diện | ✅ Tự động trên Edge headless cho mọi tính năng: Demo, Môn học, Focus, offline, Reader, Quick Capture, Ôn thẻ, tìm ghi chú, Kho lỗi sai, Boss Fight, nhập deck, Algo + đồng bộ Codeforces (dữ liệu giả, không gọi mạng thật), giao diện Sáng/Tối, Thống kê, Đồ thị tri thức, Sao lưu/khôi phục, Recruiter Tour, ảnh Tổng kết tuần — 0 lỗi console |
 | Hiệu năng | Vào Demo ~190 ms; bố cục đồ thị 150 nút ~18 ms; tìm 2.000 mục ~4,6 ms (`npm run bench`, `npm run bench:demo`) |
@@ -341,10 +341,10 @@ npm run dev         # chế độ phát triển, tự tải lại khi sửa code
 npm test            # chạy toàn bộ unit test (Vitest)
 npm run typecheck   # kiểm tra TypeScript
 npm run lint        # Oxlint (0 lỗi, 0 cảnh báo)
-npm run e2e         # build + 16 luồng Playwright
+npm run e2e         # build + 49 luồng Playwright
 npm run bench       # benchmark logic lõi · npm run bench:demo: đo thời gian vào Demo
 npm run build       # build production vào thư mục dist/
 npm run app         # build + mở bản cài được (PWA) ở http://localhost:4173
 ```
 
-Người xem lần đầu chỉ cần bấm **"Trải nghiệm Demo"**, không cần cấu hình gì thêm. Muốn dùng Cloud Mode: tạo project Supabase, chạy lần lượt `database/001_initial_schema.sql` → `002_auto_create_profile.sql` → `003_algo_wrong_attempts.sql`, rồi tạo `.env.local` từ `.env.example` (chỉ `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` — không bao giờ đưa `service_role` vào app). Từng bước chi tiết (kèm Google OAuth, Edge Function, Vercel, Sentry): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
+Người xem lần đầu chỉ cần bấm **"Trải nghiệm Demo"**, không cần cấu hình gì thêm. Muốn dùng Cloud Mode: tạo project Supabase, chạy lần lượt `database/001` → `009` theo thứ tự số, rồi tạo `.env.local` từ `.env.example` (chỉ `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` — không bao giờ đưa `service_role` vào app). Từng bước chi tiết (kèm Google OAuth, Edge Function, Vercel, Sentry): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).

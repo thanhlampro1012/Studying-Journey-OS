@@ -23,7 +23,7 @@ import {
   type TimerState,
 } from './lib/timer'
 import { localizeTimer, nextRev, shouldApply, type FocusSyncMessage } from './lib/focusSync'
-import { mergePersisted, type FinishedSession, type FocusConfig, type PersistedFocus } from './focusPersistence'
+import { mergeFocusTab, mergePersisted, type FinishedSession, type FocusConfig, type PersistedFocus } from './focusPersistence'
 import { MAX_YOUTUBE_ITEMS, STARTER_YOUTUBE, type YouTubeItem } from './lib/youtube'
 import { SILENT_MIX } from './presets'
 
@@ -113,6 +113,18 @@ export function focusSnapshot(state: PersistedFocus, now: number): FocusSyncMess
 /** Phiên do máy này bấm Start (hoặc dữ liệu cũ chưa có owner) -> máy này ghi nhật ký. */
 const ownedHere = (owner: string | null) => owner === null || owner === getDeviceId()
 
+// rehydrate đọc localStorage đồng bộ và không ghi ngược lại, tránh hai tab phát sự kiện qua lại.
+let syncingTab = false
+export function syncFocusTab(): void {
+  if (!useFocusStore.persist) return
+  syncingTab = true
+  try {
+    void useFocusStore.persist.rehydrate()
+  } finally {
+    syncingTab = false
+  }
+}
+
 export const useFocusStore = create<FocusState>()(
   persist(
     (set, get) => {
@@ -138,6 +150,7 @@ export const useFocusStore = create<FocusState>()(
           actualMinutes < MIN_LOGGED_MINUTES
             ? null
             : {
+                sessionId: finished.sessionId,
                 mode: finished.mode,
                 presetName: s.activePresetName,
                 subjectId: s.subjectId,
@@ -157,7 +170,8 @@ export const useFocusStore = create<FocusState>()(
 
         start: () => {
           const { config, audioOn, mix } = get()
-          set({ timer: startTimer({ mode: config.mode, minutes: config.focusMinutes }, Date.now()), pendingLog: null, owner: getDeviceId() })
+          const timer = startTimer({ mode: config.mode, minutes: config.focusMinutes, sessionId: crypto.randomUUID() }, Date.now())
+          set({ timer, pendingLog: null, owner: getDeviceId() })
           if (audioOn && !usesYouTube(get())) void audioEngine.play(mix)
           publish()
         },
@@ -190,7 +204,10 @@ export const useFocusStore = create<FocusState>()(
         tick: (now) => {
           const { timer } = get()
           const next = tickTimer(timer, now)
-          if (next !== timer) settle(next, now)
+          if (next === timer) return
+          // Tab ngủ có thể thức dậy trước sự kiện storage báo đã hủy hoặc đã lưu ở tab khác.
+          syncFocusTab()
+          if (get().timer === timer) settle(next, now)
         },
 
         applyPreset: (preset) => {
@@ -299,8 +316,11 @@ export const useFocusStore = create<FocusState>()(
         youtubeList: s.youtubeList,
         youtubeActiveId: s.youtubeActiveId,
       }),
-      merge: (persisted, current) => mergePersisted(persisted, { ...current, ...DEFAULTS, audioOn: false, youtubeShown: false }),
+      merge: (persisted, current) => syncingTab
+        ? mergeFocusTab(persisted, current)
+        : mergePersisted(persisted, { ...current, ...DEFAULTS, audioOn: false, youtubeShown: false }),
       onRehydrateStorage: () => (state, error) => {
+        if (syncingTab) return
         if (error) useFocusStore.setState(useFocusStore.getInitialState())
         audioEngine.setMasterVolume(state?.masterVolume ?? DEFAULTS.masterVolume)
       },

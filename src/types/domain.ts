@@ -259,5 +259,5 @@ export const FocusSessionSchema = z.object({
 })
 export type FocusSession = z.infer<typeof FocusSessionSchema>
 
-export const NewFocusSessionSchema = FocusSessionSchema.omit({ id: true })
+export const NewFocusSessionSchema = FocusSessionSchema.extend({ id: z.uuid().optional() })
 export type NewFocusSession = z.input<typeof NewFocusSessionSchema>

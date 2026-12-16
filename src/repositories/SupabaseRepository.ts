@@ -152,10 +152,14 @@ export class SupabaseRepository implements IRepository {
       const row: unknown = unwrap(
         await this.client
           .from('focus_sessions')
-          .insert(newFocusSessionToRow(data, userId))
+          .upsert({ ...newFocusSessionToRow(data, userId), id: data.id ?? crypto.randomUUID() }, { onConflict: 'id', ignoreDuplicates: true })
           .select(FOCUS_SESSION_COLUMNS)
-          .single(),
+          .maybeSingle(),
       )
+      if (row === null && data.id) {
+        const existing = unwrap(await this.client.from('focus_sessions').select(FOCUS_SESSION_COLUMNS).eq('id', data.id).single())
+        return FocusSessionRowSchema.parse(existing)
+      }
       return FocusSessionRowSchema.parse(row)
     },
 

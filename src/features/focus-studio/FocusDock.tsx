@@ -79,6 +79,8 @@ export function FocusDock() {
             <button type="button" className={iconButton} onClick={s.resume} aria-label="Tiếp tục">
               <Play className="size-5" />
             </button>
+          ) : timer.status === 'finished' && s.pendingLog ? (
+            <span className="text-xs text-muted-foreground">Nhật ký đang mở ở tab khác</span>
           ) : (
             <button
               type="button"

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { audioEngine } from '@/lib/audioEngine'
-import { mergePersisted } from '@/features/focus-studio/focusPersistence'
+import { mergeFocusTab, mergePersisted } from '@/features/focus-studio/focusPersistence'
 import { DEFAULT_PRESETS } from '@/features/focus-studio/presets'
 
 // Store dùng localStorage -> giả lập bộ nhớ đơn giản cho môi trường Node
@@ -78,6 +78,35 @@ describe('focusStore', () => {
     expect(useFocusStore.getState().timer.status).toBe('idle')
     openFocusWorkspace('personal')
     expect(useFocusStore.getState().timer).toMatchObject({ status: 'running', endTimestamp: T0 + 25 * MIN })
+  })
+
+  it('giữ ID phiên qua tạm dừng, mở lại và lưu nhật ký, phiên sau có ID khác', () => {
+    const store = useFocusStore.getState()
+    store.start()
+    const first = useFocusStore.getState().timer
+    if (first.status !== 'running') throw new Error('Chưa bắt đầu')
+    expect(first.sessionId).toBeTruthy()
+    vi.setSystemTime(T0 + MIN)
+    store.pause()
+    openFocusWorkspace('guest')
+    openFocusWorkspace('personal')
+    store.resume()
+    store.finish()
+    expect(useFocusStore.getState().pendingLog?.sessionId).toBe(first.sessionId)
+    store.clearPendingLog()
+    store.start()
+    expect(useFocusStore.getState().timer).not.toMatchObject({ sessionId: first.sessionId })
+  })
+
+  it('tab ngủ dậy không mở lại nhật ký đã lưu dù rev không tăng, bỏ qua bản cũ hoặc hỏng', () => {
+    useFocusStore.getState().start()
+    useFocusStore.getState().tick(T0 + 25 * MIN)
+    const current = useFocusStore.getState()
+    expect(current.pendingLog).not.toBeNull()
+    const other = { ...current, timer: { status: 'idle' }, pendingLog: null, audioOn: true }
+    expect(mergeFocusTab({ ...other, rev: current.rev - 1 }, current)).toBe(current)
+    expect(mergeFocusTab({ ...other, timer: null }, current)).toBe(current)
+    expect(mergeFocusTab(other, current)).toMatchObject({ pendingLog: null, timer: { status: 'idle' }, audioOn: current.audioOn })
   })
 
   it('nhật ký chờ lưu chỉ được mở lại đúng tài khoản, kể cả khi dữ liệu tài khoản khác hỏng', () => {

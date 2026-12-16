@@ -11,6 +11,8 @@ export type TimerMode = 'pomodoro' | 'flowtime'
 export type TimerPhase = 'focus' | 'break'
 
 interface TimerBase {
+  /** Cùng một phiên giữ nguyên ID qua các tab, reload và Realtime. */
+  sessionId?: string
   mode: TimerMode
   phase: TimerPhase
   /** Thời lượng dự kiến của pha hiện tại (ms). Flowtime pha focus: 0 = không giới hạn. */
@@ -36,7 +38,7 @@ export const IDLE: TimerState = { status: 'idle' }
 const MINUTE = 60_000
 
 export function startTimer(
-  config: { mode: TimerMode; phase?: TimerPhase; minutes: number },
+  config: { mode: TimerMode; phase?: TimerPhase; minutes: number; sessionId?: string },
   now: number,
 ): TimerState {
   const phase = config.phase ?? 'focus'
@@ -44,6 +46,7 @@ export function startTimer(
   const plannedMs = unlimited ? 0 : Math.max(1, Math.round(config.minutes * MINUTE))
   return {
     status: 'running',
+    sessionId: config.sessionId,
     mode: config.mode,
     phase,
     plannedMs,
@@ -98,8 +101,8 @@ export function resumeTimer(state: TimerState, now: number): TimerState {
 export function finishTimer(state: TimerState, now: number): TimerState {
   if (state.status !== 'running' && state.status !== 'paused') return state
   const done = elapsedMs(state, now)
-  const { mode, phase, plannedMs, startedAt } = state
-  return { status: 'finished', mode, phase, plannedMs, startedAt, elapsedMs: done, endedAt: now }
+  const { sessionId, mode, phase, plannedMs, startedAt } = state
+  return { status: 'finished', sessionId, mode, phase, plannedMs, startedAt, elapsedMs: done, endedAt: now }
 }
 
 /**

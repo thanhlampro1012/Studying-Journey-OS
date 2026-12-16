@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { CardRepository, MistakeRepository } from '@/repositories/IRepository'
 import { RemoteError } from '@/repositories/supabase/unwrap'
 import { createMutationStore } from '@/sync/mutationStore'
-import { createOfflineCards, createOfflineMistakes } from '@/sync/offline/offlineStudy'
+import { createOfflineCards, createOfflineFocusSessions, createOfflineMistakes } from '@/sync/offline/offlineStudy'
+import { StudyOSGuestDb } from '@/lib/dexieDb'
+import { LocalGuestRepository } from '@/repositories/LocalGuestRepository'
 import { SyncEngine } from '@/sync/syncEngine'
 import type { QueuedMutation } from '@/sync/lib/mutation'
 
@@ -50,6 +52,38 @@ function fakeMistakes() {
   }
   return { state, repo }
 }
+
+describe('Micro-Log trên nhiều tab', () => {
+  const session = {
+    id: crypto.randomUUID(), mode: 'pomodoro' as const, subjectId: null, presetName: null,
+    plannedMinutes: 25, actualMinutes: 25, audioMix: null, microLogDone: 'Ôn toán', microLogNext: null,
+    startedAt: '2026-12-16T08:00:00Z', endedAt: '2026-12-16T08:25:00Z',
+  }
+
+  it('hai lượt lưu đồng thời trong Sổ cá nhân giữ nguyên ghi chú đầu tiên', async () => {
+    const db = new StudyOSGuestDb('focus-tabs-test')
+    try {
+      const { focusSessions } = new LocalGuestRepository({ db, mode: 'personal', loadSeed: forbidden })
+      const rows = await Promise.all([focusSessions.create(session), focusSessions.create({ ...session, microLogDone: null })])
+      expect(rows).toEqual([session, session])
+      expect(await focusSessions.listRecent(10)).toEqual([session])
+    } finally {
+      await db.delete()
+    }
+  })
+
+  it('Cloud giữ cùng ID trong hàng đợi và chỉ tính một phiên khi gửi lại lúc offline', async () => {
+    const queue = engine()
+    const sessions = createOfflineFocusSessions({ create: forbidden, listRecent: async () => [], listSince: async () => [] }, queue)
+    await sessions.create(session)
+    await sessions.create({ ...session, microLogDone: null })
+    expect(await sessions.listRecent(10)).toEqual([session])
+    expect(await sessions.listSince(session.startedAt)).toEqual([session])
+    const pending = await queue.pendingMutations()
+    expect(pending.length).toBeGreaterThan(0)
+    for (const item of pending) expect(item).toMatchObject({ recordId: session.id, payload: { id: session.id } })
+  })
+})
 
 describe('Offline cards — tạo / xóa thẻ ôn', () => {
   it('tạo thẻ lúc offline: id UUID, trạng thái SM-2 mới, hiện ngay trong list / listDue / countDue', async () => {

@@ -39,7 +39,8 @@ export function createOfflineFocusSessions(inner: FocusSessionRepository, queue:
 
   return {
     async create(input) {
-      const session = FocusSessionSchema.parse({ id: crypto.randomUUID(), ...NewFocusSessionSchema.parse(input) })
+      const data = NewFocusSessionSchema.parse(input)
+      const session = FocusSessionSchema.parse({ ...data, id: data.id ?? crypto.randomUUID() })
       await queue.enqueue({ entity: 'focus_sessions', op: 'insert', recordId: session.id, payload: { ...session } })
       return session
     },

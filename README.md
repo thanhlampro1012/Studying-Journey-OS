@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.17.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-553%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-27%20flows-2f8f5b)
+![Unit tests](https://img.shields.io/badge/unit%20tests-600%20passing-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-49%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 **Tiếng Việt** · [English](README.en.md)
@@ -75,7 +75,7 @@ flowchart LR
   REPO --> GUEST["LocalGuestRepository<br/>Dexie · IndexedDB"]
   REPO --> OFFLINE["OfflineRepository<br/>hàng đợi · Sync Engine"]
   OFFLINE --> CLOUD["SupabaseRepository<br/>PostgreSQL + RLS + FTS"]
-  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync · google-drive"]
+  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync · google-drive · exam-generator"]
   DOCK <-.->|Broadcast kênh private| RT["Supabase Realtime"]
   UI -.->|postMessage| WORKERS["Web Workers<br/>pdf.js · deck parser · graph layout"]
   UI --- DOCK["Focus Dock<br/>Zustand + Web Audio (ngoài Router)"]
@@ -124,14 +124,13 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, không dùng `any`.
 - **Oxlint** (luật hooks, `no-explicit-any`, regex, Vitest...): 0 lỗi, 0 cảnh báo. Dùng Oxlint thay ESLint vì `typescript-eslint` chưa hỗ trợ TypeScript 7.
-- **553 unit test** (Vitest) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token và Drive Delta.
-- **27 luồng E2E Playwright**, chạy trên bản build production:
+- **600 unit test** (Vitest, 68 file) cho logic thuần, gồm Sync Engine, tìm kiếm, Realtime, mã hóa token, Drive Delta và tạo đề AI.
+- **49 luồng E2E Playwright**, chạy trên bản build production:
   - vào Demo + đi hết Tour; mọi trang mở được, không lỗi console, **không gửi request nào ra ngoài**;
-  - ôn thẻ SM-2, thêm môn, kho lỗi sai, sửa ghi chú `[[wiki]]`, thêm bài thuật toán: dữ liệu còn sau khi tải lại;
-  - sao lưu JSON → khôi phục; nộp bài thi → câu sai vào Kho lỗi sai;
-  - Focus Dock không ngắt khi chuyển trang, kể cả khi một trang bị lỗi (Error Boundary);
-  - điện thoại 375px: menu trượt chuyển trang, `Esc` đóng, skip link;
-  - trang Tiếng Anh: badge từ đến hạn, iframe, `Ctrl+K` vào IELTS, Hỏi Claude soạn đúng link.
+  - Sổ cá nhân (offline), ôn thẻ SM-2, thêm môn, đầu việc Hôm nay, kho lỗi sai theo môn, sửa ghi chú `[[wiki]]`, đọc/tạo PDF·Word·LaTeX·EPUB·ODS·ZIP;
+  - sao lưu JSON → khôi phục; tự soạn/sửa đề, tạo đề AI, nộp bài thi (kể cả Cloud offline exam giả lập) → câu sai vào Kho lỗi sai;
+  - Focus Dock đa tab & Realtime Pomodoro giả lập (chống ghi đúp Micro-Log, giữ phiên khi chuyển trang/Error Boundary/YouTube);
+  - đồng bộ Codeforces & duyệt thư mục Google Drive (giả lập), điện thoại 375px (menu trượt, `Esc`, skip link), trang Tiếng Anh.
 - **GitHub Actions, 2 job song song:** `verify` (lint → typecheck → unit test → build) và `e2e` (lưu báo cáo + trace khi hỏng).
 - Smoke test giao diện trên Edge headless cho từng tính năng. Trang nặng được lazy-load.
 
@@ -177,7 +176,7 @@ npm run bench:demo  # đo thời gian vào Demo trên bản build thật
 Không cần cấu hình gì để dùng Demo. Muốn bật **Cloud Mode**:
 
 1. Tạo project Supabase.
-2. Chạy lần lượt `database/001` → `002` → `003` → `004` → `005`.
+2. Chạy lần lượt `database/001` → `009` (theo thứ tự số).
 3. Tạo `.env.local` từ `.env.example`, chỉ gồm `VITE_SUPABASE_URL` và `VITE_SUPABASE_ANON_KEY`.
 
 Hướng dẫn chi tiết từng bước (Supabase, Google OAuth, Edge Function, Sentry, đưa lên mạng): [`docs/VIEC_CAN_LAM.md`](docs/VIEC_CAN_LAM.md).
@@ -194,7 +193,7 @@ src/
 ├── lib/            # sm2, readiness, search (bỏ dấu), wikiLinks, backup, theme, audio, monitoring...
 └── types/          # Schema Zod cho mọi entity
 tests/unit/         # Vitest
-tests/e2e/          # Playwright: 16 luồng (tour, mọi trang, học tập, sao lưu, Error Boundary...)
+tests/e2e/          # Playwright: 49 luồng (tour, Sổ cá nhân, Cloud offline, Focus đa tab, Drive...)
 tests/bench/        # Benchmark logic lõi (tinybench)
 scripts/            # bench-demo.mjs: đo thời gian vào Demo
 database/           # SQL schema, RLS, migration
@@ -216,6 +215,6 @@ docs/               # Nhật ký phát triển, ảnh chụp màn hình
 
 | Chặng | Trạng thái |
 | :--- | :--- |
-| 0–3 · Nền tảng, Focus Dock, Split Reader, SM-2, Thi thử, Kho lỗi sai, Thuật toán | Code xong; phần Cloud chờ chạy trên Supabase thật |
-| 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Code xong; chờ chạy thử trên Supabase + Google thật |
-| 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, Bản đồ điểm yếu, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry, Oxlint, E2E + CI, benchmark | Xong phần code; Sentry chờ bạn tạo tài khoản |
+| 0–3 · Nền tảng, Focus Dock, Split Reader, SM-2, Thi thử, Kho lỗi sai, Thuật toán | Code xong; đã chạy SQL `001`–`009` + RLS (15/15 bảng) và deploy `codeforces-sync`, `exam-generator` trên Supabase |
+| 4 · Offline Sync Queue, FTS tiếng Việt, Drive Delta Sync, Realtime | Code xong; đã deploy `google-drive` & bật Google OAuth — còn kiểm chứng chéo 2 thiết bị và tài khoản Drive/Codeforces thật |
+| 5 · Thống kê, Knowledge Graph, Recruiter Tour, ảnh Tổng kết tuần, Bản đồ điểm yếu, Báo cáo học kỳ PDF, Bảng nháp, Error Boundary + Sentry, Oxlint, E2E + CI, benchmark | Xong phần code + CI/GitHub Pages; Sentry và `ANTHROPIC_API_KEY` là tùy chọn |

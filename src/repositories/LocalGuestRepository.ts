@@ -241,9 +241,15 @@ export class LocalGuestRepository implements IRepository {
 
   readonly focusSessions = {
     create: async (input: NewFocusSession): Promise<FocusSession> => {
-      const session = FocusSessionSchema.parse({ ...NewFocusSessionSchema.parse(input), id: this.generateId() })
-      await this.db.focusSessions.add(session)
-      return session
+      const data = NewFocusSessionSchema.parse(input)
+      const session = FocusSessionSchema.parse({ ...data, id: data.id ?? this.generateId() })
+      // Hai tab có thể xác nhận cùng lúc trên trình duyệt thiếu Web Locks.
+      return this.db.transaction('rw', this.db.focusSessions, async () => {
+        const existing = await this.db.focusSessions.get(session.id)
+        if (existing) return existing
+        await this.db.focusSessions.add(session)
+        return session
+      })
     },
 
     listRecent: async (limit: number): Promise<FocusSession[]> => {

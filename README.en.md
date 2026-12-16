@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml/badge.svg)](https://github.com/thanhlampro1012/Studying-Journey-OS/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-0.17.0-3b6ea8)
-![Unit tests](https://img.shields.io/badge/unit%20tests-553%20passing-2f8f5b)
-![E2E](https://img.shields.io/badge/e2e-27%20flows-2f8f5b)
+![Unit tests](https://img.shields.io/badge/unit%20tests-600%20passing-2f8f5b)
+![E2E](https://img.shields.io/badge/e2e-49%20flows-2f8f5b)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 
 [Tiếng Việt](README.md) · **English**
@@ -73,7 +73,7 @@ flowchart LR
   REPO --> GUEST["LocalGuestRepository<br/>Dexie · IndexedDB"]
   REPO --> OFFLINE["OfflineRepository<br/>outbox · sync engine"]
   OFFLINE --> CLOUD["SupabaseRepository<br/>PostgreSQL + RLS + FTS"]
-  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync · google-drive"]
+  CLOUD --> EDGE["Edge Functions<br/>codeforces-sync · google-drive · exam-generator"]
   DOCK <-.->|private Broadcast channel| RT["Supabase Realtime"]
   UI -.->|postMessage| WORKERS["Web Workers<br/>pdf.js · deck parser · graph layout"]
   UI --- DOCK["Focus Dock<br/>Zustand + Web Audio (outside the router)"]
@@ -123,14 +123,13 @@ flowchart LR
 
 - TypeScript `strict` + `noUncheckedIndexedAccess`, no `any`.
 - **Oxlint** (hooks rules, `no-explicit-any`, regex, Vitest…): 0 errors, 0 warnings.
-- **553 unit tests** (Vitest) for the pure logic, including the sync engine, search, realtime sync, token encryption and Drive delta sync.
-- **27 Playwright E2E flows** against the production build:
+- **600 unit tests** (Vitest, 68 files) for the pure logic, including the sync engine, search, realtime sync, token encryption, Drive delta sync and AI exam parsing.
+- **49 Playwright E2E flows** against the production build:
   - entering the demo and finishing the tour; every page opens with no console errors and **no outgoing requests**;
-  - SM-2 review, adding a course, the mistake vault, editing a `[[wiki]]` note, adding an algorithm problem: data survives a reload;
-  - JSON backup → restore; submitting an exam → wrong answers land in the mistake vault;
-  - the Focus Dock keeps running across navigation, even when a page crashes;
-  - on a 375px phone: the slide-in menu navigates, `Esc` closes it, the skip link works;
-  - the English page: due-word badge, embedded app, `Ctrl+K` into IELTS, Ask Claude builds the right link.
+  - offline personal workspace, SM-2 review, adding a course, Today tasks, per-subject mistake review, editing a `[[wiki]]` note, viewing/creating PDF·Word·LaTeX·EPUB·ODS·ZIP;
+  - JSON backup → restore; composing/editing exams, AI exam generation, submitting an exam (including mocked Cloud offline exam) → wrong answers land in the mistake vault;
+  - multi-tab Focus Dock & mocked Realtime Pomodoro (single Micro-Log persistence, survives navigation/Error Boundary/YouTube);
+  - mocked Codeforces sync & Drive folder browsing, 375px mobile navigation (`Esc`, skip link), and the English page.
 - **GitHub Actions:** `verify` (lint → typecheck → unit tests → build) and `e2e` run in parallel; `deploy` publishes to GitHub Pages only when both pass.
 
 ## Performance
@@ -169,13 +168,13 @@ npm run bench       # core-logic benchmarks
 The demo needs no configuration. To enable **cloud mode**:
 
 1. Create a Supabase project.
-2. Run `database/001` → `002` → `003` → `004` → `005` in order.
+2. Run `database/001` → `009` in order.
 3. Create `.env.local` from `.env.example` with only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
 
 ## Roadmap
 
 | Stage | Status |
 | :--- | :--- |
-| 0–3 · Foundation, Focus Dock, Split Reader, SM-2, mock exams, mistake vault, algorithms | Done; cloud parts awaiting a run on a live Supabase project |
-| 4 · Offline sync queue, Vietnamese full-text search, Drive delta sync, Realtime | Done; awaiting a run on live Supabase and Google projects |
-| 5 · Analytics, knowledge graph, recruiter tour, weekly wrap-up, weak-spot radar, semester report, sketch pad, error boundary + Sentry, Oxlint, E2E + CI, benchmarks | Done |
+| 0–3 · Foundation, Focus Dock, Split Reader, SM-2, mock exams, mistake vault, algorithms | Done; SQL `001`–`009` + RLS (15/15 tables) and `codeforces-sync` / `exam-generator` Edge Functions deployed on Supabase |
+| 4 · Offline sync queue, Vietnamese full-text search, Drive delta sync, Realtime | Done; `google-drive` Edge Function and Google OAuth enabled — awaiting two-device & live Drive/Codeforces verification |
+| 5 · Analytics, knowledge graph, recruiter tour, weekly wrap-up, weak-spot radar, semester report, sketch pad, error boundary + Sentry, Oxlint, E2E + CI, benchmarks | Done (+ CI/GitHub Pages live); Sentry and `ANTHROPIC_API_KEY` are optional |

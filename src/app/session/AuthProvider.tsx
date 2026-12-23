@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userId: session?.user.id ?? null,
       signInWithGoogle: async () => {
         const client = supabase ?? (await loadSupabase()) // bấm đăng nhập khi chunk chưa tải xong -> chờ
-        if (!client) throw new Error('Bản này chưa nối tài khoản, chỉ dùng được trên máy')
+        if (!client) throw new Error('Cloud Mode chưa được cấu hình')
         const { error } = await client.auth.signInWithOAuth({
           provider: 'google',
           options: { redirectTo: window.location.origin + import.meta.env.BASE_URL },

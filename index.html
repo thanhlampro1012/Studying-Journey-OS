@@ -6,7 +6,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#fcfdff" />
+    <meta name="theme-color" content="#22272e" />
     <!--
       Áp giao diện Sáng/Tối TRƯỚC khi React tải để không nháy trắng. Chỉ nhận đúng 3 giá trị hợp lệ
       (cùng danh sách với ThemePreferenceSchema trong src/lib/theme.ts); giá trị lạ -> theo hệ thống.
@@ -19,16 +19,14 @@
         var dark = pref === 'dark' || (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
         document.documentElement.style.colorScheme = dark ? 'dark' : 'light'
-        // cùng màu với THEME_COLOR trong src/lib/theme.ts
-        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1f3b33')
       })()
     </script>
-    <meta name="description" content="StudyOS, cuốn vở điện tử của sinh viên: thời khoá biểu, giờ tự học, ghi chú, thẻ ôn, đề thi thử và sổ lỗi sai." />
+    <meta name="description" content="StudyOS — Sổ học cá nhân cho sinh viên. Quản lý môn học, tự soạn đề, luyện thi và ôn lỗi sai." />
     <title>StudyOS</title>
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="vi_VN" />
-    <meta property="og:title" content="StudyOS, cuốn vở điện tử của sinh viên" />
-    <meta property="og:description" content="Thời khoá biểu, giờ tự học, ghi chú, thẻ ôn, đề thi thử và sổ lỗi sai. Mất mạng vẫn dùng được." />
+    <meta property="og:title" content="StudyOS — Sổ học cá nhân cho sinh viên" />
+    <meta property="og:description" content="Quản lý môn học, tự soạn đề, luyện thi và ôn lỗi sai. Dùng được cả khi mất mạng." />
     <meta property="og:url" content="https://thanhlampro1012.github.io/Studying-Journey-OS/" />
     <meta property="og:image" content="https://thanhlampro1012.github.io/Studying-Journey-OS/og-cover.jpg" />
     <meta property="og:image:width" content="1200" />

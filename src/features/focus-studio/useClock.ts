@@ -20,14 +20,13 @@ export function useClock() {
 
   if (timer.status === 'idle') {
     const idleMs = config.mode === 'flowtime' ? 0 : config.focusMinutes * 60_000
-    return { text: formatClock(idleMs), progress: 0, elapsedMinutes: 0, timer }
+    return { text: formatClock(idleMs), progress: 0, timer }
   }
   const left = remainingMs(timer, now)
   const elapsed = elapsedMs(timer, now)
   return {
     text: formatClock(left ?? elapsed),
     progress: timer.plannedMs > 0 ? Math.min(1, elapsed / timer.plannedMs) : 0,
-    elapsedMinutes: elapsed / 60_000,
     timer,
   }
 }

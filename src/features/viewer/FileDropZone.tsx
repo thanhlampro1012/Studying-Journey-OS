@@ -3,6 +3,7 @@
  * Alt + O: mở/đóng panel ở mọi trang. Chỉ phản ứng khi thứ được kéo là FILE (kéo chữ/ảnh trong trang thì bỏ qua).
  */
 import { useEffect, useRef, useState } from 'react'
+import { FileUp } from 'lucide-react'
 import { useAddFiles } from './useAddFiles'
 import { useViewerStore } from './viewerStore'
 
@@ -71,13 +72,15 @@ export function FileDropZone() {
   return (
     <>
       {dragging && (
-        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background/80 print:hidden" aria-hidden>
-          <p className="hand -rotate-2 border border-border bg-card px-10 py-6 text-2xl text-primary shadow-soft">Thả tệp vào đây</p>
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center bg-background/70 backdrop-blur-sm print:hidden" aria-hidden>
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-primary bg-card px-8 py-6 text-base font-medium shadow-lg">
+            <FileUp className="size-6 text-primary" /> Thả để mở file
+          </div>
         </div>
       )}
       {errors.length > 0 && (
-        <div role="alert" className="fixed bottom-20 left-1/2 z-50 max-w-md -translate-x-1/2 rounded-md bg-destructive px-4 py-2 text-sm text-card shadow-soft print:hidden">
-          {errors.join('. ')}
+        <div role="alert" className="fixed bottom-20 left-1/2 z-50 max-w-md -translate-x-1/2 rounded-lg bg-destructive px-4 py-2 text-sm text-white shadow-lg print:hidden">
+          {errors.join(' · ')}
         </div>
       )}
     </>

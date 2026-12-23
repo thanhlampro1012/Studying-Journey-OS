@@ -24,7 +24,7 @@ import {
 const send = (frame: RefObject<HTMLIFrameElement | null>, message: string) =>
   frame.current?.contentWindow?.postMessage(message, YOUTUBE_ORIGIN)
 
-const iconButton = 'press-icon grid size-10 place-items-center rounded-md text-muted-foreground transition hover:bg-secondary hover:text-foreground'
+const iconButton = 'grid size-7 place-items-center rounded-md text-muted-foreground transition hover:bg-secondary hover:text-foreground'
 
 export function YouTubePlayer() {
   const shown = useFocusStore((s) => s.youtubeShown && s.audioSource === 'youtube')
@@ -91,19 +91,19 @@ function PlayerFrame({ item }: { item: YouTubeItem }) {
     <aside
       aria-label="Trình phát YouTube"
       className={cn(
-        'fixed bottom-[4.25rem] right-3 z-30 overflow-hidden rounded-md border border-border bg-card shadow-soft print:hidden',
+        'fixed bottom-[4.25rem] right-3 z-30 overflow-hidden rounded-xl border border-border bg-card shadow-lg print:hidden',
         compact ? 'w-56' : 'w-[min(20rem,calc(100vw-1.5rem))]',
       )}
     >
-      <div className="flex items-center pl-3">
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold" title={item.title}>
+      <div className="flex items-center gap-1 px-2 py-1">
+        <p className="min-w-0 flex-1 truncate text-xs font-medium" title={item.title}>
           {item.title}
         </p>
         <button type="button" className={iconButton} onClick={() => setCompact(!compact)} aria-label={compact ? 'Phóng to trình phát' : 'Thu gọn trình phát'}>
-          {compact ? <ChevronUp className="size-5" aria-hidden /> : <ChevronDown className="size-5" aria-hidden />}
+          {compact ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
         </button>
         <button type="button" className={iconButton} onClick={close} aria-label="Đóng trình phát YouTube">
-          <X className="size-5" aria-hidden />
+          <X className="size-4" />
         </button>
       </div>
       <iframe
@@ -118,7 +118,7 @@ function PlayerFrame({ item }: { item: YouTubeItem }) {
         onLoad={() => send(frame, LISTENING_MESSAGE)}
       />
       {error && (
-        <p role="alert" className="px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="px-2 py-1.5 text-xs text-destructive">
           {error}
         </p>
       )}

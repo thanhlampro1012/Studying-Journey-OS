@@ -1,148 +1,193 @@
 /**
- * Vẽ phiếu bé ngoan lên Canvas 2D (1200×675, vừa khung bài đăng). Tự vẽ thay vì chụp DOM: không thêm
- * thư viện, ảnh không phụ thuộc cửa sổ hay giao diện sáng tối, và luôn nét (vẽ ở scale 2).
+ * Vẽ ảnh "Tổng kết tuần" lên Canvas 2D (1200×675, tỉ lệ 16:9 để đăng mạng xã hội).
+ * Tự vẽ thay vì "chụp DOM" (html2canvas): không thêm thư viện, ảnh không phụ thuộc kích thước
+ * cửa sổ hay biến CSS, và luôn nét (vẽ ở scale 2). Màu theo GitHub Dark Dimmed / GitHub Light.
  */
-import { fitText, isGoodWeek, slipLines, type WrapupCard } from './wrapupCard'
+import { WEEKDAY_LABELS, fitText, formatDuration, type WrapupCard } from './wrapupCard'
 
 export const WRAPUP_SIZE = { width: 1200, height: 675 } as const
-export type SlipPaper = 'pink' | 'yellow' | 'green'
+export type WrapupTheme = 'dark' | 'light'
 
-/** Ba màu giấy của phiếu bé ngoan hồi mẫu giáo. */
-export const SLIP_PAPERS: Record<SlipPaper, { label: string; bg: string; edge: string }> = {
-  pink: { label: 'Hồng', bg: '#fbdfe3', edge: '#c4202e' },
-  yellow: { label: 'Vàng', bg: '#fdf0b8', edge: '#c4202e' },
-  green: { label: 'Xanh', bg: '#d9efd8', edge: '#1c6b40' },
-}
-const INK = '#43349c'
-const RED = '#c4202e'
-const TEXT = '#232048'
-const HAND = '"Playwrite VN", cursive'
-const PRINT = '"Reddit Sans", "Segoe UI", system-ui, sans-serif'
-const { width: W, height: H } = WRAPUP_SIZE
+const PALETTES = {
+  dark: { bg: '#22272e', card: '#2d333b', border: '#444c56', fg: '#adbac7', strong: '#cdd9e5', muted: '#9ea9b4', accent: '#549cf5', accentSoft: '#96d0ff', success: '#57ab5a', danger: '#e5534b' },
+  light: { bg: '#ffffff', card: '#f6f8fa', border: '#d1d9e0', fg: '#1f2328', strong: '#1f2328', muted: '#59636e', accent: '#0969da', accentSoft: '#54aeff', success: '#1a7f37', danger: '#cf222e' },
+} as const
+type Palette = (typeof PALETTES)[WrapupTheme]
 
-/** Canvas không tự tải font như trang web, phải gọi trước khi vẽ. */
-export const loadSlipFonts = () => Promise.all([document.fonts.load(`40px ${HAND}`, 'Phiếu bé ngoan'), document.fonts.load(`700 20px ${PRINT}`, 'Thứ')])
+const FONT = '"Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif'
+const PAD = 56
+const font = (weight: number, size: number) => `${weight} ${size}px ${FONT}`
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
 
-export function renderWrapup(canvas: HTMLCanvasElement, card: WrapupCard, paper: SlipPaper, owner: string, scale = 2): void {
-  canvas.width = W * scale
-  canvas.height = H * scale
+/** Vẽ toàn bộ thẻ. Canvas được đặt lại kích thước theo `scale` (2 = nét trên màn hình HiDPI). */
+export function renderWrapup(canvas: HTMLCanvasElement, card: WrapupCard, theme: WrapupTheme, scale = 2): void {
+  canvas.width = WRAPUP_SIZE.width * scale
+  canvas.height = WRAPUP_SIZE.height * scale
   const ctx = canvas.getContext('2d')
   if (!ctx) return
   ctx.scale(scale, scale)
-  const { bg, edge } = SLIP_PAPERS[paper]
-  ctx.fillStyle = bg
-  ctx.fillRect(0, 0, W, H)
-  drawFrame(ctx, edge)
-  const good = isGoodWeek(card)
+  const p = PALETTES[theme]
+  ctx.fillStyle = p.bg
+  ctx.fillRect(0, 0, WRAPUP_SIZE.width, WRAPUP_SIZE.height)
+  drawHeader(ctx, p, card)
+  drawHero(ctx, p, card)
+  drawChart(ctx, p, card)
+  drawTiles(ctx, p, card)
+  ctx.font = font(400, 15)
+  ctx.fillStyle = p.muted
+  ctx.textAlign = 'left'
+  ctx.fillText('StudyOS · dữ liệu tính ngay trên máy, không gửi đi đâu', PAD, 644)
+}
 
-  ctx.textAlign = 'center'
-  ctx.fillStyle = edge
-  ctx.font = `58px ${HAND}`
-  ctx.fillText(good ? 'Phiếu bé ngoan' : 'Phiếu học tập', W / 2, 122)
-  ctx.fillStyle = TEXT
-  ctx.font = `500 21px ${PRINT}`
-  ctx.fillText(`Tuần ${card.rangeLabel}`, W / 2, 192)
-  if (owner) {
-    ctx.fillStyle = INK
-    ctx.font = `32px ${HAND}`
-    ctx.fillText(fitText(`Tặng ${owner}`, 700, (s) => ctx.measureText(s).width), W / 2, 254)
-  }
-  drawDays(ctx, card, edge)
+function drawHeader(ctx: CanvasRenderingContext2D, p: Palette, card: WrapupCard) {
+  // Logo: quyển sách mở như favicon, thu nhỏ
+  const x = PAD
+  const y = 46
+  ctx.fillStyle = p.accent
+  ctx.beginPath()
+  ctx.roundRect(x, y, 15, 30, [4, 0, 0, 4])
+  ctx.fill()
+  ctx.fillStyle = p.accentSoft
+  ctx.beginPath()
+  ctx.roundRect(x + 17, y, 15, 30, [0, 4, 4, 0])
+  ctx.fill()
 
   ctx.textAlign = 'left'
-  ctx.fillStyle = INK
-  ctx.font = `25px ${HAND}`
-  const lines = slipLines(card)
-  const [top, step] = lines.length > 3 ? [476, 43] : [486, 48]
-  // Bên phải chừa chỗ cho con dấu, bên trái chừa bông hoa ở góc
-  const room = good ? 790 : W - 240
-  lines.forEach((line, i) => ctx.fillText(fitText(line, room, (s) => ctx.measureText(s).width), 122, top + i * step))
-  if (good) drawStamp(ctx, 1010, 520)
+  ctx.font = font(600, 22)
+  ctx.fillStyle = p.strong
+  ctx.fillText('StudyOS', x + 46, 70)
+  const w = ctx.measureText('StudyOS').width
+  ctx.font = font(400, 22)
+  ctx.fillStyle = p.muted
+  ctx.fillText('·  Tổng kết tuần', x + 46 + w + 10, 70)
+
   ctx.textAlign = 'right'
-  ctx.fillStyle = TEXT
-  ctx.font = `600 16px ${PRINT}`
-  ctx.fillText('StudyOS', W - 74, H - 62)
+  ctx.font = font(500, 20)
+  ctx.fillText(card.rangeLabel, WRAPUP_SIZE.width - PAD, 70)
 }
 
-function drawFrame(ctx: CanvasRenderingContext2D, edge: string) {
-  ctx.strokeStyle = edge
-  ctx.lineWidth = 5
-  ctx.strokeRect(28, 28, W - 56, H - 56)
-  ctx.lineWidth = 1.5
-  ctx.strokeRect(41, 41, W - 82, H - 82)
-  for (const [x, y] of [[78, 78], [W - 78, 78], [78, H - 78], [W - 78, H - 78]] as const) {
-    if (y > 400 && x > 400) continue // góc dưới phải dành cho tên app
-    flower(ctx, x, y, 21, edge)
+function drawHero(ctx: CanvasRenderingContext2D, p: Palette, card: WrapupCard) {
+  ctx.textAlign = 'left'
+  ctx.font = font(400, 19)
+  ctx.fillStyle = p.muted
+  ctx.fillText('Thời gian tập trung', PAD, 150)
+  ctx.font = font(700, 76)
+  ctx.fillStyle = p.strong
+  ctx.fillText(card.totalMinutes === 0 ? '0 giờ' : formatDuration(card.totalMinutes), PAD - 3, 228)
+
+  ctx.font = font(500, 19)
+  if (card.deltaPct === null) {
+    ctx.fillStyle = p.muted
+    ctx.fillText('Tuần trước chưa có phiên tập trung nào', PAD, 272)
+  } else {
+    const up = card.deltaPct >= 0
+    ctx.fillStyle = card.deltaPct === 0 ? p.muted : up ? p.success : p.danger
+    ctx.fillText(`${up ? '▲ +' : '▼ '}${card.deltaPct}% so với tuần trước`, PAD, 272)
   }
 }
 
-function flower(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, color: string) {
-  ctx.fillStyle = color
-  for (let i = 0; i < 5; i++) {
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate((i * 72 * Math.PI) / 180)
-    ctx.beginPath()
-    ctx.ellipse(0, -size * 0.52, size * 0.33, size * 0.45, 0, 0, Math.PI * 2)
-    ctx.fill()
-    ctx.restore()
-  }
-  ctx.beginPath()
-  ctx.arc(x, y, size * 0.24, 0, Math.PI * 2)
-  ctx.fillStyle = '#ffffff'
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(x, y, size * 0.12, 0, Math.PI * 2)
-  ctx.fillStyle = color
-  ctx.fill()
-}
+function drawChart(ctx: CanvasRenderingContext2D, p: Palette, card: WrapupCard) {
+  const left = 600
+  const right = WRAPUP_SIZE.width - PAD
+  const base = 296
+  const maxH = 150
+  const gap = 16
+  const barW = (right - left - gap * (WEEKDAY_LABELS.length - 1)) / WEEKDAY_LABELS.length
+  const max = Math.max(1, ...card.days.map((d) => d.minutes))
+  const best = card.days.reduce((b, d, i) => (d.minutes > (card.days[b]?.minutes ?? 0) ? i : b), 0)
 
-/** Bảy ô trong tuần: ngày có học được dán một bông hoa, bên dưới ghi học bao lâu. */
-function drawDays(ctx: CanvasRenderingContext2D, card: WrapupCard, edge: string) {
-  const step = 142
-  const left = W / 2 - step * 3
-  ctx.textAlign = 'center'
   card.days.forEach((d, i) => {
-    const x = left + i * step
-    const y = 338
+    const x = left + i * (barW + gap)
+    const h = d.minutes > 0 ? Math.max(6, (d.minutes / max) * maxH) : 4
+    ctx.globalAlpha = d.minutes === 0 ? 1 : i === best ? 1 : 0.55
+    ctx.fillStyle = d.minutes === 0 ? p.border : p.accent
     ctx.beginPath()
-    ctx.arc(x, y, 45, 0, Math.PI * 2)
-    ctx.fillStyle = 'rgba(255,255,255,0.72)'
+    ctx.roundRect(x, base - h, barW, h, [6, 6, 2, 2])
     ctx.fill()
-    ctx.setLineDash(d.minutes ? [] : [4, 6])
-    ctx.strokeStyle = edge
-    ctx.lineWidth = 1.6
-    ctx.stroke()
-    ctx.setLineDash([])
-    if (d.minutes) flower(ctx, x, y, 40, RED)
-    ctx.fillStyle = TEXT
-    ctx.font = `700 18px ${PRINT}`
-    ctx.fillText(d.label, x, y + 72)
-    if (d.minutes) {
-      ctx.font = `500 16px ${PRINT}`
-      ctx.fillText(d.minutes >= 60 ? `${Math.floor(d.minutes / 60)}h${d.minutes % 60 ? String(d.minutes % 60).padStart(2, '0') : ''}` : `${d.minutes} phút`, x, y + 94)
+    ctx.globalAlpha = 1
+
+    ctx.textAlign = 'center'
+    if (d.minutes > 0) {
+      ctx.font = font(500, 15)
+      ctx.fillStyle = i === best ? p.strong : p.muted
+      ctx.fillText(d.minutes >= 60 ? `${String(Math.round(d.minutes / 6) / 10).replace('.', ',')}h` : `${d.minutes}p`, x + barW / 2, base - h - 10)
+    }
+    ctx.font = font(500, 16)
+    ctx.fillStyle = p.muted
+    ctx.fillText(d.label, x + barW / 2, base + 28)
+  })
+}
+
+interface Tile {
+  label: string
+  value: string
+  sub?: string
+  dot?: string
+  span?: number
+}
+
+function drawTiles(ctx: CanvasRenderingContext2D, p: Palette, card: WrapupCard) {
+  const top = card.topSubject
+  const rows: Tile[][] = [
+    [
+      top
+        ? { label: 'Môn học nhiều nhất', value: top.name, dot: top.colorHex, sub: `${formatDuration(top.minutes)} · ${Math.round(top.share * 100)}% thời gian`, span: 2 }
+        : { label: 'Môn học nhiều nhất', value: '—', sub: 'Chưa có phiên gắn với môn học', span: 2 },
+      { label: 'Khung giờ hiệu quả', value: card.peakWindow ? `${hh(card.peakWindow.from)}–${hh(card.peakWindow.to)}` : '—' },
+      { label: 'Số ngày có học', value: `${card.activeDays}/7 ngày` },
+    ],
+    [
+      { label: 'Thẻ đã ôn', value: String(card.cardsReviewed) },
+      { label: 'Đề thi thử', value: String(card.exams), sub: card.avgScore === null ? undefined : `điểm TB ${card.avgScore}%` },
+      { label: 'Lỗi sai mới ghi lại', value: String(card.newMistakes), sub: `${card.masteredMistakes} lỗi đã thành thạo` },
+      { label: 'Bài thuật toán AC', value: String(card.solved) },
+    ],
+  ]
+  const cols = 4
+  const gap = 16
+  const colW = (WRAPUP_SIZE.width - PAD * 2 - gap * (cols - 1)) / cols
+  const tileH = 112
+  rows.forEach((row, r) => {
+    const y = 356 + r * (tileH + gap)
+    let col = 0
+    for (const t of row) {
+      const span = t.span ?? 1
+      const x = PAD + col * (colW + gap)
+      const w = colW * span + gap * (span - 1)
+      drawTile(ctx, p, t, x, y, w, tileH)
+      col += span
     }
   })
 }
 
-/** Con dấu tròn đóng hơi lệch tay. */
-function drawStamp(ctx: CanvasRenderingContext2D, x: number, y: number) {
-  ctx.save()
-  ctx.translate(x, y)
-  ctx.rotate(-0.2)
-  ctx.globalAlpha = 0.88
-  ctx.strokeStyle = RED
-  ctx.lineWidth = 5
+function drawTile(ctx: CanvasRenderingContext2D, p: Palette, t: Tile, x: number, y: number, w: number, h: number) {
+  ctx.fillStyle = p.card
+  ctx.strokeStyle = p.border
+  ctx.lineWidth = 1.5
   ctx.beginPath()
-  ctx.arc(0, 0, 66, 0, Math.PI * 2)
+  ctx.roundRect(x, y, w, h, 12)
+  ctx.fill()
   ctx.stroke()
-  ctx.lineWidth = 1.8
-  ctx.beginPath()
-  ctx.arc(0, 0, 57, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.fillStyle = RED
-  ctx.textAlign = 'center'
-  ctx.font = `27px ${HAND}`
-  ctx.fillText('Ngoan', 0, 8)
-  ctx.restore()
+
+  ctx.textAlign = 'left'
+  ctx.font = font(400, 16)
+  ctx.fillStyle = p.muted
+  ctx.fillText(t.label, x + 20, y + 32)
+
+  let vx = x + 20
+  if (t.dot) {
+    ctx.fillStyle = t.dot
+    ctx.beginPath()
+    ctx.arc(vx + 6, y + 63, 6, 0, Math.PI * 2)
+    ctx.fill()
+    vx += 22
+  }
+  ctx.font = font(600, 28)
+  ctx.fillStyle = p.strong
+  ctx.fillText(fitText(t.value, x + w - 20 - vx, (s) => ctx.measureText(s).width), vx, y + 73)
+  if (t.sub) {
+    ctx.font = font(400, 15)
+    ctx.fillStyle = p.muted
+    ctx.fillText(fitText(t.sub, w - 40, (s) => ctx.measureText(s).width), x + 20, y + 98)
+  }
 }

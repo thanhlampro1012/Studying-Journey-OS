@@ -8,12 +8,12 @@ test('nộp bài thi thử, câu sai tự động vào Kho lỗi sai', async ({ 
   await enterDemo(page)
 
   // Trước khi thi: Kho lỗi sai chưa có câu chia mạng con này
-  await page.getByRole('link', { name: 'Sổ lỗi sai' }).click()
-  await expect(page.getByRole('heading', { name: /Sổ lỗi sai/ })).toBeVisible()
+  await page.getByRole('link', { name: 'Kho lỗi sai' }).click()
+  await expect(page.getByRole('heading', { name: /Kho lỗi sai/ })).toBeVisible()
   await expect(page.getByText('192.168.10.0/24')).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Thi thử' }).click()
-  await page.getByRole('link', { name: 'Làm bài' }).first().click()
+  await page.getByRole('link', { name: 'Thi thường' }).first().click()
   await page.getByRole('button', { name: 'Bắt đầu làm bài' }).click()
 
   // Câu 1: cần 50 host -> đúng là /26; cố tình chọn /25
@@ -29,13 +29,13 @@ test('nộp bài thi thử, câu sai tự động vào Kho lỗi sai', async ({ 
   await expect(page.getByRole('heading', { name: 'Tự chấm câu tự luận' })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Chưa đúng' }).first()).toHaveAttribute('aria-checked', 'true')
   await expect(page.getByRole('radio', { name: 'Đúng', exact: true }).first()).toBeDisabled()
-  await page.getByRole('button', { name: 'Xem điểm' }).click()
+  await page.getByRole('button', { name: 'Xem kết quả' }).click()
 
   await expect(page).toHaveURL(/\/exam\/attempts\//)
-  await expect(page.getByText(/Đúng 0 trên 8 câu/)).toBeVisible()
+  await expect(page.getByText(/Đúng 0\/8/)).toBeVisible()
   await expect(page.getByText(/câu sai đã vào/)).toBeVisible()
 
-  await page.getByRole('link', { name: 'Sổ lỗi sai' }).last().click()
+  await page.getByRole('link', { name: 'Kho lỗi sai' }).last().click()
   await expect(page).toHaveURL(/\/mistakes/)
   await expect(page.getByText('192.168.10.0/24').first()).toBeVisible()
 

@@ -95,7 +95,7 @@ describe('Lưu trữ tương thích ngược', () => {
   const old = {
     timer: { status: 'idle' },
     config: { mode: 'pomodoro', focusMinutes: 50, breakMinutes: 10 },
-    mix: { binauralHz: 16, binauralGain: 0, brownNoiseGain: 0.3, pinkNoiseGain: 0, rainGain: 0, cicadaGain: 0 },
+    mix: { binauralHz: 16, binauralGain: 0, brownNoiseGain: 0.3, pinkNoiseGain: 0, rainGain: 0 },
     masterVolume: 0.5,
     activePresetId: null,
     activePresetName: null,
@@ -122,6 +122,6 @@ describe('Lưu trữ tương thích ngược', () => {
 describe('Cảnh âm thanh chọn nhanh', () => {
   it('mỗi cảnh nhận ra chính nó; bộ trộn tự chỉnh thì không khớp cảnh nào', () => {
     for (const sc of SOUND_SCENES) expect(matchScene({ binauralHz: 10, ...sc.gains })).toBe(sc.id)
-    expect(matchScene({ binauralHz: 10, binauralGain: 0.33, brownNoiseGain: 0, pinkNoiseGain: 0, rainGain: 0, cicadaGain: 0 })).toBeNull()
+    expect(matchScene({ binauralHz: 10, binauralGain: 0.33, brownNoiseGain: 0, pinkNoiseGain: 0, rainGain: 0 })).toBeNull()
   })
 })

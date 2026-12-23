@@ -32,15 +32,11 @@ export type DataMode = 'guest' | 'personal' | 'cloud'
 
 export interface ProfileRepository {
   get(): Promise<Profile | null>
-  /** Ghi tên lên nhãn vở. Sổ mới chưa có hồ sơ thì tạo luôn. */
-  rename(displayName: string): Promise<Profile>
 }
 
 export interface SubjectRepository {
   /** Môn học chưa lưu trữ, sắp theo ngày thi gần nhất trước. */
   list(): Promise<Subject[]>
-  /** Môn đã cất vào tủ, xếp theo tên. */
-  archived(): Promise<Subject[]>
   getById(id: string): Promise<Subject | null>
   create(input: NewSubject): Promise<Subject>
   update(id: string, patch: SubjectPatch): Promise<Subject>
@@ -157,5 +153,3 @@ export function compareByExamDate(a: Subject, b: Subject): number {
   if (b.examDate === null) return -1
   return a.examDate.localeCompare(b.examDate)
 }
-
-export const compareByName = (a: Subject, b: Subject): number => a.name.localeCompare(b.name, 'vi')

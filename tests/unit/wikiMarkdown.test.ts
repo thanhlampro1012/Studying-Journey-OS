@@ -14,9 +14,9 @@ describe('wikiLinksToMarkdown', () => {
   })
 
   it('khứ hồi qua href', () => {
-    const md = wikiLinksToMarkdown('[[Dijkstra hay Bellman-Ford, khi nào dùng cái nào?]]')
+    const md = wikiLinksToMarkdown('[[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]]')
     const href = /\((#wiki:[^)]+)\)/.exec(md)?.[1]
-    expect(wikiTargetFromHref(href)).toBe('Dijkstra hay Bellman-Ford, khi nào dùng cái nào?')
+    expect(wikiTargetFromHref(href)).toBe('Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?')
   })
 
   it('href thường hoặc hỏng -> null', () => {

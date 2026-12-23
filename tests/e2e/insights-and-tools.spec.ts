@@ -5,24 +5,23 @@
 import { expect, test } from '@playwright/test'
 import { enterDemo } from './helpers'
 
-test('Thống kê: bảng điểm các môn + phiếu bé ngoan mở bằng ?wrapup=1', async ({ page }) => {
+test('Thống kê: radar điểm yếu + ảnh tổng kết tuần mở bằng ?wrapup=1', async ({ page }) => {
   await enterDemo(page)
   await page.goto('analytics?wrapup=1')
-  await expect(page.getByRole('heading', { name: 'Bảng điểm các môn' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Bản đồ điểm yếu theo môn học' })).toBeVisible()
   const wrapup = page.getByRole('dialog')
-  await expect(wrapup.getByRole('img', { name: /^Phiếu tuần/ })).toBeVisible()
+  await expect(wrapup.getByRole('img', { name: /Tổng kết tuần/ })).toBeVisible()
   await wrapup.getByRole('button', { name: 'Đóng' }).click()
   await expect(wrapup).toBeHidden()
 })
 
-test('Báo cáo học kỳ: đổi khoảng thời gian, có nút lưu PDF', async ({ page }) => {
+test('Báo cáo học kỳ: đổi khoảng thời gian, có nút Xuất PDF', async ({ page }) => {
   await enterDemo(page)
   await page.goto('report')
-  await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo học kỳ' })).toBeVisible()
-  await page.getByLabel('Khoảng thời gian').selectOption({ label: 'Từ trước tới nay' })
-  await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo học kỳ' })).toBeVisible()
-  await expect(page.getByRole('article', { name: 'Báo cáo học kỳ' })).toContainText('Từ trước tới nay')
-  await expect(page.getByRole('button', { name: /lưu PDF/ })).toBeEnabled()
+  await expect(page.getByRole('heading', { level: 1, name: /Báo cáo tổng kết/ })).toBeVisible()
+  await page.getByRole('radiogroup', { name: 'Khoảng thời gian' }).getByRole('radio', { name: 'Toàn bộ' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo tổng kết · Toàn bộ dữ liệu' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Xuất PDF/ })).toBeEnabled()
 })
 
 test('Bảng nháp Alt + D: vẽ, hoàn tác, tự lưu qua tải lại', async ({ page }) => {
@@ -41,14 +40,15 @@ test('Bảng nháp Alt + D: vẽ, hoàn tác, tự lưu qua tải lại', async 
   }
   await draw(60)
   await draw(160)
-  const strokes = () => page.evaluate(() => JSON.parse(localStorage.getItem('studyos:scratchpad') ?? 'null')?.strokes?.length)
-  await expect.poll(strokes).toBe(2)
+  await expect(pad.getByRole('status')).toHaveText(/^2 nét/)
   await pad.getByRole('button', { name: 'Hoàn tác' }).click()
-  await expect.poll(strokes).toBe(1)
+  await expect(pad.getByRole('status')).toHaveText(/^1 nét/)
+
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('studyos:scratchpad') ?? 'null')?.strokes?.length)).toBe(1)
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Vở các môn' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Môn học học kỳ này' })).toBeVisible()
   await page.keyboard.press('Alt+d')
-  await expect(page.getByRole('complementary', { name: 'Bảng nháp' }).getByRole('status')).toHaveText('Tự lưu trên máy này')
+  await expect(page.getByRole('complementary', { name: 'Bảng nháp' }).getByRole('status')).toHaveText(/^1 nét/)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('complementary', { name: 'Bảng nháp' })).toBeHidden()
 })
@@ -64,11 +64,11 @@ test.describe('Error Boundary', () => {
     await enterDemo(page)
     await page.getByRole('button', { name: /Bắt đầu/ }).first().click()
 
-    await page.getByRole('navigation').getByRole('link', { name: 'Sơ đồ ghi chú' }).click()
-    const alert = page.getByRole('alert').filter({ hasText: 'Trang này bị trục trặc' })
+    await page.getByRole('navigation').getByRole('link', { name: 'Đồ thị tri thức' }).click()
+    const alert = page.getByRole('alert').filter({ hasText: 'Trang này gặp lỗi' })
     await expect(alert).toBeVisible()
     await expect(page.getByRole('navigation')).toBeVisible()
-    await expect(page.locator('footer[aria-label="Thước giờ"]')).toBeVisible()
+    await expect(page.locator('footer[aria-label="Focus Dock"]')).toBeVisible()
 
     await page.getByRole('navigation').getByRole('link', { name: 'Thống kê' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Thống kê' })).toBeVisible()

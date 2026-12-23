@@ -32,10 +32,6 @@ interface SessionState {
   /** null = chưa chọn chế độ -> hiển thị màn hình chào. */
   mode: DataMode | null
   setMode: (mode: DataMode | null) => void
-  /** Tên vừa viết trên nhãn ở màn hình chào, chờ sổ mở xong thì ghi vào hồ sơ. */
-  pendingOwner: string | null
-  openPersonal: (owner: string) => void
-  clearPendingOwner: () => void
 }
 
 export const useSessionStore = create<SessionState>((set) => ({
@@ -44,10 +40,4 @@ export const useSessionStore = create<SessionState>((set) => ({
     writeStoredMode(mode)
     set({ mode })
   },
-  pendingOwner: null,
-  openPersonal: (owner) => {
-    writeStoredMode('personal')
-    set({ mode: 'personal', pendingOwner: owner.trim() || null })
-  },
-  clearPendingOwner: () => set({ pendingOwner: null }),
 }))

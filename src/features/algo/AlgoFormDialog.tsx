@@ -1,8 +1,6 @@
-/** Hộp thoại thêm / sửa bài, kèm ghi chú và lời giải. `problem` có giá trị = chế độ sửa. */
-import { useState, type FormEvent } from 'react'
-import { Dialog, Field, field } from '@/components/Dialog'
-import { button } from '@/components/paper'
-import { cn } from '@/lib/cn'
+/** Hộp thoại thêm / sửa bài + Snippet Vault. `problem` có giá trị = chế độ sửa. */
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { X } from 'lucide-react'
 import { NewAlgoProblemSchema, type AlgoPlatform, type AlgoProblem, type AlgoStatus } from '@/types/domain'
 import { ALGO_PLATFORMS, ALGO_STATUSES } from './lib/algoStats'
 import { useAlgoActions } from './useAlgo'
@@ -12,7 +10,8 @@ interface Props {
   onClose: () => void
 }
 
-const area = cn(field, 'resize-y font-mono text-sm')
+const field = 'mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
+const area = `${field} resize-y font-mono text-[13px]`
 
 export function AlgoFormDialog({ problem, onClose }: Props) {
   const { create, update } = useAlgoActions()
@@ -30,6 +29,8 @@ export function AlgoFormDialog({ problem, onClose }: Props) {
     notesMd: problem?.notesMd ?? '',
   })
   const [error, setError] = useState<string | null>(null)
+  const titleRef = useRef<HTMLInputElement>(null)
+  useEffect(() => titleRef.current?.focus(), [])
 
   const set = <K extends keyof typeof v>(k: K, value: (typeof v)[K]) => setV((s) => ({ ...s, [k]: value }))
 
@@ -56,39 +57,100 @@ export function AlgoFormDialog({ problem, onClose }: Props) {
   }
 
   return (
-    <Dialog title={problem ? 'Sửa bài' : 'Thêm bài'} onClose={onClose} className="max-w-2xl">
-      <form onSubmit={(e) => void submit(e)} className="space-y-4">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_9rem]">
-          <Field label="Tên bài"><input autoFocus value={v.title} onChange={(e) => set('title', e.target.value)} className={field} placeholder="Dijkstra?" /></Field>
-          <Field label="Mã bài"><input value={v.externalId} onChange={(e) => set('externalId', e.target.value)} className={field} placeholder="CF-20C" /></Field>
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto scrim p-4" onMouseDown={onClose}>
+      <form
+        role="dialog"
+        aria-modal="true"
+        aria-label={problem ? 'Sửa bài thuật toán' : 'Thêm bài thuật toán'}
+        onSubmit={(e) => void submit(e)}
+        onKeyDown={(e) => e.key === 'Escape' && onClose()}
+        onMouseDown={(e) => e.stopPropagation()}
+        className="w-full max-w-2xl rounded-xl border border-border bg-card p-5 shadow-soft"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold">{problem ? 'Sửa bài' : 'Thêm bài'}</h2>
+          <button type="button" onClick={onClose} className="rounded-md p-1 text-muted-foreground hover:bg-secondary" aria-label="Đóng">
+            <X className="size-4" />
+          </button>
         </div>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1fr_1fr_7rem]">
-          <Field label="Nền tảng">
-            <select value={v.platform} onChange={(e) => set('platform', e.target.value as AlgoPlatform)} className={field}>
-              {ALGO_PLATFORMS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Trạng thái">
-            <select value={v.status} onChange={(e) => set('status', e.target.value as AlgoStatus)} className={field}>
-              {ALGO_STATUSES.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
-            </select>
-          </Field>
-          <Field label="Độ khó"><input value={v.rating} onChange={(e) => set('rating', e.target.value)} inputMode="numeric" className={field} placeholder="1500" /></Field>
-        </div>
-        <Field label="Dạng bài" hint="Cách nhau dấu phẩy."><input value={v.tags} onChange={(e) => set('tags', e.target.value)} className={field} placeholder="dp, greedy" /></Field>
-        <Field label="Đường dẫn đề bài"><input value={v.url} onChange={(e) => set('url', e.target.value)} type="url" className={field} placeholder="https://codeforces.com/contest/20/problem/C" /></Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Độ phức tạp thời gian"><input value={v.timeComplexity} onChange={(e) => set('timeComplexity', e.target.value)} className={cn(field, 'font-mono')} placeholder="O(n log n)" /></Field>
-          <Field label="Độ phức tạp bộ nhớ"><input value={v.spaceComplexity} onChange={(e) => set('spaceComplexity', e.target.value)} className={cn(field, 'font-mono')} placeholder="O(n)" /></Field>
-        </div>
-        <Field label="Ý tưởng, chỗ hay vấp" hint="Viết được Markdown và công thức $LaTeX$."><textarea value={v.notesMd} onChange={(e) => set('notesMd', e.target.value)} rows={3} className={area} /></Field>
-        <Field label="Lời giải"><textarea value={v.snippetCode} onChange={(e) => set('snippetCode', e.target.value)} rows={8} spellCheck={false} className={area} /></Field>
 
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <footer className="flex justify-end">
-          <button type="submit" disabled={create.isPending || update.isPending} className={button.main}>Lưu</button>
-        </footer>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_8rem]">
+          <label className="block text-sm font-medium">
+            Tên bài
+            <input ref={titleRef} value={v.title} onChange={(e) => set('title', e.target.value)} className={field} placeholder="VD: Dijkstra?" />
+          </label>
+          <label className="block text-sm font-medium">
+            Mã bài
+            <input value={v.externalId} onChange={(e) => set('externalId', e.target.value)} className={field} placeholder="CF-20C" />
+          </label>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-4">
+          <label className="block text-sm font-medium">
+            Nền tảng
+            <select value={v.platform} onChange={(e) => set('platform', e.target.value as AlgoPlatform)} className={field}>
+              {ALGO_PLATFORMS.map((x) => (
+                <option key={x.value} value={x.value}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Trạng thái
+            <select value={v.status} onChange={(e) => set('status', e.target.value as AlgoStatus)} className={field}>
+              {ALGO_STATUSES.map((x) => (
+                <option key={x.value} value={x.value}>
+                  {x.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">
+            Rating
+            <input value={v.rating} onChange={(e) => set('rating', e.target.value)} inputMode="numeric" className={field} placeholder="1500" />
+          </label>
+          <label className="block text-sm font-medium">
+            Tags
+            <input value={v.tags} onChange={(e) => set('tags', e.target.value)} className={field} placeholder="dp, greedy" />
+          </label>
+        </div>
+        <label className="mt-3 block text-sm font-medium">
+          Link đề bài
+          <input value={v.url} onChange={(e) => set('url', e.target.value)} type="url" className={field} placeholder="https://codeforces.com/contest/20/problem/C" />
+        </label>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <label className="block text-sm font-medium">
+            Độ phức tạp thời gian
+            <input value={v.timeComplexity} onChange={(e) => set('timeComplexity', e.target.value)} className={`${field} font-mono`} placeholder="O(n log n)" />
+          </label>
+          <label className="block text-sm font-medium">
+            Độ phức tạp bộ nhớ
+            <input value={v.spaceComplexity} onChange={(e) => set('spaceComplexity', e.target.value)} className={`${field} font-mono`} placeholder="O(n)" />
+          </label>
+        </div>
+        <label className="mt-3 block text-sm font-medium">
+          Ý tưởng / ghi chú <span className="font-normal text-muted-foreground">(Markdown, $LaTeX$)</span>
+          <textarea value={v.notesMd} onChange={(e) => set('notesMd', e.target.value)} rows={3} className={area} />
+        </label>
+        <label className="mt-3 block text-sm font-medium">
+          Snippet Vault <span className="font-normal text-muted-foreground">(template code lời giải)</span>
+          <textarea value={v.snippetCode} onChange={(e) => set('snippetCode', e.target.value)} rows={8} spellCheck={false} className={area} />
+        </label>
+
+        {error && (
+          <p role="alert" className="mt-2 text-xs text-destructive">
+            {error}
+          </p>
+        )}
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm hover:bg-secondary">
+            Hủy
+          </button>
+          <button type="submit" disabled={create.isPending || update.isPending} className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
+            Lưu
+          </button>
+        </div>
       </form>
-    </Dialog>
+    </div>
   )
 }

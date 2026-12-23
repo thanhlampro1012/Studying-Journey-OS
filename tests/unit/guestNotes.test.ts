@@ -55,7 +55,7 @@ describe('Guest notes CRUD', () => {
     const { repo } = setup()
     const updated = await repo.notes.update('note_dijkstra', { contentMd: 'Giờ chỉ link [[Bellman-Ford]]' })
     expect(updated.wikiLinks).toEqual(['Bellman-Ford'])
-    expect(updated.title).toBe('Dijkstra hay Bellman-Ford, khi nào dùng cái nào?')
+    expect(updated.title).toBe('Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?')
     expect(updated.updatedAt > '2026-12-01').toBe(true)
   })
 

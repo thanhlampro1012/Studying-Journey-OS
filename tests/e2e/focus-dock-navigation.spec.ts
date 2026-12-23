@@ -10,9 +10,9 @@ test('chuyển trang không làm ngắt đồng hồ Pomodoro và âm thanh', as
   page.on('pageerror', (e) => errors.push(e.message))
   await enterDemo(page)
 
-  const dock = page.getByRole('contentinfo', { name: 'Thước giờ' })
+  const dock = page.getByRole('contentinfo', { name: 'Focus Dock' })
   await dock.getByRole('button', { name: 'Bắt đầu' }).click()
-  await dock.getByRole('button', { name: 'Bật âm thanh nền' }).click()
+  await dock.getByRole('button', { name: 'Bật âm thanh tập trung' }).click()
   await expect(dock.getByRole('button', { name: 'Tạm dừng' })).toBeVisible()
 
   // Đợi đồng hồ chạy ít nhất 1 giây
@@ -20,16 +20,16 @@ test('chuyển trang không làm ngắt đồng hồ Pomodoro và âm thanh', as
   let last = await dockSeconds(page)
 
   for (const [link, url] of [
-    ['Đọc và ghi', /\/reader/],
+    ['Split Reader', /\/reader/],
     ['Thi thử', /\/exam/],
     ['Thống kê', /\/analytics/],
-    ['Bàn học', /(\/|Studying-Journey-OS)$/],
+    ['Môn học', /(\/|Studying-Journey-OS)$/],
   ] as const) {
     await page.getByRole('link', { name: link, exact: true }).click()
     await expect(page).toHaveURL(url)
     // Vẫn đang chạy, vẫn bật âm thanh, và thời gian chỉ giảm — không bao giờ quay về 25:00
     await expect(dock.getByRole('button', { name: 'Tạm dừng' })).toBeVisible()
-    await expect(dock.getByRole('button', { name: 'Tắt âm thanh nền' })).toHaveAttribute('aria-pressed', 'true')
+    await expect(dock.getByRole('button', { name: 'Tắt âm thanh tập trung' })).toHaveAttribute('aria-pressed', 'true')
     const now = await dockSeconds(page)
     expect(now).toBeLessThanOrEqual(last)
     last = now

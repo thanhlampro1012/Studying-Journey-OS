@@ -1,18 +1,16 @@
 /**
- * Nhờ Claude ra đề: tả đề cần có (bằng lời hoặc chọn đề mẫu) + chọn tài liệu -> Claude đối chiếu.
- * Thiếu tài liệu cho phần nào -> báo lại, người dùng chọn bổ sung hoặc "tạo với phần đang có".
+ * Tạo đề bằng AI: mô tả form đề (bằng lời hoặc chọn file) + chọn tài liệu -> Claude đối chiếu.
+ * Thiếu tài liệu cho phần nào trong form đề -> báo lại, người dùng chọn bổ sung hoặc "tạo với phần đang có".
  * Đủ -> tạo đề, kiểm tra bằng Zod, lưu, rồi mở trình sửa đề để xem lại trước khi thi.
  *
- * Đường API (Cloud + server có key) và đường chép dán qua claude.ai dùng chung một bộ xử lý kết quả (`handleResult`).
+ * Đường API (Cloud + server có key) và đường chép–dán claude.ai dùng chung một bộ xử lý kết quả (`handleResult`).
  */
 import { useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Dialog, Field, field } from '@/components/Dialog'
-import { button } from '@/components/paper'
+import { AlertTriangle, FilePlus2, Sparkles, X } from 'lucide-react'
 import { useAuth } from '@/app/session/AuthProvider'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useDocumentActions, useDocumentStore, useLocalDocuments } from '@/features/reader/useReaderData'
-import { cn } from '@/lib/cn'
 import { parseOfficeInWorker } from '@/features/viewer/lib/officeClient'
 import { peekSupabase } from '@/lib/supabaseClient'
 import type { Subject } from '@/types/domain'
@@ -21,6 +19,8 @@ import { aiExamApi, AiExamError } from './aiExamService'
 import { AiExamResultSchema, aiExamToBank, buildExamPrompt, describeRequest, MAX_AI_QUESTIONS, parseAiExamText, type AiExamResult, type ExamRequest } from './lib/aiExam'
 import { prepareDocuments } from './lib/aiExamDocs'
 import { useExamActions } from './useExams'
+
+const field = 'mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-primary/40'
 
 interface Props {
   subjects: Subject[]
@@ -54,7 +54,7 @@ export function AiExamDialog({ subjects, onClose, onSaved }: Props) {
   const client = mode === 'cloud' ? peekSupabase() : null
   const status = useQuery({
     queryKey: ['cloud', 'ai-exam', 'status', userId],
-    queryFn: () => (client ? aiExamApi.status(client) : Promise.reject(new Error('Cần đăng nhập'))),
+    queryFn: () => (client ? aiExamApi.status(client) : Promise.reject(new Error('Cần Cloud Mode'))),
     enabled: client !== null,
     staleTime: 60_000,
     retry: false,
@@ -75,9 +75,7 @@ export function AiExamDialog({ subjects, onClose, onSaved }: Props) {
     format, formatFileName: formatDoc?.fileName ?? null, documentNames: studyDocs.map((d) => d.fileName),
     questionCount: count, timeLimitMinutes: minutes, force,
   })
-  const problem = !allDocs.length
-    ? 'Claude chỉ ra đề từ bài của bạn, nên thêm ít nhất một tệp: slide, giáo trình hoặc đề cương.'
-    : !format.trim() && !formatDoc ? 'Tả đề bạn cần, hoặc chọn một đề mẫu.' : studyDocs.length === 0 ? 'Chọn ít nhất một tài liệu để ra đề.' : null
+  const problem = !format.trim() && !formatDoc ? 'Hãy mô tả form đề hoặc chọn file form đề.' : studyDocs.length === 0 ? 'Hãy chọn ít nhất một tài liệu để ra đề.' : null
 
   const toggle = (id: string) => setPicked((s) => {
     const next = new Set(s)
@@ -104,10 +102,10 @@ export function AiExamDialog({ subjects, onClose, onSaved }: Props) {
 
   const handleResult = async (result: AiExamResult, force: boolean) => {
     if (result.status === 'missing' && !force) {
-      setMissing(result.missing.length ? result.missing : [{ requirement: 'Tài liệu chưa đủ để ra đề này', detail: result.notes }])
+      setMissing(result.missing.length ? result.missing : [{ requirement: 'Tài liệu chưa đủ cho form đề', detail: result.notes }])
       return
     }
-    const bank = aiExamToBank(result, { subjectId: subjectId || null, fallbackTitle: subject ? `Đề ${subject.name}` : 'Đề Claude ra', timeLimitMinutes: minutes })
+    const bank = aiExamToBank(result, { subjectId: subjectId || null, fallbackTitle: subject ? `Đề AI · ${subject.name}` : 'Đề tạo bằng AI', timeLimitMinutes: minutes })
     if (!bank.ok) return setErrors(bank.errors)
     const saved = await createBank.mutateAsync(bank.bank)
     onSaved(saved.id, bank.warnings)
@@ -135,10 +133,10 @@ export function AiExamDialog({ subjects, onClose, onSaved }: Props) {
     const res = await aiExamApi.generate(client, describeRequest(request(force)), prepared.docs)
     void status.refetch()
     const parsed = AiExamResultSchema.safeParse(res.result)
-    if (!parsed.success) throw new Error('Kết quả của Claude không đúng định dạng đề. Thử lại lần nữa nhé.')
+    if (!parsed.success) throw new Error('Kết quả của Claude không đúng định dạng đề. Hãy thử lại.')
     setMissing(null)
     await handleResult(parsed.data, force)
-  }, 'Claude đang đọc tài liệu và ra đề, thường mất một đến hai phút.')
+  }, 'Claude đang đọc tài liệu và ra đề… thường mất 1–2 phút.')
 
   const submitPasted = (text: string) => run(async () => {
     const parsed = parseAiExamText(text)
@@ -147,7 +145,7 @@ export function AiExamDialog({ subjects, onClose, onSaved }: Props) {
     await handleResult(parsed.result, forced)
   }, 'Đang kiểm tra và lưu đề…')
 
-  /** Đồng ý tạo với phần đang có: đường API gọi lại ngay; đường chép dán đổi prompt để chép lại. */
+  /** Đồng ý tạo với phần đang có: đường API gọi lại ngay; đường chép–dán đổi prompt để chép lại. */
   const acceptPartial = () => {
     setForced(true)
     if (!showManual) void generate(true)
@@ -155,79 +153,105 @@ export function AiExamDialog({ subjects, onClose, onSaved }: Props) {
   }
 
   return (
-    <Dialog title="Nhờ Claude ra đề" onClose={() => !busy && onClose()} className="max-w-2xl">
-      <div className="space-y-5">
-        <Field label="Đề cần có những gì?">
-          <textarea autoFocus value={format} onChange={(e) => setFormat(e.target.value)} rows={4} className={cn(field, 'resize-y')} placeholder="Đề cuối kỳ 60 phút, 40 câu: 30 câu trắc nghiệm chương 1 đến 4, 8 câu điền đáp án về chia mạng con, 2 câu tự luận về TCP." />
-        </Field>
-        {allDocs.length > 0 && (
-          <Field label="Theo một đề mẫu" hint="Không bắt buộc.">
-            <select value={formatDocId} onChange={(e) => setFormatDocId(e.target.value)} className={field}>
-              <option value="">Không dùng đề mẫu</option>
-              {allDocs.map((d) => <option key={d.id} value={d.id}>{d.fileName}</option>)}
-            </select>
-          </Field>
-        )}
+    <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto scrim p-4" onMouseDown={() => !busy && onClose()}>
+      <div role="dialog" aria-modal="true" aria-labelledby="ai-exam-title" onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.key === 'Escape' && !busy && onClose()}
+        className="animate-dialog-in flex max-h-[90vh] w-full max-w-2xl flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card p-5 shadow-soft">
+        <div className="flex items-center justify-between">
+          <h2 id="ai-exam-title" className="flex items-center gap-2 font-semibold"><Sparkles className="size-4 text-primary" aria-hidden /> Tạo đề bằng AI</h2>
+          <button type="button" onClick={onClose} disabled={!!busy} className="press-icon rounded-md p-1 text-muted-foreground hover:bg-secondary" aria-label="Đóng" autoFocus><X className="size-4" /></button>
+        </div>
+
+        <label className="block text-sm">
+          <span className="font-medium">Mô tả form đề</span>
+          <textarea value={format} onChange={(e) => setFormat(e.target.value)} rows={4} className={field}
+            placeholder={'VD: Đề cuối kỳ 60 phút, 40 câu: 30 trắc nghiệm (chương 1–4), 8 điền đáp án ngắn về chia mạng con, 2 câu tự luận về TCP.'} />
+        </label>
+        <label className="block text-sm">
+          <span className="text-muted-foreground">Hoặc chọn file form đề / đề mẫu (tuỳ chọn)</span>
+          <select value={formatDocId} onChange={(e) => setFormatDocId(e.target.value)} className={field}>
+            <option value="">— Không dùng file —</option>
+            {allDocs.map((d) => <option key={d.id} value={d.id}>{d.fileName}</option>)}
+          </select>
+        </label>
 
         <fieldset className="text-sm">
-          <legend className="font-medium">Ra đề từ tài liệu nào?</legend>
-          {allDocs.length > 0 ? (
-            <ul className="mt-1 max-h-48 overflow-y-auto border-y border-border">
-              {allDocs.filter((d) => d.id !== formatDocId).map((d) => (
-                <li key={d.id} className="border-b border-border last:border-0">
-                  <label className="flex min-h-11 cursor-pointer items-center gap-3 hover:bg-secondary">
-                    <input type="checkbox" checked={picked.has(d.id)} onChange={() => toggle(d.id)} className="ml-1 size-4 accent-primary" />
-                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{d.fileName}</span>
-                    {d.subjectId && d.subjectId === subjectId && <span className="pr-2 text-muted-foreground">môn này</span>}
-                  </label>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="mt-1 text-muted-foreground">Trên máy chưa có tài liệu nào.</p>}
-          <button type="button" onClick={() => fileInput.current?.click()} disabled={add.isPending} className={cn(button.plain, 'mt-2')}>Thêm tệp từ máy</button>
+          <legend className="font-medium">Tài liệu để ra đề</legend>
+          <ul className="mt-1 max-h-44 space-y-0.5 overflow-y-auto rounded-md border border-border p-1">
+            {allDocs.filter((d) => d.id !== formatDocId).map((d) => (
+              <li key={d.id}>
+                <label className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-secondary">
+                  <input type="checkbox" checked={picked.has(d.id)} onChange={() => toggle(d.id)} className="size-4 accent-primary" />
+                  <span className="min-w-0 flex-1 truncate">{d.fileName}</span>
+                  {d.subjectId && d.subjectId === subjectId && <span className="text-xs text-muted-foreground">môn này</span>}
+                </label>
+              </li>
+            ))}
+            {allDocs.length === 0 && <li className="px-2 py-3 text-center text-muted-foreground">Chưa có tài liệu nào trong kho. Thêm file từ máy bên dưới.</li>}
+          </ul>
+          <button type="button" onClick={() => fileInput.current?.click()} disabled={add.isPending} className="pressable mt-2 flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 hover:bg-secondary disabled:opacity-60">
+            <FilePlus2 className="size-4" aria-hidden /> Thêm file từ máy
+          </button>
           <input ref={fileInput} type="file" multiple hidden aria-label="Thêm tài liệu từ máy" onChange={(e) => void addFromDevice(e.target.files)} />
         </fieldset>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1fr_7rem_7rem]">
-          <Field label="Môn" className="col-span-2 sm:col-span-1">
+        <div className="grid gap-3 text-sm sm:grid-cols-3">
+          <label>Môn
             <select value={subjectId} onChange={(e) => setSubjectId(e.target.value)} className={field}>
               <option value="">Không gắn môn</option>
               {subjects.filter((s) => !s.isArchived).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-          </Field>
-          <Field label="Số câu"><input type="number" min={1} max={MAX_AI_QUESTIONS} value={count} onChange={(e) => setCount(Math.min(MAX_AI_QUESTIONS, Math.max(1, Number(e.target.value) || 1)))} className={field} /></Field>
-          <Field label="Số phút"><input type="number" min={1} max={240} value={minutes} onChange={(e) => setMinutes(Math.min(240, Math.max(1, Number(e.target.value) || 1)))} className={field} /></Field>
+          </label>
+          <label>Số câu
+            <input type="number" min={1} max={MAX_AI_QUESTIONS} value={count} onChange={(e) => setCount(Math.min(MAX_AI_QUESTIONS, Math.max(1, Number(e.target.value) || 1)))} className={field} />
+          </label>
+          <label>Thời gian (phút)
+            <input type="number" min={1} max={240} value={minutes} onChange={(e) => setMinutes(Math.min(240, Math.max(1, Number(e.target.value) || 1)))} className={field} />
+          </label>
         </div>
 
         {missing && (
-          <section role="alert" aria-label="Tài liệu còn thiếu" className="border-l-4 border-warning bg-warning/10 px-4 py-3 text-sm">
-            <p className="font-bold">Tài liệu chưa đủ để ra đề này</p>
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {missing.map((m) => <li key={m.requirement}><strong>{m.requirement}</strong>{m.detail ? `: ${m.detail}` : ''}</li>)}
+          <section role="alert" aria-label="Tài liệu còn thiếu" className="space-y-2 rounded-lg border border-warning/50 bg-warning/10 p-3 text-sm">
+            <p className="flex items-center gap-2 font-medium"><AlertTriangle className="size-4 text-warning" aria-hidden /> Tài liệu chưa đủ cho form đề</p>
+            <ul className="list-disc space-y-1 pl-5">
+              {missing.map((m) => <li key={m.requirement}><strong>{m.requirement}</strong>{m.detail ? ` — ${m.detail}` : ''}</li>)}
             </ul>
-            <p className="mt-2">Thêm tài liệu còn thiếu rồi làm lại, hoặc chỉ ra đề từ phần đang có{showManual ? ' (chép lại lời nhờ và gửi Claude lần nữa)' : ''}.</p>
-            <button type="button" disabled={!!busy} onClick={acceptPartial} className={cn(button.plain, 'mt-2')}>Vẫn ra đề từ phần đang có</button>
+            <p className="text-muted-foreground">
+              Thêm tài liệu còn thiếu rồi tạo lại, hoặc tạo đề chỉ với phần đang có{showManual ? ' (prompt sẽ được soạn lại, hãy chép và gửi lại cho Claude)' : ''}.
+            </p>
+            <button type="button" disabled={!!busy} onClick={acceptPartial} className="pressable rounded-md border border-border px-3 py-1.5 hover:bg-secondary disabled:opacity-60">
+              Vẫn tạo với phần đang có
+            </button>
           </section>
         )}
 
         {problem && <p className="text-sm text-muted-foreground">{problem}</p>}
         {!showManual ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" disabled={!!problem || !!busy} onClick={() => void generate(false)} className={button.main}>Ra đề</button>
-            <span className="text-sm text-muted-foreground">Hôm nay còn {status.data?.remaining} lượt</span>
-            <button type="button" onClick={() => setManual(true)} className={cn(button.quiet, 'ml-auto')}>Tự làm trên claude.ai</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" disabled={!!problem || !!busy} onClick={() => void generate(false)} className="pressable flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
+              <Sparkles className="size-4" aria-hidden /> Tạo đề bằng Claude
+            </button>
+            <span className="text-xs text-muted-foreground">Còn {status.data?.remaining} lượt hôm nay</span>
+            <button type="button" onClick={() => setManual(true)} className="ml-auto text-sm text-primary hover:underline">Dùng claude.ai (miễn phí)</button>
           </div>
         ) : (
           <>
+            <p className="text-sm text-muted-foreground">
+              {status.data && !status.data.enabled ? 'Server chưa bật tạo đề tự động. ' : status.data?.remaining === 0 ? 'Đã hết lượt tạo tự động hôm nay. ' : mode !== 'cloud' ? 'Ở chế độ này app không gọi Claude trực tiếp. ' : ''}
+              Dùng claude.ai với tài khoản của bạn:
+            </p>
             {!problem && <AiExamManual prompt={buildExamPrompt(request(forced))} files={[...(formatDoc ? [formatDoc] : []), ...studyDocs]} getData={(id) => store.getData(id)} busy={!!busy} onSubmit={(t) => void submitPasted(t)} />}
-            {status.data?.remaining === 0 && status.data.enabled && <p className="text-sm text-muted-foreground">Hôm nay đã hết lượt ra đề tự động.</p>}
-            {apiReady && <button type="button" onClick={() => setManual(false)} className={cn(button.quiet, '-ml-2.5')}>Quay lại ra đề tự động</button>}
+            {apiReady && <button type="button" onClick={() => setManual(false)} className="self-start text-sm text-primary hover:underline">Quay lại tạo tự động</button>}
           </>
         )}
 
-        {busy && <p role="status" className="text-sm font-semibold text-primary">{busy}</p>}
-        {errors.length > 0 && <div role="alert" className="space-y-1 text-sm text-destructive">{errors.map((e) => <p key={e}>{e}</p>)}</div>}
+        {busy && <p role="status" className="text-sm text-primary">{busy}</p>}
+        {errors.length > 0 && (
+          <div role="alert" className="space-y-0.5 text-sm text-destructive">
+            {errors.map((e) => <p key={e}>{e}</p>)}
+          </div>
+        )}
       </div>
-    </Dialog>
+    </div>
   )
 }

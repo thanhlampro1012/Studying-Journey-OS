@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildWrapupCard, fitText, isGoodWeek, slipLines, formatDuration, peakHours, wrapupFileName, type WrapupInput } from '@/features/analytics/lib/wrapupCard'
+import { buildWrapupCard, fitText, formatDuration, peakHours, wrapupFileName, type WrapupInput } from '@/features/analytics/lib/wrapupCard'
 import type { FocusSession, Mistake } from '@/types/domain'
 
 // Thứ Năm 10/12/2026, 15:00 giờ địa phương -> tuần này bắt đầu Thứ Hai 07/12
@@ -51,7 +51,7 @@ describe('Ảnh tổng kết tuần — số liệu', () => {
       NOW,
     )
     expect(card.weekKey).toBe('2026-12-07')
-    expect(card.rangeLabel).toBe('07/12 đến 13/12/2026')
+    expect(card.rangeLabel).toBe('07/12 – 13/12/2026')
     expect(card.totalMinutes).toBe(105)
     expect(card.days.map((d) => d.minutes)).toEqual([50, 0, 55, 0, 0, 0, 0])
     expect(card.deltaPct).toBe(75) // 105 so với 60
@@ -63,7 +63,7 @@ describe('Ảnh tổng kết tuần — số liệu', () => {
   it('tuần trước (weekOffset = -1) dịch đúng 7 ngày', () => {
     // ngày 0 của tháng 12 = 30/11 (Date tự lùi tháng)
     const card = buildWrapupCard({ ...base, sessions: [session(6, 20, 60), session(0, 9, 40)] }, NOW, -1)
-    expect(card.rangeLabel).toBe('30/11 đến 06/12/2026')
+    expect(card.rangeLabel).toBe('30/11 – 06/12/2026')
     expect(card.totalMinutes).toBe(100)
     expect(card.days[0]?.minutes).toBe(40)
     expect(card.days[6]?.minutes).toBe(60)
@@ -85,7 +85,7 @@ describe('Ảnh tổng kết tuần — số liệu', () => {
 
   it('khung 2 giờ hiệu quả nhất theo tổng phút; hòa thì lấy khung sớm hơn', () => {
     expect(peakHours([session(7, 20, 50), session(8, 21, 50), session(8, 8, 60)])).toEqual({ from: 20, to: 22 })
-    expect(peakHours([session(7, 8, 30), session(7, 14, 30)])).toEqual({ from: 8, to: 10 })
+    expect(peakHours([session(7, 8, 30), session(7, 14, 30)])).toEqual({ from: 7, to: 9 })
     expect(peakHours([])).toBeNull()
   })
 })
@@ -94,8 +94,7 @@ describe('Ảnh tổng kết tuần — định dạng', () => {
   it('thời lượng kiểu Việt Nam', () => {
     expect(formatDuration(45)).toBe('45 phút')
     expect(formatDuration(60)).toBe('1 giờ')
-    expect(formatDuration(750)).toBe('12 giờ rưỡi')
-    expect(formatDuration(72)).toBe('1 giờ 12 phút')
+    expect(formatDuration(750)).toBe('12,5 giờ')
   })
 
   it('cắt chữ vừa khung, thêm dấu "…" (đo bằng hàm giả: mỗi ký tự rộng 10)', () => {
@@ -108,23 +107,6 @@ describe('Ảnh tổng kết tuần — định dạng', () => {
   })
 
   it('tên file theo thứ Hai đầu tuần', () => {
-    expect(wrapupFileName({ weekKey: '2026-12-07' })).toBe('phieu-be-ngoan-2026-12-07.png')
-  })
-})
-
-describe('Phiếu bé ngoan', () => {
-  it('học đủ 5 ngày mới được phiếu', () => {
-    const week = (days: number[]) => buildWrapupCard({ ...base, sessions: days.map((d) => session(d, 20, 30)) }, new Date(2026, 11, 13, 22, 0))
-    expect(isGoodWeek(week([7, 8, 9, 10]))).toBe(false)
-    expect(isGoodWeek(week([7, 8, 9, 10, 12]))).toBe(true)
-  })
-  it('chỉ kể những gì tuần đó có làm', () => {
-    expect(slipLines(buildWrapupCard(base, NOW))).toEqual(['Tuần này chưa có buổi tự học nào.'])
-    expect(slipLines(buildWrapupCard({ ...base, sessions: [session(7, 20, 50), session(9, 20, 40)], mistakes: [mistake(8, false)] }, NOW))).toEqual([
-      'Tự học 2 ngày, tổng 1 giờ rưỡi.',
-      'Học nhiều nhất môn Mạng máy tính.',
-      'Hay ngồi vào bàn từ 20h đến 22h.',
-      'Trong tuần đã ghi lại 1 lỗi sai.',
-    ])
+    expect(wrapupFileName({ weekKey: '2026-12-07' })).toBe('studyos-tong-ket-tuan-2026-12-07.png')
   })
 })

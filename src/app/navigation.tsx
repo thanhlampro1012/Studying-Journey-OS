@@ -1,6 +1,19 @@
-/** Mục lục của cuốn vở: danh sách trang và link, dùng chung cho bìa trái (desktop) và menu trượt (mobile). */
+/** Danh sách trang + link điều hướng, dùng chung cho sidebar (desktop) và menu trượt (mobile). */
 import { useRepository } from './RepositoryProvider'
 import { NavLink } from 'react-router'
+import {
+  BarChart3,
+  BookOpenText,
+  Code2,
+  Headphones,
+  Languages,
+  Layers,
+  LayoutDashboard,
+  Network,
+  Swords,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import { cn } from '@/lib/cn'
 import { useDueCount } from '@/features/review/useReview'
 import { useLinhLamStats } from '@/features/english/useLinhLamStats'
@@ -8,51 +21,60 @@ import { useLinhLamStats } from '@/features/english/useLinhLamStats'
 export interface NavItem {
   to: string
   label: string
-  /** Hiện số đếm (vd. thẻ đến hạn) ở cuối dòng, chỗ số trang của mục lục. */
+  icon: LucideIcon
+  /** Chặng sẽ ra mắt — hiển thị mờ cho tới khi làm xong. */
+  comingIn?: number
+  /** Hiện số đếm (vd. thẻ đến hạn) bên phải. */
   badge?: 'due-cards' | 'english-due'
-  /** Trang mở đầu một nhóm mới: cách ra một chút. */
-  opens?: boolean
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Bàn học' },
-  { to: '/timetable', label: 'Thời khoá biểu' },
-  { to: '/focus', label: 'Giờ tự học' },
-  { to: '/reader', label: 'Đọc và ghi', opens: true },
-  { to: '/review', label: 'Ôn thẻ', badge: 'due-cards' },
-  { to: '/exam', label: 'Thi thử' },
-  { to: '/mistakes', label: 'Sổ lỗi sai' },
-  { to: '/analytics', label: 'Thống kê' },
-  { to: '/algo', label: 'Thuật toán', opens: true },
-  { to: '/english', label: 'Tiếng Anh', badge: 'english-due' },
-  { to: '/graph', label: 'Sơ đồ ghi chú' },
+  { to: '/', label: 'Môn học', icon: LayoutDashboard },
+  { to: '/focus', label: 'Focus Studio', icon: Headphones },
+  { to: '/reader', label: 'Split Reader', icon: BookOpenText },
+  { to: '/review', label: 'Ôn thẻ', icon: Layers, badge: 'due-cards' },
+  { to: '/exam', label: 'Thi thử', icon: Swords },
+  { to: '/mistakes', label: 'Kho lỗi sai', icon: TriangleAlert },
+  { to: '/algo', label: 'Thuật toán', icon: Code2 },
+  { to: '/english', label: 'Tiếng Anh', icon: Languages, badge: 'english-due' },
+  { to: '/graph', label: 'Đồ thị tri thức', icon: Network },
+  { to: '/analytics', label: 'Thống kê', icon: BarChart3 },
 ]
-
-/** Sinh viên ngành nào cũng dùng các trang đầu; ba trang này gập lại trong sổ cá nhân. */
-const EXTRA = new Set(['/algo', '/english', '/graph'])
 
 export function NavigationItems({ onNavigate }: { onNavigate?: () => void }) {
   const demo = useRepository().mode === 'guest'
+  const extra = new Set(['/algo', '/english', '/graph'])
   const render = (item: NavItem) => (
-    <li key={item.to} className={cn(item.opens && 'mt-1.5 border-t border-cover-line pt-1.5')}>
-      <SidebarLink item={item} onNavigate={onNavigate} />
-    </li>
+    <li key={item.to}><SidebarLink item={item} onNavigate={onNavigate} /></li>
   )
   if (demo) return NAV_ITEMS.map(render)
-  return (
-    <>
-      {NAV_ITEMS.filter((item) => !EXTRA.has(item.to)).map(render)}
-      <li className="mt-2 border-t border-cover-line pt-2">
-        <details className="text-sm">
-          <summary className="cursor-pointer rounded-sm px-2 py-1.5 text-cover-muted hover:text-cover-foreground">Trang thêm</summary>
-          <ul>{NAV_ITEMS.filter((item) => EXTRA.has(item.to)).map((item) => render({ ...item, opens: false }))}</ul>
-        </details>
-      </li>
-    </>
-  )
+  return <>
+    {NAV_ITEMS.filter((item) => !extra.has(item.to)).map((item) =>
+      render(item.to === '/reader' ? { ...item, label: 'Tài liệu và ghi chú' } : item.to === '/focus' ? { ...item, label: 'Tập trung' } : item),
+    )}
+    <li>
+      <details className="mt-3 text-sm">
+        <summary className="cursor-pointer rounded-md px-2 py-2 text-muted-foreground">Công cụ bổ sung</summary>
+        <ul>{NAV_ITEMS.filter((item) => extra.has(item.to)).map(render)}</ul>
+      </details>
+    </li>
+  </>
 }
 
 export function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const Icon = item.icon
+  if (item.comingIn !== undefined) {
+    return (
+      <span
+        className="flex cursor-not-allowed items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground/60"
+        title={`Ra mắt ở Chặng ${item.comingIn}`}
+      >
+        <Icon className="size-4" aria-hidden />
+        {item.label}
+        <span className="ml-auto text-[10px] uppercase">C{item.comingIn}</span>
+      </span>
+    )
+  }
   return (
     <NavLink
       to={item.to}
@@ -60,14 +82,14 @@ export function SidebarLink({ item, onNavigate }: { item: NavItem; onNavigate?: 
       onClick={onNavigate}
       className={({ isActive }) =>
         cn(
-          'pressable flex items-baseline gap-1.5 rounded-sm px-2 py-[0.2rem] text-[0.95rem] max-md:min-h-11 max-md:items-center',
+          'pressable relative flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm',
           isActive
-            ? // Trang đang mở: mảnh giấy đánh dấu thò ra khỏi bìa, liền với trang vở
-              'relative -mr-3 rounded-r-none bg-background pr-5 font-semibold text-foreground'
-            : 'text-cover-foreground hover:bg-white/10',
+            ? 'bg-secondary font-medium text-foreground before:absolute before:inset-y-1.5 before:-left-3 before:w-0.5 before:rounded-full before:bg-primary'
+            : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground',
         )
       }
     >
+      <Icon className="size-4" aria-hidden />
       {item.label}
       {item.badge === 'due-cards' && <DueBadge />}
       {item.badge === 'english-due' && <EnglishDueBadge />}
@@ -89,12 +111,9 @@ function EnglishDueBadge() {
 function CountBadge({ count, label }: { count: number; label: string }) {
   if (!count) return null
   return (
-    <>
-      <span className="mb-1 min-w-3 flex-1 self-end border-b-2 border-dotted border-current opacity-40" aria-hidden />
-      {/* key = số đếm: số đổi thì nảy một nhịp để mắt bắt được */}
-      <span key={count} className="animate-pop font-semibold tabular-nums" aria-label={`${count} ${label}`}>
-        {count > 99 ? '99+' : count}
-      </span>
-    </>
+    // key = số thẻ -> mỗi khi số thay đổi, badge "nảy" một nhịp để mắt bắt được
+    <span key={count} className="ml-auto animate-pop rounded-full bg-primary/12 px-1.5 text-[11px] font-medium tabular-nums text-primary" aria-label={`${count} ${label}`}>
+      {count > 99 ? '99+' : count}
+    </span>
   )
 }

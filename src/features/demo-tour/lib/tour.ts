@@ -1,5 +1,5 @@
 /**
- * Vòng xem nhanh 30 giây trong sổ mẫu. Logic thuần, không phụ thuộc React.
+ * Recruiter Guided Tour (30 giây) — logic thuần, không phụ thuộc React.
  *
  * Ý tưởng: tour KHÔNG bắt người xem bấm "Tiếp" liên tục. Mỗi bước tự đánh dấu xong khi app
  * nhận được một "tín hiệu" tương ứng (gõ tìm kiếm trong Ctrl+K, bật âm thanh/đồng hồ, vào trang...).
@@ -20,15 +20,41 @@ export interface TourStep {
   title: string
   /** Việc người xem cần làm. */
   task: string
+  /** Điểm kỹ thuật đứng sau — một câu, để người xem biết mình đang nhìn cái gì. */
+  tech: string
   /** Nhãn nút "Làm giúp tôi". */
   actionLabel: string
 }
 
 export const TOUR_STEPS: readonly TourStep[] = [
-  { id: 'search', title: 'Tìm mà không cần gõ dấu', task: 'Bấm Ctrl K rồi gõ “mang may tinh”.', actionLabel: 'Tìm giúp mình' },
-  { id: 'audio', title: 'Học có giờ, có tiếng mưa', task: 'Bấm Bắt đầu trên cây thước hoặc bật tai nghe, rồi thử sang trang khác. Giờ và tiếng vẫn chạy.', actionLabel: 'Bật tiếng giúp mình' },
-  { id: 'reader', title: 'Đọc bên trái, ghi bên phải', task: 'Mở giáo trình và trang ghi chú cạnh nhau. Gõ [[ để nối sang ghi chú khác.', actionLabel: 'Mở ghi chú OSPF' },
-  { id: 'graph', title: 'Xem các ghi chú nối với nhau', task: 'Mở sơ đồ ghi chú, hoặc trang Thống kê để biết mình đang yếu phần nào.', actionLabel: 'Mở sơ đồ' },
+  {
+    id: 'search',
+    title: 'Tìm kiếm không dấu',
+    task: 'Nhấn Ctrl + K rồi gõ "mang may tinh".',
+    tech: 'Chuẩn hóa NFD + bỏ dấu, chấm điểm khớp đầu từ & viết tắt; tìm cả trong nội dung ghi chú.',
+    actionLabel: 'Mở Ctrl + K giúp tôi',
+  },
+  {
+    id: 'audio',
+    title: 'Focus Dock bất tử',
+    task: 'Bấm "Bắt đầu" hoặc bật tai nghe ở thanh dưới cùng, rồi chuyển sang trang khác.',
+    tech: 'Âm thanh tự tổng hợp bằng Web Audio; state nằm ngoài Router nên chuyển trang không ngắt.',
+    actionLabel: 'Bật âm thanh giúp tôi',
+  },
+  {
+    id: 'reader',
+    title: 'Split Reader',
+    task: 'Mở Split Reader: tài liệu bên trái, ghi chú Markdown/LaTeX và liên kết [[wiki]] bên phải.',
+    tech: 'PDF đọc trong Web Worker, lưu ngay trong IndexedDB nên dùng được khi offline. Thử thêm Alt + D: bảng nháp Canvas để vẽ đồ thị, cây.',
+    actionLabel: 'Mở ghi chú OSPF',
+  },
+  {
+    id: 'graph',
+    title: 'Đồ thị tri thức & Thống kê',
+    task: 'Mở Đồ thị tri thức (hoặc Thống kê) để xem mọi thứ nối với nhau thế nào.',
+    tech: 'Bố cục lực Fruchterman–Reingold tự viết, chạy trong Web Worker; Readiness Score có unit test.',
+    actionLabel: 'Mở Đồ thị tri thức',
+  },
 ]
 
 export type TourSignal =

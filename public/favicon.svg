@@ -1,15 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Cuốn vở bìa tím, gáy sẫm, nhãn trắng có hoa điểm tốt -->
-  <rect x="9" y="3" width="47" height="58" rx="5" fill="#43349c"/>
-  <path d="M14 3h6v58h-6a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5Z" fill="#271d66"/>
-  <rect x="25" y="13" width="26" height="33" rx="2" fill="#fff"/>
-  <g fill="#d3283a">
-    <circle cx="38" cy="21.6" r="4.3"/>
-    <circle cx="43.6" cy="25.7" r="4.3"/>
-    <circle cx="41.5" cy="32.2" r="4.3"/>
-    <circle cx="34.5" cy="32.2" r="4.3"/>
-    <circle cx="32.4" cy="25.7" r="4.3"/>
-  </g>
-  <circle cx="38" cy="27.5" r="3.4" fill="#ffe08a"/>
-  <path d="M30 41h16" stroke="#43349c" stroke-width="2.4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Logo StudyOS: quyển sách mở trên nền GitHub Dark Dimmed, hai trang là hai sắc độ của màu nhấn #539bf5 -->
+  <rect width="512" height="512" rx="112" fill="#22272e"/>
+  <path d="M120 164c0-20 16-36 36-36h80c11 0 20 9 20 20v236c-14-11-31-16-48-16h-88V164z" fill="#539bf5"/>
+  <path d="M392 164c0-20-16-36-36-36h-80c-11 0-20 9-20 20v236c14-11 31-16 48-16h88V164z" fill="#96d0ff"/>
+  <rect x="236" y="400" width="40" height="10" rx="5" fill="#96d0ff"/>
 </svg>

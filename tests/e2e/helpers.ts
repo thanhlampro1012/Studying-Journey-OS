@@ -25,13 +25,13 @@ export async function enterDemo(page: Page, { tour = false }: { tour?: boolean }
     )
   }
   await page.goto('./')
-  await page.getByRole('button', { name: 'Xem sổ mẫu' }).click()
-  await expect(page.getByRole('heading', { name: 'Vở các môn' })).toBeVisible()
+  await page.getByRole('button', { name: /Trải nghiệm Demo/ }).click()
+  await expect(page.getByRole('heading', { name: 'Môn học học kỳ này' })).toBeVisible()
 }
 
 /** Đồng hồ trên Focus Dock ("24:58") -> số giây còn lại. */
 export async function dockSeconds(page: Page): Promise<number> {
-  const text = (await page.locator('footer[aria-label="Thước giờ"] p.tabular-nums').innerText()).trim()
+  const text = (await page.locator('footer[aria-label="Focus Dock"] p.font-mono').innerText()).trim()
   const [m, s] = text.split(':').map(Number)
   return (m ?? 0) * 60 + (s ?? 0)
 }

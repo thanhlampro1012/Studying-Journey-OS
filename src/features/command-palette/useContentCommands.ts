@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
+import { FileText, Layers, NotebookPen, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useLocalDocuments } from '@/features/reader/useReaderData'
 import { kindOfDocument } from '@/features/viewer/lib/fileKind'
@@ -21,7 +22,11 @@ import type { CommandItem } from './useCommands'
 export const MIN_CONTENT_QUERY = MIN_SEARCH_QUERY
 const CLOUD_DEBOUNCE_MS = 200
 
-const GROUP: Record<Exclude<SearchKind, 'subject'>, CommandItem['group']> = { note: 'Ghi chú', mistake: 'Lỗi sai', card: 'Thẻ ôn' }
+const KIND: Record<Exclude<SearchKind, 'subject'>, { group: CommandItem['group']; icon: LucideIcon }> = {
+  note: { group: 'Ghi chú', icon: NotebookPen },
+  mistake: { group: 'Lỗi sai', icon: TriangleAlert },
+  card: { group: 'Thẻ ôn', icon: Layers },
+}
 
 function useDebounced<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -64,9 +69,10 @@ export function useContentCommands(query: string): CommandItem[] {
     if (hit.kind === 'subject') continue // môn học đã có sẵn trong nhóm "Môn học" của useCommands
     items.push({
       id: `${hit.kind}-${hit.id}`,
-      group: GROUP[hit.kind],
+      group: KIND[hit.kind].group,
       label: hit.title,
       hint: hit.excerpt ?? undefined,
+      icon: KIND[hit.kind].icon,
       ranked: true,
       run: () => open(hit),
     })
@@ -76,8 +82,9 @@ export function useContentCommands(query: string): CommandItem[] {
       id: `doc-${d.id}`,
       group: 'Tài liệu',
       label: d.name,
-      hint: d.totalPages ? `Đang đọc trang ${d.lastPage}/${d.totalPages}` : undefined,
+      hint: d.totalPages ? `Đang ở trang ${d.lastPage}/${d.totalPages}` : undefined,
       keywords: ['pdf', 'file', 'tai lieu', d.fileName],
+      icon: FileText,
       // PDF -> Reader (nhớ trang, tạo thẻ); loại khác -> panel xem nhanh, không rời trang đang ở
       run: () => (kindOfDocument(d) === 'pdf' ? void navigate(`/reader?doc=${encodeURIComponent(d.id)}`) : useViewerStore.getState().show(d.id)),
     })

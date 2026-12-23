@@ -51,7 +51,7 @@ export const BACKUP_SECTIONS: ReadonlyArray<{ key: Exclude<keyof BackupData, 'pr
   { key: 'examBanks', label: 'Bộ đề' },
   { key: 'examAttempts', label: 'Lượt thi' },
   { key: 'algoProblems', label: 'Bài thuật toán' },
-  { key: 'focusSessions', label: 'Buổi tự học' },
+  { key: 'focusSessions', label: 'Phiên tập trung' },
 ]
 
 export function backupCounts(data: BackupData): Array<{ label: string; count: number }> {

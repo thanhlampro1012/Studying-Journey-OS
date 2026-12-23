@@ -25,7 +25,7 @@ export function OfficeView({ data, kind, name }: { data: ArrayBuffer; kind: 'doc
   }, [data, kind])
 
   if (state.status === 'loading') return <p className="p-6 text-sm text-muted-foreground">Đang đọc {name}…</p>
-  if (state.status === 'error') return <p className="p-6 text-sm text-destructive">Không đọc được tệp: {state.message}</p>
+  if (state.status === 'error') return <p className="p-6 text-sm text-destructive">Không đọc được file: {state.message}</p>
   const c = state.content
   if (c.kind === 'docx') return <DocxBody blocks={c.blocks} images={c.images} />
   if (c.kind === 'xlsx') return <XlsxBody content={c} name={name} />
@@ -43,8 +43,8 @@ function useImageUrls(images: OfficeImage[]): string[] {
 }
 
 const Note = () => (
-  <p className="border-b border-border bg-secondary/40 px-4 py-1.5 text-xs text-muted-foreground">
-    Chỉ hiện chữ, bảng và ảnh nên có thể khác bản gốc đôi chút.
+  <p className="border-b border-border bg-secondary/40 px-4 py-1.5 text-[11px] text-muted-foreground">
+    Hiển thị nội dung chính (chữ, bảng, ảnh) — bố cục có thể khác bản gốc.
   </p>
 )
 
@@ -112,9 +112,9 @@ function XlsxBody({ content, name }: { content: Extract<OfficeContent, { kind: '
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="min-h-0 flex-1">
-        <DataTable rows={sheet.rows} letters label={`${name}, ${sheet.name}`} />
+        <DataTable rows={sheet.rows} letters label={`${name} — ${sheet.name}`} />
       </div>
-      {sheet.truncated && <p className="border-t border-border px-3 py-1 text-xs text-muted-foreground">Bảng lớn nên chỉ hiện 2.000 hàng và 60 cột đầu.</p>}
+      {sheet.truncated && <p className="border-t border-border px-3 py-1 text-xs text-muted-foreground">Sheet lớn — chỉ hiện 2.000 hàng × 60 cột đầu.</p>}
       {content.sheets.length > 1 && (
         <div className="flex gap-1 overflow-x-auto border-t border-border bg-secondary/40 px-2 py-1" role="tablist" aria-label="Các sheet">
           {content.sheets.map((s, i) => (
@@ -142,8 +142,8 @@ function PptxBody({ content }: { content: Extract<OfficeContent, { kind: 'pptx' 
       <Note />
       <ol className="mx-auto max-w-3xl space-y-4 p-4">
         {content.slides.map((s, i) => (
-          <li key={i} className="rounded-md border border-border bg-card p-5 shadow-sheet" aria-label={`Slide ${i + 1}`}>
-            <p className="text-xs font-medium text-muted-foreground">Slide {i + 1}</p>
+          <li key={i} className="rounded-xl border border-border bg-card p-5 shadow-sm" aria-label={`Slide ${i + 1}`}>
+            <p className="text-[11px] font-medium text-muted-foreground">Slide {i + 1}</p>
             {s.title && <h2 className="mt-1 text-lg font-semibold">{s.title}</h2>}
             {s.paragraphs.length > 0 && (
               <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">

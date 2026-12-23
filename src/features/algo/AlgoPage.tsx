@@ -1,16 +1,16 @@
-/** Sổ bài thuật toán: một bài gợi ý, danh sách lọc được, biểu đồ độ khó và chỗ lấy bài từ Codeforces. Lazy-load. */
+/**
+ * Algo Tracker: thống kê (bấm để lọc) + đồng bộ Codeforces + danh sách bài với Snippet Vault.
+ * Lazy-load (MarkdownView kéo theo shiki để tô màu snippet).
+ */
 import { useEffect, useMemo, useState } from 'react'
-import { Stacks } from '@/components/Stacks'
-import { BlankPage, PageTitle, Sheet, button } from '@/components/paper'
-import { field } from '@/components/Dialog'
-import { cn } from '@/lib/cn'
+import { Code2, Plus, Search, X } from 'lucide-react'
 import type { AlgoProblem, AlgoStatus } from '@/types/domain'
 import { AlgoFormDialog } from './AlgoFormDialog'
 import { AlgoItem } from './AlgoItem'
+import { AlgoStatsPanel } from './AlgoStatsPanel'
 import { CodeforcesSyncPanel } from './CodeforcesSyncPanel'
 import { DriveImportPanel } from './DriveImportPanel'
-import { ALGO_STATUSES, filterAlgo, summarizeAlgo } from './lib/algoStats'
-import { NextProblem } from './NextProblem'
+import { filterAlgo, retryCandidates, summarizeAlgo } from './lib/algoStats'
 import { useAlgoProblems } from './useAlgo'
 
 export default function AlgoPage() {
@@ -28,78 +28,62 @@ export default function AlgoPage() {
   }, [notice])
 
   const all = useMemo(() => problems.data ?? [], [problems.data])
-  const summary = useMemo(() => summarizeAlgo(all, all.length * 20), [all])
+  const summary = useMemo(() => summarizeAlgo(all), [all])
+  const retry = useMemo(() => retryCandidates(all, 3), [all])
   const visible = useMemo(() => filterAlgo(all, { status, tag, query }), [all, status, tag, query])
-  const solved = summary.byStatus.solved + summary.byStatus.needs_review
-  const tabs = [{ value: null, label: 'Tất cả', count: summary.total }, ...ALGO_STATUSES.map((s) => ({ ...s, count: summary.byStatus[s.value] }))]
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <PageTitle
-        note={summary.total > 0 ? `Trong sổ có ${summary.total} bài, đã giải được ${solved}.` : undefined}
-        actions={<button type="button" onClick={() => setEditing('new')} className={button.main}>Thêm bài</button>}
-      >
-        Thuật toán
-      </PageTitle>
+    <div className="mx-auto max-w-3xl">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="flex items-center gap-2 text-xl font-semibold">
+          <Code2 className="size-5 text-primary" aria-hidden /> Thuật toán
+        </h1>
+        <span className="text-sm text-muted-foreground">{summary.total} bài</span>
+        <button type="button" onClick={() => setEditing('new')} className="ml-auto flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          <Plus className="size-4" aria-hidden /> Thêm bài
+        </button>
+      </header>
 
-      {problems.isPending && <div className="h-40 animate-pulse bg-card" aria-busy />}
-      {problems.isError && <p role="alert" className="text-sm text-destructive">Không tải được: {problems.error.message}</p>}
-      {problems.data && all.length === 0 && (
-        <BlankPage title="Sổ chưa có bài nào">Lấy các bài đã nộp từ Codeforces ở ô bên dưới, hoặc bấm “Thêm bài” để ghi từng bài.</BlankPage>
+      <CodeforcesSyncPanel />
+      <DriveImportPanel />
+      <AlgoStatsPanel summary={summary} activeStatus={status} activeTag={tag} onStatus={setStatus} onTag={setTag} />
+
+      {retry.length > 0 && (
+        <p className="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          Nên giải lại: {retry.map((p) => p.externalId ?? p.title).join(', ')} — mở bài và bấm <strong>“Lên lịch giải lại”</strong> để SM-2 nhắc đúng lúc.
+        </p>
       )}
 
-      {all.length > 0 && (
-        <>
-          <NextProblem problems={all} />
-
-          <div className="mt-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-            <div className="flex flex-wrap gap-x-4" role="group" aria-label="Lọc theo trạng thái">
-              {tabs.map((t) => (
-                <button
-                  key={t.label}
-                  type="button"
-                  aria-pressed={status === t.value}
-                  onClick={() => setStatus(t.value)}
-                  className={cn('min-h-10 border-b-2 text-sm', status === t.value ? 'border-primary font-bold text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')}
-                >
-                  {t.label} <span className="tabular-nums">{t.count}</span>
-                </button>
-              ))}
-            </div>
-            <div className="flex w-full gap-2 sm:w-auto">
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tên bài, mã bài" aria-label="Tìm bài thuật toán" className={cn(field, 'mt-0 sm:w-44')} />
-              {summary.tags.length > 0 && (
-                <select value={tag ?? ''} onChange={(e) => setTag(e.target.value || null)} aria-label="Lọc theo dạng bài" className={cn(field, 'mt-0 sm:w-44')}>
-                  <option value="">Mọi dạng bài</option>
-                  {summary.tags.map((t) => <option key={t.tag} value={t.tag}>{t.tag} ({t.solved}/{t.total})</option>)}
-                </select>
-              )}
-            </div>
-          </div>
-          {visible.length > 0 ? (
-            <Sheet className="mt-3">
-              <ul className="divide-y divide-border" aria-label="Danh sách bài">
-                {visible.map((p) => <AlgoItem key={p.id} problem={p} onEdit={() => setEditing(p)} onNotice={setNotice} />)}
-              </ul>
-            </Sheet>
-          ) : <p className="mt-6 text-sm text-muted-foreground">Không có bài nào khớp. Thử bỏ bớt điều kiện lọc.</p>}
-
-          {summary.ratingBuckets.length > 1 && (
-            <section className="mt-10" aria-labelledby="rating-title">
-              <h2 id="rating-title" className="text-lg font-bold">Bài đã giải, xếp theo độ khó</h2>
-              <p className="mb-2 text-sm text-muted-foreground">Trung bình {summary.avgSolvedRating}, khó nhất {summary.maxSolvedRating}.</p>
-              <Stacks unit="bài" items={summary.ratingBuckets.map((b) => ({ key: String(b.from), label: String(b.from), value: b.solved }))} />
-            </section>
-          )}
-        </>
-      )}
-
-      <div className="mt-10 space-y-8">
-        <CodeforcesSyncPanel />
-        <DriveImportPanel />
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <label className="flex flex-1 items-center gap-2 rounded-md border border-border bg-background px-2">
+          <Search className="size-4 text-muted-foreground" aria-hidden />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm bài, mã bài, tag…" aria-label="Tìm bài thuật toán" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none" />
+        </label>
+        {tag && (
+          <button type="button" onClick={() => setTag(null)} className="flex items-center gap-1 rounded-full border border-primary bg-primary/15 px-2.5 py-1 text-xs">
+            {tag} <X className="size-3" aria-label="Bỏ lọc tag" />
+          </button>
+        )}
       </div>
 
-      {notice && <p role="status" className="toast fixed bottom-24 right-6 rounded-md bg-foreground px-3.5 py-2 text-sm font-medium text-background">{notice}</p>}
+      {problems.isPending && <p className="mt-6 text-sm text-muted-foreground">Đang tải…</p>}
+      {problems.isError && <p className="mt-6 text-sm text-destructive">Không tải được: {problems.error.message}</p>}
+      {problems.data && visible.length === 0 && (
+        <p className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          {all.length === 0 ? 'Chưa có bài nào — đồng bộ Codeforces hoặc thêm bài thủ công.' : 'Không có bài nào khớp bộ lọc.'}
+        </p>
+      )}
+      <ul className="stagger mt-4 space-y-2" aria-label="Danh sách bài">
+        {visible.map((p) => (
+          <AlgoItem key={p.id} problem={p} onEdit={() => setEditing(p)} onNotice={setNotice} />
+        ))}
+      </ul>
+
+      {notice && (
+        <p role="status" className="fixed bottom-24 right-6 toast rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">
+          {notice}
+        </p>
+      )}
       {editing && <AlgoFormDialog problem={editing === 'new' ? null : editing} onClose={() => setEditing(null)} />}
     </div>
   )

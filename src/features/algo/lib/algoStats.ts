@@ -1,4 +1,4 @@
-/** Thống kê, lọc và chuyển bài thuật toán thành thẻ ôn. Hàm thuần. */
+/** Thống kê, lọc và chuyển bài thuật toán thành thẻ SM-2 — hàm thuần. */
 import { rankItems } from '@/lib/search'
 import type { NewReviewCard } from '@/types/cards'
 import type { AlgoPlatform, AlgoProblem, AlgoStatus } from '@/types/domain'
@@ -105,30 +105,7 @@ export function retryCandidates(list: readonly AlgoProblem[], limit = 5): AlgoPr
     .slice(0, limit)
 }
 
-/**
- * Bài nên giải tiếp, xếp theo việc cần làm trước: bài hay vấp, rồi bài đang bỏ dở, rồi bài chưa làm
- * (gần sức nhất trước: khó hơn mức trung bình đã giải khoảng 100).
- */
-export function nextProblems(list: readonly AlgoProblem[]): AlgoProblem[] {
-  const target = (summarizeAlgo(list).avgSolvedRating ?? 800) + 100
-  const reach = (p: AlgoProblem) => (p.rating === null ? Number.MAX_SAFE_INTEGER : Math.abs(p.rating - target))
-  const byReach = (a: AlgoProblem, b: AlgoProblem) => reach(a) - reach(b)
-  return [
-    ...retryCandidates(list, list.length),
-    ...list.filter((p) => p.status === 'attempted').sort(byReach),
-    ...list.filter((p) => p.status === 'todo').sort(byReach),
-  ]
-}
-
-/** Vì sao chọn bài này, nói một câu. */
-export function whyNext(p: AlgoProblem): string {
-  const wrong = p.wrongAttempts ? `sai ${p.wrongAttempts} lần` : ''
-  if (p.status === 'todo') return 'Chưa làm lần nào.'
-  if (p.status === 'attempted') return wrong ? `Đang làm dở, đã ${wrong}.` : 'Đang làm dở.'
-  return wrong ? `Lần trước ${wrong} mới qua. Giải lại xem còn nhớ không.` : 'Đã đánh dấu cần ôn lại.'
-}
-
-/** Bọc code thành fenced block Markdown (dùng cho lời giải đã lưu và thẻ ôn). */
+/** Bọc code thành fenced block Markdown (dùng cho Snippet Vault và thẻ ôn). */
 export const codeFence = (code: string) => {
   // Fence đủ dài để không bị đóng sớm nếu snippet chứa ```
   const longest = Math.max(2, ...[...code.matchAll(/`+/g)].map((m) => m[0].length))
@@ -141,17 +118,17 @@ export const codeFence = (code: string) => {
  * Không gắn môn học (thuật toán là kỹ năng xuyên suốt).
  */
 export function algoToCard(p: AlgoProblem): NewReviewCard {
-  const meta = [p.externalId, p.rating ? `rating ${p.rating}` : null, p.tags.length ? p.tags.join(', ') : null].filter(Boolean).join(', ')
+  const meta = [p.externalId, p.rating ? `rating ${p.rating}` : null, p.tags.length ? p.tags.join(', ') : null].filter(Boolean).join(' · ')
   const link = p.url ? `\n\n[Mở đề bài](${p.url})` : ''
   const complexity = [p.timeComplexity && `Thời gian: \`${p.timeComplexity}\``, p.spaceComplexity && `Bộ nhớ: \`${p.spaceComplexity}\``]
     .filter(Boolean)
-    .join(', ')
+    .join(' · ')
   const back = [p.notesMd, complexity, p.snippetCode ? codeFence(p.snippetCode) : null].filter(Boolean).join('\n\n')
   return {
     subjectId: null,
     sourceType: 'algo_problem',
     sourceRefId: p.id,
     frontMd: `**Giải lại: ${p.title}**${meta ? `\n\n${meta}` : ''}${link}\n\nNhắc lại ý tưởng chính và độ phức tạp trước khi lật thẻ.`.slice(0, 5_000),
-    backMd: (back || 'Chưa lưu lời giải. Mở đề, tự giải lại rồi chép lời giải vào bài này.').slice(0, 10_000),
+    backMd: (back || 'Chưa lưu lời giải — mở đề và tự giải lại, rồi thêm snippet vào Snippet Vault.').slice(0, 10_000),
   }
 }

@@ -35,7 +35,7 @@ test('mở Markdown, CSV, Word trong panel bên; chuyển trang vẫn giữ; m�
   await expect(panel.getByRole('cell', { name: 'Bình' })).toBeVisible()
 
   // Chuyển trang: panel nằm ngoài Router -> vẫn mở đúng file
-  await page.getByRole('link', { name: 'Giờ tự học', exact: true }).click()
+  await page.getByRole('link', { name: 'Focus Studio', exact: true }).click()
   await expect(panel.getByRole('cell', { name: 'Bình' })).toBeVisible()
 
   // Markdown hiển thị dạng đã render
@@ -44,7 +44,7 @@ test('mở Markdown, CSV, Word trong panel bên; chuyển trang vẫn giữ; m�
   await expect(panel.getByRole('heading', { name: 'Ôn tập mạng' })).toBeVisible()
 
   // Mở trong Split Reader: cùng file, hiển thị ở khung tài liệu
-  await panel.getByRole('link', { name: 'Đọc và ghi' }).click()
+  await panel.getByRole('link', { name: /Mở trong Split Reader/ }).click()
   await expect(page).toHaveURL(/\/reader\?doc=/)
   await expect(page.getByRole('region', { name: 'Tài liệu', exact: true }).getByRole('heading', { name: 'Ôn tập mạng' })).toBeVisible()
 

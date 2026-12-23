@@ -8,8 +8,6 @@
 import type { StudyOSGuestDb } from '@/lib/dexieDb'
 import type { DemoSeed } from '@/types/seed'
 import {
-  OwnerNameSchema,
-  ProfileSchema,
   TaskSchema,
   FocusSessionSchema,
   NewFocusSessionSchema,
@@ -21,9 +19,8 @@ import {
   type NewSubject,
   type Subject,
   type SubjectPatch,
-  type Profile,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, compareByName, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
 import { createLocalSearch } from './localSearch'
 import type { BackupData } from '@/lib/backup/backupFormat'
 import { createGuestAlgo } from './guest/guestAlgo'
@@ -65,17 +62,6 @@ const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, s
     apply: async (db, seed) => {
       const existing = new Set(await db.notes.toCollection().primaryKeys())
       return db.notes.bulkAdd(seed.notes.filter((n) => !existing.has(n.id)))
-    },
-  },
-  // Thời khoá biểu và đầu việc mẫu: chỉ điền vào môn chưa có buổi học nào, chỉ thêm việc khi danh sách còn trống
-  {
-    key: 'seedAddition:timetable-v1',
-    apply: async (db, seed) => {
-      for (const { id, lessons } of seed.subjects) {
-        const old = await db.subjects.get(id)
-        if (old && lessons && !old.lessons) await db.subjects.put({ ...old, lessons })
-      }
-      if ((await db.tasks.count()) === 0) await db.tasks.bulkPut(seed.tasks)
     },
   },
 ]
@@ -188,7 +174,6 @@ export class LocalGuestRepository implements IRepository {
         await db.examBanks.bulkPut(seed.examBanks)
         await db.focusSessions.bulkPut(seed.focusSessions)
         await db.examAttempts.bulkPut(seed.examAttempts)
-        await db.tasks.bulkPut(seed.tasks)
         await db.meta.put({ key: SEED_VERSION_KEY, value: seed.version })
         // Seed mới tinh đã gồm mọi phần bổ sung
         await db.meta.bulkPut(SEED_ADDITIONS.map((a) => ({ key: a.key, value: seed.version })))
@@ -204,14 +189,6 @@ export class LocalGuestRepository implements IRepository {
       const { key: _key, ...profile } = record
       return profile
     },
-    rename: async (input: string): Promise<Profile> => {
-      await this.ensureSeeded()
-      const displayName = OwnerNameSchema.parse(input)
-      const current = await this.profile.get()
-      const profile = ProfileSchema.parse({ themePreference: 'light', streakCount: 0, streakFreezes: 0, studyPresets: [], ...current, displayName })
-      await this.db.profile.put({ key: 'me', ...profile })
-      return profile
-    },
   }
 
   readonly subjects = {
@@ -219,11 +196,6 @@ export class LocalGuestRepository implements IRepository {
       await this.ensureSeeded()
       const all = await this.db.subjects.toArray()
       return all.filter((s) => !s.isArchived).sort(compareByExamDate)
-    },
-
-    archived: async (): Promise<Subject[]> => {
-      await this.ensureSeeded()
-      return (await this.db.subjects.toArray()).filter((s) => s.isArchived).sort(compareByName)
     },
 
     getById: async (id: string): Promise<Subject | null> => {

@@ -1,12 +1,10 @@
 /**
- * Nhập bài từ folder Google Drive của một môn (VD: CP14) vào sổ bài thuật toán.
+ * Nhập bài từ folder Google Drive của một môn (VD: CP14) vào Algo Tracker.
  * Chỉ hiện ở Cloud Mode, khi đã kết nối Drive và có môn gắn folder. Hai bước: "Xem trước" -> "Nhập".
  */
 import { useMemo, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { field } from '@/components/Dialog'
-import { button } from '@/components/paper'
-import { cn } from '@/lib/cn'
+import { FolderInput } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { listDriveFolders } from '@/features/drive/driveService'
 import { useDriveSession, useDriveStatus } from '@/features/drive/useDrive'
@@ -53,10 +51,11 @@ export function DriveImportPanel() {
   const error = preview.error ?? commit.error
 
   return (
-    <section aria-label="Nhập bài từ Google Drive">
-      <h2 className="text-lg font-bold">Lấy bài từ Google Drive</h2>
-      <div className="mt-2 flex max-w-md items-end gap-2">
-        <label htmlFor="drive-import-subject" className="sr-only">Lấy từ thư mục của môn</label>
+    <section className="mt-3 rounded-xl border border-border bg-card p-3" aria-label="Nhập bài từ Google Drive">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="drive-import-subject" className="flex items-center gap-1.5 text-sm font-medium">
+          <FolderInput className="size-4 text-muted-foreground" aria-hidden /> Nhập từ Drive
+        </label>
         <select
           id="drive-import-subject"
           value={subject.id}
@@ -64,26 +63,47 @@ export function DriveImportPanel() {
             setPicked(e.target.value)
             preview.reset()
           }}
-          className={cn(field, 'mt-0')}
+          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm outline-none focus:border-primary"
         >
-          {withFolder.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          {withFolder.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
         </select>
         {items && items.length > 0 ? (
-          <button type="button" onClick={() => commit.mutate(items)} disabled={commit.isPending} className={cn(button.main, 'min-h-10 shrink-0')}>{commit.isPending ? 'Đang nhập…' : `Nhập ${items.length} bài`}</button>
+          <button
+            type="button"
+            onClick={() => commit.mutate(items)}
+            disabled={commit.isPending}
+            className="pressable rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+          >
+            {commit.isPending ? 'Đang nhập…' : `Nhập ${items.length} bài`}
+          </button>
         ) : (
-          <button type="button" onClick={() => preview.mutate()} disabled={preview.isPending} className={cn(button.plain, 'min-h-10 shrink-0')}>{preview.isPending ? 'Đang đọc…' : 'Xem trước'}</button>
+          <button
+            type="button"
+            onClick={() => preview.mutate()}
+            disabled={preview.isPending}
+            className="pressable rounded-md bg-secondary px-3 py-1 text-sm hover:bg-secondary/70 disabled:opacity-60"
+          >
+            {preview.isPending ? 'Đang đọc Drive…' : 'Xem trước'}
+          </button>
         )}
       </div>
-      <p className={cn('mt-1.5 text-sm', error ? 'text-destructive' : 'text-muted-foreground')} role={error ? 'alert' : 'status'}>
+      <p className="mt-1.5 text-xs text-muted-foreground" role={error ? 'alert' : 'status'}>
         {error
           ? error.message
           : commit.data
-            ? `Đã nhập ${commit.data.added} bài. Muốn xem riêng một buổi thì chọn ở ô “Mọi dạng bài”.`
+            ? `Đã nhập ${commit.data.added} bài. Lọc theo tag buổi (VD "buoi1") ở thanh thống kê.`
             : items
               ? items.length === 0
-                ? 'Không có bài mới, thư mục nào trong Drive cũng đã có trong sổ.'
-                : `Sẽ thêm: ${items.slice(0, 4).map((p) => p.title).join(', ')}${items.length > 4 ? ` và ${items.length - 4} bài khác` : ''}. Bài đã có giữ nguyên.`
-              : 'Mỗi thư mục bài, như “1. Reversort”, thành một bài chưa làm.'}
+                ? 'Không có bài mới: mọi folder bài trong Drive đã có trong danh sách.'
+                : `Sẽ thêm: ${items
+                    .slice(0, 4)
+                    .map((p) => p.title)
+                    .join(', ')}${items.length > 4 ? ` và ${items.length - 4} bài khác` : ''}. Bài đã có không bị ghi đè.`
+              : 'Mỗi folder bài (VD "1. Reversort") thành một bài "Cần làm", tag theo tháng/buổi, link mở thẳng folder bài.'}
       </p>
     </section>
   )

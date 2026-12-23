@@ -1,10 +1,8 @@
-/** Thanh trên cùng của trang Đọc và ghi: chọn tài liệu, thêm tệp, gắn môn, mở bên cạnh, xóa; có tài khoản thì mở được Google Drive. */
+/** Thanh trên cùng của Reader: chọn tài liệu, thêm file (mọi loại), gắn môn, mở ở panel bên, xóa; Cloud Mode: mở Google Drive. */
 import { lazy, Suspense, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { CreateDocument } from '@/features/viewer/CreateDocument'
-import { field } from '@/components/Dialog'
-import { button } from '@/components/paper'
-import { cn } from '@/lib/cn'
+import { FileUp, HardDrive, PanelRight, Trash2 } from 'lucide-react'
 import { useRepository } from '@/app/RepositoryProvider'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { googleClientId } from '@/lib/env'
@@ -18,7 +16,7 @@ interface Props {
   onSelect: (id: string | null) => void
 }
 
-const selectClass = cn(field, 'mt-0 min-h-9 w-auto min-w-0 text-sm')
+const selectClass = 'min-w-0 rounded-md border border-border bg-background px-2 py-1 text-sm'
 
 // Chỉ Cloud Mode dùng tới -> tách chunk, Demo không tải
 const DriveDialog = lazy(() => import('@/features/drive/DriveDialog').then((m) => ({ default: m.DriveDialog })))
@@ -49,7 +47,7 @@ export function DocumentBar({ current, onSelect }: Props) {
       try {
         lastId = (await actions.add.mutateAsync({ file, subjectId: current?.subjectId ?? null })).id
       } catch (e) {
-        setError(e instanceof Error ? e.message : 'Không thêm được tệp')
+        setError(e instanceof Error ? e.message : 'Không thêm được file')
       }
     }
     if (lastId) onSelect(lastId)
@@ -63,37 +61,77 @@ export function DocumentBar({ current, onSelect }: Props) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
-      <select value={current?.id ?? ''} onChange={(e) => onSelect(e.target.value || null)} aria-label="Chọn tài liệu" className={cn(selectClass, 'max-w-80 flex-1 font-semibold')}>
-        <option value="">Chọn tài liệu</option>
+    <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
+      <select value={current?.id ?? ''} onChange={(e) => onSelect(e.target.value || null)} aria-label="Chọn tài liệu" className={`${selectClass} max-w-72 flex-1`}>
+        <option value="">— Chọn tài liệu —</option>
         {docs.data?.map((d) => (
-          <option key={d.id} value={d.id}>{d.name}{d.totalPages ? ` (đã đọc ${readingProgressPct(d.lastPage, d.totalPages)}%)` : ''}</option>
+          <option key={d.id} value={d.id}>
+            {d.name} {d.totalPages ? `· ${readingProgressPct(d.lastPage, d.totalPages)}%` : ''}
+          </option>
         ))}
       </select>
 
       {current && (
         <>
-          <select value={current.subjectId ?? ''} onChange={(e) => actions.setSubject.mutate({ id: current.id, subjectId: e.target.value || null })} aria-label="Môn học của tài liệu" className={selectClass}>
+          <select
+            value={current.subjectId ?? ''}
+            onChange={(e) => actions.setSubject.mutate({ id: current.id, subjectId: e.target.value || null })}
+            aria-label="Môn học của tài liệu"
+            className={selectClass}
+          >
             <option value="">Không gắn môn</option>
-            {subjects.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            {subjects.data?.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
           </select>
-          <button type="button" onClick={() => useViewerStore.getState().show(current.id)} title="Xem kèm khi sang trang khác" className={button.quiet}>Kẹp sang bên</button>
-          <button type="button" onClick={remove} title={`Xóa khỏi máy này (${formatBytes(current.sizeBytes)})`} aria-label="Xóa tài liệu khỏi máy" className={cn(button.quiet, 'text-muted-foreground hover:text-destructive')}>Xóa</button>
+          <span className="text-xs text-muted-foreground">{formatBytes(current.sizeBytes)}</span>
+          <button
+            type="button"
+            onClick={() => useViewerStore.getState().show(current.id)}
+            className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground"
+            aria-label="Mở ở panel bên (xem kèm khi sang trang khác)"
+            title="Mở ở panel bên"
+          >
+            <PanelRight className="size-4" />
+          </button>
+          <button type="button" onClick={remove} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive" aria-label="Xóa tài liệu khỏi máy">
+            <Trash2 className="size-4" />
+          </button>
         </>
       )}
 
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <CreateDocument onOpen={(id) => { onSelect(id); useViewerStore.getState().show(id) }} />
-        {driveEnabled && <button type="button" onClick={() => setShowDrive(true)} className={button.plain}>Google Drive</button>}
-        <button type="button" onClick={() => fileInput.current?.click()} disabled={actions.add.isPending} className={button.main}>{actions.add.isPending ? 'Đang thêm…' : 'Thêm tệp'}</button>
-      </div>
+      <CreateDocument onOpen={(id) => { onSelect(id); useViewerStore.getState().show(id) }} />
+      {driveEnabled && (
+        <button
+          type="button"
+          onClick={() => setShowDrive(true)}
+          className="pressable ml-auto flex items-center gap-1.5 rounded-md border border-border px-3 py-1 text-sm hover:bg-secondary"
+        >
+          <HardDrive className="size-4" aria-hidden /> Google Drive
+        </button>
+      )}
       {showDrive && (
         <Suspense fallback={null}>
           <DriveDialog onClose={closeDrive} onOpened={onSelect} />
         </Suspense>
       )}
-      <input ref={fileInput} type="file" multiple hidden aria-label="Thêm tệp vào trang đọc" onChange={(e) => void addFiles(e.target.files)} />
-      {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
+
+      <button
+        type="button"
+        onClick={() => fileInput.current?.click()}
+        disabled={actions.add.isPending}
+        className={`${driveEnabled ? '' : 'ml-auto '}flex items-center gap-1.5 rounded-md bg-primary px-3 py-1 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60`}
+      >
+        <FileUp className="size-4" aria-hidden /> {actions.add.isPending ? 'Đang thêm…' : 'Thêm file'}
+      </button>
+      <input ref={fileInput} type="file" multiple hidden aria-label="Thêm file vào Reader" onChange={(e) => void addFiles(e.target.files)} />
+      {error && (
+        <p role="alert" className="w-full text-xs text-destructive">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

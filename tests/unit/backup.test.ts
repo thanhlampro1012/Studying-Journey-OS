@@ -1,9 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import rawSeed from '@contracts/demo_seed_data.json'
-import rawDeck from '@contracts/sample_deck_networks.json'
 import { backupBlob, backupCounts, backupFileName, createBackup, MAX_BACKUP_BYTES, parseBackup } from '@/lib/backup/backupFormat'
 import { StudyOSGuestDb } from '@/lib/dexieDb'
-import { buildDemoSeed } from '@/repositories/guest/demoSeed'
 import { LocalGuestRepository } from '@/repositories/LocalGuestRepository'
 import { parseDemoSeed } from '@/types/seed'
 
@@ -112,15 +110,5 @@ describe('LocalGuestRepository sao lưu / khôi phục', () => {
     await repo.restoreData({ ...data, mistakes: [] })
     expect(await repo.mistakes.list()).toEqual([])
     expect(loadSeed).toHaveBeenCalledTimes(1) // chỉ để đọc version, không seed
-  })
-})
-
-describe('sổ mẫu đầy đủ như trong app', () => {
-  it('sao lưu được, tệp đọc lại được và giữ đủ đầu việc', async () => {
-    const repo = new LocalGuestRepository({ db, loadSeed: async () => buildDemoSeed(rawSeed, rawDeck, NOW) })
-    const data = await repo.exportData()
-    const result = parseBackup(await backupBlob(data, NOW, 'test').text())
-    if (!result.ok) throw new Error(result.error)
-    expect(result.backup.data.tasks).toHaveLength(4)
   })
 })

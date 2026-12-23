@@ -1,17 +1,17 @@
-/** Lấy các bài đã nộp trên Codeforces về sổ (mỗi tài khoản 30 phút một lần). */
+/** Ô đồng bộ Codeforces: nhập handle -> kéo bài đã nộp về Algo Tracker (throttle 30 phút). */
 import { useState, type FormEvent } from 'react'
-import { field } from '@/components/Dialog'
-import { button } from '@/components/paper'
-import { cn } from '@/lib/cn'
+import { RefreshCw } from 'lucide-react'
+import { useRepository } from '@/app/RepositoryProvider'
 import { useCodeforcesSync, type SyncOutcome } from './useAlgo'
 
 const describe = (r: SyncOutcome) => {
-  if (r.stale) return 'Codeforces đang bảo trì, tạm dùng dữ liệu lần trước.'
-  if (r.cached) return 'Đã lấy trong 30 phút vừa rồi từ máy khác, không có gì mới.'
-  return `Xong: thêm ${r.added} bài, cập nhật ${r.updated} bài.`
+  if (r.stale) return 'Codeforces đang bảo trì — đang hiển thị dữ liệu lần đồng bộ trước.'
+  if (r.cached) return 'Đã đồng bộ trong 30 phút qua (từ thiết bị khác) — dữ liệu đã mới nhất.'
+  return `Đồng bộ xong: ${r.added} bài mới, ${r.updated} bài cập nhật.`
 }
 
 export function CodeforcesSyncPanel() {
+  const repo = useRepository()
   const { state, sync } = useCodeforcesSync()
   const [handle, setHandle] = useState(state.handle)
 
@@ -21,21 +21,34 @@ export function CodeforcesSyncPanel() {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Đồng bộ Codeforces">
-      <h2 className="text-lg font-bold">Lấy bài từ Codeforces</h2>
-      <div className="mt-2 flex max-w-md items-end gap-2">
-        <label htmlFor="cf-handle" className="sr-only">Codeforces</label>
-        <input id="cf-handle" value={handle} onChange={(e) => setHandle(e.target.value)} placeholder="Tên tài khoản (handle)" autoComplete="off" spellCheck={false} className={cn(field, 'mt-0')} />
-        <button type="submit" disabled={sync.isPending || !handle.trim()} className={cn(button.plain, 'min-h-10 shrink-0')}>{sync.isPending ? 'Đang lấy…' : 'Lấy bài'}</button>
+    <form onSubmit={submit} className="mt-4 rounded-xl border border-border bg-card p-3" aria-label="Đồng bộ Codeforces">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="cf-handle" className="text-sm font-medium">
+          Codeforces
+        </label>
+        <input
+          id="cf-handle"
+          value={handle}
+          onChange={(e) => setHandle(e.target.value)}
+          placeholder="handle của bạn"
+          autoComplete="off"
+          spellCheck={false}
+          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 font-mono text-sm outline-none focus:border-primary"
+        />
+        <button type="submit" disabled={sync.isPending || !handle.trim()} className="flex items-center gap-1.5 rounded-md bg-secondary px-3 py-1 text-sm hover:bg-secondary/70 disabled:opacity-50">
+          <RefreshCw className={`size-4 ${sync.isPending ? 'animate-spin' : ''}`} aria-hidden /> {sync.isPending ? 'Đang đồng bộ…' : 'Đồng bộ'}
+        </button>
       </div>
-      <p className={cn('mt-1.5 text-sm', sync.isError ? 'text-destructive' : 'text-muted-foreground')} role={sync.isError ? 'alert' : 'status'}>
+      <p className="mt-1.5 text-xs text-muted-foreground" role={sync.isError ? 'alert' : 'status'}>
         {sync.isError
           ? sync.error.message
           : sync.data
             ? describe(sync.data)
             : state.lastSyncedAt
-              ? `Lần gần nhất: ${new Date(state.lastSyncedAt).toLocaleString('vi-VN')}. Mỗi 30 phút lấy được một lần.`
-              : 'Chỉ đọc danh sách bài đã nộp, không cần mật khẩu. Bài nào sai từ 2 lần trở lên mới qua sẽ được đánh dấu cần ôn lại.'}
+              ? `Lần cuối: ${new Date(state.lastSyncedAt).toLocaleString('vi-VN')} (handle ${state.handle}). Giới hạn 1 lần / 30 phút để không bị Codeforces chặn.`
+              : repo.mode !== 'cloud'
+                ? 'Kéo bài đã nộp từ API công khai của Codeforces. Bài AC sau ≥ 2 lần sai được đánh “Cần ôn lại”.'
+                : 'Đồng bộ qua máy chủ (cache 30 phút, dùng chung mọi thiết bị). Bài AC sau ≥ 2 lần sai được đánh “Cần ôn lại”.'}
       </p>
     </form>
   )

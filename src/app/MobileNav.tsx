@@ -8,16 +8,10 @@ import { useLocation } from 'react-router'
 import { Menu, Search, X } from 'lucide-react'
 import { usePaletteStore } from '@/features/command-palette/paletteStore'
 import { SyncIndicator } from '@/features/sync/SyncIndicator'
-import { WorkspaceMenu } from '@/features/demo-tour/WorkspaceMenu'
-import { NAV_ITEMS, NavigationItems } from './navigation'
-import { NotebookLabel } from './NotebookLabel'
+import { NavigationItems } from './navigation'
 import { ThemeToggle } from './theme/ThemeToggle'
 
-const iconButton = 'press-icon grid size-11 place-items-center rounded-md text-cover-foreground hover:bg-white/10'
-
-/** Trang con (/exam/123) mang tên trang mẹ; Báo cáo không nằm trong mục lục nên ghi riêng. */
-const pageLabel = (path: string) =>
-  path === '/report' ? 'Báo cáo học kỳ' : (NAV_ITEMS.find((item) => (item.to === '/' ? path === '/' : path.startsWith(item.to)))?.label ?? 'StudyOS')
+const iconButton = 'press-icon grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground'
 
 export function MobileNav() {
   const togglePalette = usePaletteStore((s) => s.toggle)
@@ -38,12 +32,14 @@ export function MobileNav() {
   }, [open])
 
   return (
-    <div className="bg-cover text-cover-foreground md:hidden print:hidden">
+    <div className="border-b border-border bg-card/40 md:hidden print:hidden">
       <div className="flex h-12 items-center gap-1 px-2">
         <button ref={menuButton} type="button" className={iconButton} onClick={() => setOpen(true)} aria-label="Mở menu" aria-expanded={open} aria-controls={menuId}>
           <Menu className="size-5" aria-hidden />
         </button>
-        <p className="flex-1 text-base font-bold">{pageLabel(pathname)}</p>
+        <p className="flex flex-1 items-center gap-2 text-[15px] font-semibold tracking-tight">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-5" /> StudyOS
+        </p>
         <button type="button" className={iconButton} onClick={togglePalette} aria-label="Tìm kiếm và lệnh">
           <Search className="size-5" aria-hidden />
         </button>
@@ -56,20 +52,19 @@ export function MobileNav() {
             aria-label="Điều hướng chính"
             onMouseDown={(e) => e.stopPropagation()}
             onKeyDown={(e) => e.key === 'Escape' && close()}
-            className="animate-drawer-left-in flex h-full w-72 max-w-[85vw] flex-col gap-3 overflow-y-auto overflow-x-hidden bg-cover p-3 shadow-soft"
+            className="animate-drawer-left-in flex h-full w-72 max-w-[85vw] flex-col gap-3 overflow-y-auto border-r border-border bg-card p-3 shadow-soft"
           >
-            <div className="flex items-start gap-1">
-              <div className="min-w-0 flex-1"><NotebookLabel /></div>
+            <div className="flex items-center justify-between px-2">
+              <span className="font-semibold">StudyOS</span>
               <button type="button" className={iconButton} onClick={close} aria-label="Đóng menu" autoFocus>
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <ul className="flex-1">
+            <ul className="flex-1 space-y-0.5 pl-3">
               <NavigationItems onNavigate={close} />
             </ul>
-            <div className="space-y-2 border-t border-cover-line pt-3">
+            <div className="space-y-2 border-t border-border pt-3">
               <SyncIndicator />
-              <WorkspaceMenu onAction={close} />
               <ThemeToggle />
             </div>
           </nav>

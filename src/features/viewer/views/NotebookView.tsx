@@ -14,7 +14,7 @@ export default function NotebookView({ data }: { data: ArrayBuffer }) {
     if (data.byteLength > 8_000_000) return null
     try { return notebook.parse(JSON.parse(decodeText(data))).cells } catch { return null }
   }, [data])
-  if (!cells) return <p className="p-4">Tệp notebook bị hỏng hoặc lớn hơn 8 MB.</p>
+  if (!cells) return <p className="p-4">Notebook không hợp lệ hoặc vượt 8 MB.</p>
   return <div className="h-full space-y-4 overflow-auto p-4">{cells.slice(0, 500).map((cell, i) => <section key={i}>
     {cell.cell_type === 'markdown' ? <MarkdownView markdown={cell.source.slice(0, 100000)} /> : <pre className="overflow-auto rounded bg-secondary p-3">{cell.source.slice(0, 100000)}</pre>}
     {cell.outputs?.slice(0, 40).map((result, j) => {

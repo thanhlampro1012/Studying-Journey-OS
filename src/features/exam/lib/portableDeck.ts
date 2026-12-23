@@ -85,11 +85,11 @@ export function parseDeckText(text: string, subjects: Pick<Subject, 'id' | 'code
   const subject = subjects.find((s) => s.code?.toLowerCase() === code)
   return {
     ok: true,
-    warnings: subject ? [] : [`Chưa có môn mã "${deck.data.subjectCode}", nên đề được lưu mà không gắn môn.`],
+    warnings: subject ? [] : [`Chưa có môn mã "${deck.data.subjectCode}" — đề được lưu không gắn môn.`],
     bank: {
       subjectId: subject?.id ?? null,
       title: deck.data.title,
-      description: [deck.data.author && `Tác giả: ${deck.data.author}`, deck.data.tags?.length && `Chủ đề: ${deck.data.tags.join(', ')}`].filter(Boolean).join('. ') || null,
+      description: [deck.data.author && `Tác giả: ${deck.data.author}`, deck.data.tags?.length && `Tags: ${deck.data.tags.join(', ')}`].filter(Boolean).join(' · ') || null,
       timeLimitMinutes: deck.data.timeLimitMinutes ?? Math.max(5, Math.min(240, questions.length * 2)),
       sourceType: 'imported_deck',
       questions,

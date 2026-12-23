@@ -65,8 +65,8 @@ export function createRepository(mode: DataMode, userId: string | null, hooks?: 
   if (mode !== 'cloud') return { repository: getGuestRepository(mode), sync: null }
   // Cloud Mode chỉ tới đây sau khi đăng nhập (ModeGate) -> AuthProvider đã tải xong client
   const client = peekSupabase()
-  if (!client) throw new Error('Chưa nối được tài khoản. Thử đăng nhập lại')
-  if (!userId) throw new Error('Cần đăng nhập')
-  if (!cloud) throw new Error('Chưa tải xong phần tài khoản')
+  if (!client) throw new Error('Cloud Mode chưa sẵn sàng (thiếu cấu hình Supabase hoặc chưa đăng nhập)')
+  if (!userId) throw new Error('Cloud Mode cần đăng nhập')
+  if (!cloud) throw new Error('Chưa tải xong phần Cloud Mode')
   return cloud.createCloudBundle(client, userId, hooks)
 }

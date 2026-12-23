@@ -28,8 +28,7 @@ function fakeServer() {
     if (state.down) throw new RemoteError('TypeError: Failed to fetch', 0, '')
   }
   const repo: SubjectRepository = {
-    list: async () => (guard(), state.subjects.filter((s) => !s.isArchived)),
-    archived: async () => (guard(), state.subjects.filter((s) => s.isArchived)),
+    list: async () => (guard(), state.subjects),
     getById: async (id) => (guard(), state.subjects.find((s) => s.id === id) ?? null),
     create: async () => Promise.reject(new Error('không được gọi thẳng server')),
     update: async (id) => {
@@ -87,20 +86,6 @@ describe('OfflineSubjects', () => {
     await subjects.update('s1', { isArchived: true })
     expect(await subjects.list()).toEqual([]) // môn lưu trữ biến khỏi danh sách ngay
     expect(await sync.pendingMutations()).toHaveLength(1) // 2 lần sửa gộp thành 1
-  })
-
-  it('cất vở rồi lấy ra lúc offline: môn chuyển qua lại giữa bàn học và tủ sách ngay', async () => {
-    const server = fakeServer()
-    const subjects = createOfflineSubjects(server.repo, engine())
-    server.state.subjects = [MMT, { ...MMT, id: 'cu', name: 'Triết học', isArchived: true }]
-    await subjects.list()
-    await subjects.archived()
-    server.state.down = true
-
-    await subjects.update('s1', { isArchived: true })
-    await subjects.update('cu', { isArchived: false })
-    expect((await subjects.archived()).map((s) => s.name)).toEqual(['Mạng máy tính'])
-    expect((await subjects.list()).map((s) => s.name)).toEqual(['Triết học'])
   })
 
   it('môn chưa từng đọc -> sửa gửi thẳng server (không đoán được bản đầy đủ)', async () => {

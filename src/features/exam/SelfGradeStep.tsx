@@ -1,6 +1,6 @@
 /** Bước tự chấm câu tự luận sau khi nộp: so bài làm với đáp án mẫu, bấm Đúng / Chưa đúng. */
 import { useState } from 'react'
-import { PageTitle, button } from '@/components/paper'
+import { Check, X } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { cn } from '@/lib/cn'
 import type { AnswerValue, ExamQuestion } from '@/types/exam'
@@ -21,23 +21,24 @@ export function SelfGradeStep({ questions, answers, saving, onDone }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle note="So bài mình với đáp án mẫu. Có đủ ý chính thì chấm đúng, thiếu thì chấm chưa đúng.">Tự chấm câu tự luận</PageTitle>
-      <ol className="space-y-5">
+      <h1 className="text-xl font-semibold">Tự chấm câu tự luận</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Trung thực với chính mình: chỉ chọn "Đúng" khi bài làm có đủ ý chính của đáp án mẫu.</p>
+      <ol className="mt-4 space-y-4">
         {questions.map((q, i) => (
-          <li key={q.id} className="border border-border bg-card p-5 shadow-sheet">
-            <p className="mb-1 font-bold">Câu tự luận {i + 1}</p>
+          <li key={q.id} className="rounded-xl border border-border bg-card p-4 text-sm">
+            <p className="mb-2 text-xs text-muted-foreground">Câu tự luận {i + 1}</p>
             <MarkdownView markdown={q.promptMd} />
-            <div className="mt-4 grid grid-cols-1 gap-5 md:grid-cols-2">
-              <div className="border-t-2 border-edge pt-2">
-                <p className="mb-1 text-sm font-semibold">Bài của bạn</p>
-                {typeof answers[q.id] === 'string' ? <MarkdownView markdown={answers[q.id] as string} /> : <p className="text-muted-foreground">Bỏ trống</p>}
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
+              <div className="rounded-lg bg-secondary/50 p-3">
+                <p className="mb-1 text-xs font-semibold text-muted-foreground">BÀI LÀM CỦA BẠN</p>
+                {typeof answers[q.id] === 'string' ? <MarkdownView markdown={answers[q.id] as string} /> : <p className="italic text-muted-foreground">(bỏ trống)</p>}
               </div>
-              <div className="border-t-2 border-success pt-2">
-                <p className="mb-1 text-sm font-semibold text-success">Đáp án mẫu</p>
+              <div className="rounded-lg border border-success/40 p-3">
+                <p className="mb-1 text-xs font-semibold text-success">ĐÁP ÁN MẪU</p>
                 <MarkdownView markdown={q.questionType === 'essay' ? q.correctAnswer : ''} />
               </div>
             </div>
-            <div className="mt-4 flex gap-2" role="radiogroup" aria-label={`Tự chấm câu ${i + 1}`}>
+            <div className="mt-3 flex gap-2" role="radiogroup" aria-label={`Tự chấm câu ${i + 1}`}>
               {([true, false] as const).map((v) => (
                 <button
                   key={String(v)}
@@ -46,8 +47,9 @@ export function SelfGradeStep({ questions, answers, saving, onDone }: Props) {
                   aria-checked={marks[q.id] === v}
                   disabled={v && typeof answers[q.id] !== 'string'}
                   onClick={() => setMarks((m) => ({ ...m, [q.id]: v }))}
-                  className={cn(button.plain, marks[q.id] === v && (v ? 'border-success bg-success text-card hover:bg-success' : 'border-destructive bg-destructive text-card hover:bg-destructive'))}
+                  className={cn('flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm disabled:opacity-40', marks[q.id] === v ? (v ? 'border-success bg-success/15' : 'border-destructive bg-destructive/15') : 'border-border')}
                 >
+                  {v ? <Check className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}
                   {v ? 'Đúng' : 'Chưa đúng'}
                 </button>
               ))}
@@ -55,8 +57,8 @@ export function SelfGradeStep({ questions, answers, saving, onDone }: Props) {
           </li>
         ))}
       </ol>
-      <button type="button" onClick={() => onDone(marks)} disabled={!done || saving} className={cn(button.main, 'mt-6 min-h-12 w-full text-base')}>
-        {saving ? 'Đang lưu bài…' : done ? 'Xem điểm' : 'Chấm hết các câu để xem điểm'}
+      <button type="button" onClick={() => onDone(marks)} disabled={!done || saving} className="mt-5 w-full rounded-xl bg-primary py-3 font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50">
+        {saving ? 'Đang lưu kết quả…' : done ? 'Xem kết quả' : 'Chấm hết các câu để xem kết quả'}
       </button>
     </div>
   )

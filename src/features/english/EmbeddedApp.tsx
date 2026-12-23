@@ -7,7 +7,7 @@
  * - Lần đầu mở tab mới tạo iframe (không tải trang nặng khi chưa cần); đổi tab thì chỉ ẩn để giữ nguyên bài đang làm.
  */
 import { useState, type Ref } from 'react'
-import { button } from '@/components/paper'
+import { ExternalLink, LoaderCircle } from 'lucide-react'
 
 interface Props {
   src: string
@@ -20,12 +20,16 @@ export function EmbeddedApp({ src, title, ref }: Props) {
   const [loaded, setLoaded] = useState(false)
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center justify-end gap-2 border-b border-border px-4 py-1 text-sm text-muted-foreground sm:px-6">
+      <div className="flex items-center justify-end gap-2 border-b border-border px-4 py-1.5 text-xs text-muted-foreground">
         <span className="mr-auto truncate">{title}</span>
-        <a href={src} target="_blank" rel="noreferrer" className={button.quiet}>Mở cửa sổ riêng</a>
+        <a href={src} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded px-2 py-1 hover:bg-secondary hover:text-foreground">
+          Mở tab riêng <ExternalLink className="size-3.5" aria-hidden />
+        </a>
       </div>
       {!loaded && (
-        <p className="absolute inset-x-0 top-1/3 text-center text-sm text-muted-foreground" role="status">Đang mở {title}…</p>
+        <p className="absolute inset-x-0 top-1/3 flex items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
+          <LoaderCircle className="size-4 animate-spin" aria-hidden /> Đang tải {title}…
+        </p>
       )}
       <iframe
         ref={ref}

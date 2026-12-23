@@ -35,7 +35,7 @@ export function useDriveSession(): Session | null {
 
 /** Query/mutation chỉ chạy khi đã có phiên (enabled), nhưng TypeScript không biết -> kiểm tra tường minh. */
 function need(session: Session | null): Session {
-  if (!session) throw new DriveError('Đăng nhập tài khoản thì mới dùng được Google Drive.', false)
+  if (!session) throw new DriveError('Cần đăng nhập Cloud Mode để dùng Google Drive.', false)
   return session
 }
 

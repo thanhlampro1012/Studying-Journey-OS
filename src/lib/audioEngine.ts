@@ -1,9 +1,9 @@
 /**
- * Tiếng nền lúc học, tạo bằng Web Audio nên không phải tải file nào.
+ * Web Audio DSP Engine — tổng hợp âm thanh tập trung bằng toán học, 0 file mp3.
  *
  * TẠI SAO là singleton ngoài React: AudioContext và các node phải sống độc lập với vòng đời
  * component. Chuyển trang, đổi chế độ Guest/Cloud hay remount AppShell đều không chạm tới
- * engine này -> âm thanh không bị ngắt.
+ * engine này -> âm thanh không bao giờ bị ngắt (Focus Dock "bất tử").
  *
  * Đồ thị:  [layer sources] -> layerGain -> master -> destination
  *  - binaural: 2 Oscillator sin, pan trái/phải, lệch nhau beatHz
@@ -18,7 +18,7 @@ export const RAMP_SECONDS = 0.08
 const BUFFER_SECONDS = 8
 const LOOP_FADE_SECONDS = 0.25
 
-type LayerId = 'binaural' | 'brown' | 'pink' | 'rain' | 'cicada'
+type LayerId = 'binaural' | 'brown' | 'pink' | 'rain'
 
 interface Layer {
   gain: GainNode
@@ -31,14 +31,6 @@ function rampTo(param: AudioParam, target: number, ctx: AudioContext): void {
   param.cancelScheduledValues(now)
   param.setValueAtTime(param.value, now)
   param.linearRampToValueAtTime(target, now + RAMP_SECONDS)
-}
-
-/** Nhịp trống tính bằng giây từ lúc báo giờ. */
-export function drumBeats(phase: 'focus' | 'break'): { at: number; gain: number }[] {
-  if (phase === 'focus') return [0, 0.75, 1.5].map((at) => ({ at, gain: 0.8 }))
-  // Hồi trống vào lớp: chậm rồi nhanh dần, chốt bằng một tiếng mạnh
-  const roll = [0, 0.42, 0.76, 1.04, 1.27, 1.46, 1.62, 1.76]
-  return [...roll.map((at, i) => ({ at, gain: 0.4 + i * 0.04 })), { at: 2.15, gain: 0.85 }]
 }
 
 class AudioEngine {
@@ -71,7 +63,6 @@ class AudioEngine {
       brown: mix.brownNoiseGain,
       pink: mix.pinkNoiseGain,
       rain: mix.rainGain,
-      cicada: mix.cicadaGain,
     }
     for (const [id, gain] of Object.entries(targets) as [LayerId, number][]) {
       if (gain > 0 && !this.layers.has(id)) this.layers.set(id, this.createLayer(id, ctx, mix.binauralHz))
@@ -100,42 +91,30 @@ class AudioEngine {
   }
 
   /**
-   * Trống trường báo giờ: hết giờ học thì ba tiếng thong thả, hết giờ chơi thì một hồi dồn dập.
-   * Đi thẳng ra loa (bỏ qua master) để vẫn nghe được khi tắt tiếng nền. Trình duyệt cho phép vì
-   * người dùng đã bấm Bắt đầu trước đó.
+   * Tiếng chuông báo hết phiên: 2 nốt sin (A5 -> E6) với envelope tắt dần, đi thẳng ra loa
+   * (bỏ qua master) để vẫn nghe được khi tắt nhạc nền. Trình duyệt cho phép vì người dùng đã
+   * tương tác với trang (bấm Start) trước đó.
    */
-  chime(phase: 'focus' | 'break' = 'focus'): void {
+  chime(): void {
     if (!this.isSupported) return
     void this.ensureContext()
-      .then((ctx) => drumBeats(phase).forEach((beat) => this.drum(ctx, ctx.currentTime + 0.05 + beat.at, beat.gain)))
-      .catch(() => {
-        /* autoplay bị chặn: bỏ qua tiếng trống, không ảnh hưởng việc ghi buổi học */
+      .then((ctx) => {
+        const t0 = ctx.currentTime
+        ;[880, 1318.5].forEach((frequency, i) => {
+          const start = t0 + i * 0.18
+          const osc = new OscillatorNode(ctx, { type: 'sine', frequency })
+          const env = new GainNode(ctx, { gain: 0 })
+          env.gain.setValueAtTime(0, start)
+          env.gain.linearRampToValueAtTime(0.25, start + 0.02)
+          env.gain.exponentialRampToValueAtTime(0.0001, start + 1.2)
+          osc.connect(env).connect(ctx.destination)
+          osc.start(start)
+          osc.stop(start + 1.25)
+        })
       })
-  }
-
-  /** Một tiếng "tùng": mặt trống rung trầm dần, thêm tiếng dùi chạm da rất ngắn. */
-  private drum(ctx: AudioContext, start: number, gain: number): void {
-    const out = new GainNode(ctx, { gain })
-    out.connect(ctx.destination)
-    for (const [ratio, level, decay] of [[1, 0.9, 0.9], [1.59, 0.35, 0.4], [2.14, 0.18, 0.25]] as const) {
-      const osc = new OscillatorNode(ctx, { type: 'sine', frequency: 150 * ratio })
-      const env = new GainNode(ctx, { gain: 0 })
-      osc.frequency.setValueAtTime(150 * ratio, start)
-      osc.frequency.exponentialRampToValueAtTime(92 * ratio, start + 0.12)
-      env.gain.setValueAtTime(0, start)
-      env.gain.linearRampToValueAtTime(level, start + 0.004)
-      env.gain.exponentialRampToValueAtTime(0.0001, start + decay)
-      osc.connect(env).connect(out)
-      osc.start(start)
-      osc.stop(start + decay + 0.05)
-    }
-    const hit = ctx.createBufferSource()
-    hit.buffer = this.toBuffer(ctx, whiteNoise(Math.floor(ctx.sampleRate * 0.05)))
-    const env = new GainNode(ctx, { gain: 0 })
-    env.gain.setValueAtTime(0.35, start)
-    env.gain.exponentialRampToValueAtTime(0.0001, start + 0.045)
-    hit.connect(new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 1400 })).connect(env).connect(out)
-    hit.start(start)
+      .catch(() => {
+        /* autoplay bị chặn: bỏ qua chuông, không ảnh hưởng việc ghi phiên */
+      })
   }
 
   private createLayer(id: LayerId, ctx: AudioContext, beatHz: number): Layer {
@@ -152,7 +131,6 @@ class AudioEngine {
     source.buffer = this.toBuffer(ctx, makeSeamlessLoop(raw, fade))
     source.loop = true
 
-    if (id === 'cicada') return this.createCicada(ctx, gain, source)
     if (id !== 'rain') {
       source.connect(gain)
       source.start()
@@ -170,29 +148,6 @@ class AudioEngine {
     source.start()
     lfo.start()
     return { gain, sources: [source, lfo] }
-  }
-
-  /** Ve sầu: nhiễu trắng lọc hẹp quanh 4 đến 6 kHz, rung nhanh như màng kêu, cả đàn ran lên rồi lặng dần. */
-  private createCicada(ctx: AudioContext, gain: GainNode, source: AudioBufferSourceNode): Layer {
-    const sources: AudioScheduledSourceNode[] = [source]
-    const swarm = new GainNode(ctx, { gain: 0.6 })
-    const wave = (frequency: number, depth: number, target: AudioParam) => {
-      const lfo = new OscillatorNode(ctx, { type: 'sine', frequency })
-      lfo.connect(new GainNode(ctx, { gain: depth })).connect(target)
-      lfo.start()
-      sources.push(lfo)
-    }
-    for (const [pitch, buzz, pan] of [[4300, 47, -0.5], [5200, 61, 0.4], [6100, 38, 0]] as const) {
-      const band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: pitch, Q: 14 })
-      const rasp = new GainNode(ctx, { gain: 1.4 })
-      wave(buzz, 1.2, rasp.gain)
-      source.connect(band).connect(rasp).connect(new StereoPannerNode(ctx, { pan })).connect(swarm)
-    }
-    wave(0.11, 0.3, swarm.gain)
-    wave(0.037, 0.2, swarm.gain)
-    swarm.connect(gain)
-    source.start()
-    return { gain, sources }
   }
 
   private createBinaural(ctx: AudioContext, gain: GainNode, beatHz: number): Layer {

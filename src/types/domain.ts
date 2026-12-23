@@ -15,8 +15,6 @@ export const AudioMixSchema = z.object({
   /** Thêm ở Chặng 1 — mặc định 0 để seed/preset cũ vẫn hợp lệ. */
   pinkNoiseGain: z.number().min(0).max(1).default(0),
   rainGain: z.number().min(0).max(1),
-  /** Tiếng ve, mặc định 0 để bản lưu cũ vẫn hợp lệ. */
-  cicadaGain: z.number().min(0).max(1).default(0),
 })
 export type AudioMix = z.infer<typeof AudioMixSchema>
 
@@ -41,22 +39,11 @@ export const ProfileSchema = z.object({
 })
 export type Profile = z.infer<typeof ProfileSchema>
 
-/** Tên viết trên nhãn vở. */
-export const OwnerNameSchema = z.string().trim().min(1, 'Viết tên bạn vào nhãn').max(40, 'Tên dài quá nhãn vở (tối đa 40 chữ)')
-
 export const TaskSchema = z.object({
   id: z.uuid(), subjectId: z.string().min(1), title: z.string().trim().min(1).max(200),
   dueDate: z.iso.date(), done: z.boolean(),
 })
 export type StudyTask = z.infer<typeof TaskSchema>
-
-const hourMinute = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ phải có dạng 07:30')
-
-/** Một buổi học lặp lại mỗi tuần. `day`: 1 = thứ Hai ... 7 = Chủ nhật. */
-export const LessonSchema = z
-  .object({ day: z.number().int().min(1).max(7), start: hourMinute, end: hourMinute, room: z.string().trim().max(60).default('') })
-  .refine((l) => l.start < l.end, { path: ['end'], message: 'Giờ tan phải sau giờ vào' })
-export type Lesson = z.infer<typeof LessonSchema>
 
 export const SubjectSchema = z.object({
   id: z.string().min(1),
@@ -75,8 +62,6 @@ export const SubjectSchema = z.object({
    * sẽ xóa mất folder (xem 07_CURRENT_STATE). Dữ liệu cũ / bản sao lưu cũ không có trường này vẫn hợp lệ.
    */
   driveFolderId: z.string().min(1).nullable().optional(),
-  /** Thời khoá biểu của môn. `.optional()` vì cùng lý do với driveFolderId; dữ liệu cũ không có vẫn hợp lệ. */
-  lessons: z.array(LessonSchema).max(20).optional(),
 })
 export type Subject = z.infer<typeof SubjectSchema>
 

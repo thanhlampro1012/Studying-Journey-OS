@@ -1,17 +1,19 @@
 /**
- * Sổ lỗi sai: hay sai vì đâu, tìm kiếm, lọc, ghi lỗi mới.
+ * Kho lỗi sai: thống kê nguyên nhân gốc (bấm để lọc), tìm kiếm, ghi nhận lỗi mới.
  * Lazy-load (MarkdownView kéo theo KaTeX + shiki).
  */
 import { useEffect, useMemo, useState } from 'react'
+import { Plus, Search, TriangleAlert } from 'lucide-react'
 import { useSearchParams } from 'react-router'
-import { BlankPage, PageTitle, button } from '@/components/paper'
-import { SubjectFilter } from '@/components/SubjectFilter'
 import { useSubjects } from '@/features/subjects/useSubjects'
+import { cn } from '@/lib/cn'
 import type { Mistake, RootCause } from '@/types/domain'
 import { MistakeFormDialog } from './MistakeFormDialog'
 import { MistakeItem } from './MistakeItem'
 import { ROOT_CAUSES, filterMistakes, summarizeMistakes } from './lib/mistakes'
 import { useMistakes } from './useMistakes'
+
+const control = 'rounded-md border border-border bg-background px-2 py-1 text-sm'
 
 export default function MistakesPage() {
   const mistakes = useMistakes()
@@ -48,53 +50,82 @@ export default function MistakesPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageTitle
-        note={mistakes.data && (summary.open || summary.mastered) ? `Còn ${summary.open} lỗi chưa sửa, ${summary.mastered} lỗi đã sửa xong.` : undefined}
-        actions={<button type="button" onClick={() => setEditing('new')} className={button.main}>Ghi một lỗi</button>}
-      >
-        Sổ lỗi sai
-      </PageTitle>
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="flex items-center gap-2 text-xl font-semibold">
+          <TriangleAlert className="size-5 text-primary" aria-hidden /> Kho lỗi sai
+        </h1>
+        {/* chỉ hiện khi đã có dữ liệu — tránh nháy "0 chưa khắc phục" lúc đang tải */}
+        {mistakes.data ? (
+          <span className="text-sm text-muted-foreground">
+            {summary.open} chưa khắc phục · {summary.mastered} đã khắc phục
+          </span>
+        ) : (
+          <span className="h-4 w-40 animate-pulse rounded bg-secondary/60" aria-hidden />
+        )}
+        <button type="button" onClick={() => setEditing('new')} className="ml-auto flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">
+          <Plus className="size-4" aria-hidden /> Ghi nhận lỗi
+        </button>
+      </header>
 
-      {/* Một lỗi thì chưa gọi là "hay" được */}
-      {top && summary.byCause[top.value] >= 2 && (
-        <p className="mb-5 border-l-4 border-destructive pl-4">
-          Hay sai nhất vì <strong className="text-destructive">{top.label.toLocaleLowerCase('vi')}</strong> ({summary.byCause[top.value]} lỗi). {top.tip}
+      {top && (
+        <p className="mt-3 rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+          Điểm yếu lớn nhất hiện tại: <strong>{top.label}</strong> ({summary.byCause[top.value]} lỗi). <span className="text-muted-foreground">{top.tip}</span>
         </p>
       )}
 
-      {all.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm lỗi, không cần dấu" aria-label="Tìm lỗi sai" className="min-h-9 min-w-0 flex-auto basis-48 rounded-md border bg-card px-3 text-sm" />
-          <SubjectFilter value={subjectId} onChange={(id) => selectSubject(id ?? '')} />
-          <select value={cause ?? ''} onChange={(e) => setCause((e.target.value || null) as RootCause | null)} aria-label="Lọc theo nguyên nhân" className="min-h-9 max-w-full rounded-md border bg-card px-2 text-sm">
-            <option value="">Mọi nguyên nhân</option>
-            {ROOT_CAUSES.map((r) => <option key={r.value} value={r.value}>{r.label} ({summary.byCause[r.value]})</option>)}
-          </select>
-          <label className="flex min-h-9 items-center gap-2 text-sm">
-            <input type="checkbox" checked={showMastered} onChange={(e) => setShowMastered(e.target.checked)} /> Hiện lỗi đã sửa
-          </label>
-        </div>
-      )}
+      <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo nguyên nhân gốc">
+        {ROOT_CAUSES.map((r) => (
+          <button
+            key={r.value}
+            type="button"
+            aria-pressed={cause === r.value}
+            onClick={() => setCause(cause === r.value ? null : r.value)}
+            className={cn('rounded-full border px-2.5 py-1 text-xs', cause === r.value ? 'border-primary bg-primary/15 text-foreground' : 'border-border text-muted-foreground hover:text-foreground')}
+          >
+            {r.label} <span className="tabular-nums opacity-70">{summary.byCause[r.value]}</span>
+          </button>
+        ))}
+      </div>
 
-      {mistakes.isPending && <p className="text-sm text-muted-foreground">Đang mở sổ…</p>}
-      {mistakes.isError && <p role="alert" className="text-sm text-destructive">Không tải được: {mistakes.error.message}</p>}
-      {mistakes.data && all.length === 0 && (
-        <BlankPage title="Chưa có lỗi nào">
-          <p>Làm sai bài nào thì ghi lại bài đó: sai ở đâu, vì sao, làm đúng thế nào. Câu sai khi thi thử cũng tự vào sổ này.</p>
-        </BlankPage>
-      )}
-      {all.length > 0 && visible.length === 0 && (
-        <p role="status" className="text-sm text-muted-foreground">
-          {subjectId && scoped.length > 0 && summary.open === 0 && !showMastered ? 'Môn này sửa hết lỗi rồi. Bật “Hiện lỗi đã sửa” để xem lại.' : 'Không có lỗi nào khớp.'}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <label className="flex min-w-0 flex-auto basis-48 items-center gap-2 rounded-md border border-border bg-background px-2 focus-within:ring-2 focus-within:ring-ring">
+          <Search className="size-4 text-muted-foreground" aria-hidden />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm lỗi (không cần dấu)…" aria-label="Tìm lỗi sai" className="min-w-0 flex-1 bg-transparent py-1 text-sm outline-none" />
+        </label>
+        <select value={subjectId ?? ''} onChange={(e) => selectSubject(e.target.value)} aria-label="Lọc theo môn" className={cn(control, 'min-h-11 max-w-full')}>
+          <option value="">Tất cả môn</option>
+          {subjects.data?.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+        <label className="flex min-h-11 items-center gap-1.5 text-sm text-muted-foreground">
+          <input type="checkbox" checked={showMastered} onChange={(e) => setShowMastered(e.target.checked)} /> Hiện đã khắc phục
+        </label>
+      </div>
+
+      {mistakes.isPending && <p className="mt-6 text-sm text-muted-foreground">Đang tải…</p>}
+      {mistakes.isError && <p className="mt-6 text-sm text-destructive">Không tải được: {mistakes.error.message}</p>}
+      {mistakes.data && visible.length === 0 && (
+        <p role="status" className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+          {all.length === 0 ? 'Chưa có lỗi sai nào — ghi lại ngay khi làm sai bài tập để không sai lần hai.'
+            : subjectId && scoped.length > 0 && summary.open === 0 && !showMastered
+              ? 'Bạn đã khắc phục hết lỗi của môn này. Bật “Hiện đã khắc phục” để xem lại.'
+              : 'Không có lỗi nào khớp bộ lọc.'}
         </p>
       )}
-      <ul className="stagger space-y-3">
+      <ul className="stagger mt-4 space-y-2">
         {visible.map((m) => (
           <MistakeItem key={m.id} mistake={m} subjectName={subjectName(m.subjectId)} onEdit={() => setEditing(m)} onNotice={setNotice} />
         ))}
       </ul>
 
-      {notice && <p role="status" className="toast fixed bottom-24 right-6 z-40 rounded-md bg-foreground px-4 py-2 text-sm font-medium text-background">{notice}</p>}
+      {notice && (
+        <p role="status" className="fixed bottom-24 right-6 toast rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">
+          {notice}
+        </p>
+      )}
       {editing && <MistakeFormDialog mistake={editing === 'new' ? null : editing} defaultSubjectId={subjectId} onClose={() => setEditing(null)} />}
     </div>
   )

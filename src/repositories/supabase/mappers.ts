@@ -7,7 +7,6 @@ import { z } from 'zod'
 import {
   AlgoProblemSchema,
   FocusSessionSchema,
-  LessonSchema,
   MistakeSchema,
   NoteSchema,
   ProfileSchema,
@@ -30,7 +29,6 @@ export const SubjectRowSchema = z
     xp: z.number(),
     is_archived: z.boolean(),
     drive_folder_id: z.string().nullable(),
-    lessons: z.array(LessonSchema).nullish(), // migration 010
   })
   .transform((r) =>
     SubjectSchema.parse({
@@ -44,7 +42,6 @@ export const SubjectRowSchema = z
       xp: r.xp,
       isArchived: r.is_archived,
       driveFolderId: r.drive_folder_id || null,
-      lessons: r.lessons ?? undefined,
     }),
   )
 
@@ -73,7 +70,6 @@ export function subjectPatchToRow(patch: SubjectPatch): Record<string, unknown> 
     xp: 'xp',
     isArchived: 'is_archived',
     driveFolderId: 'drive_folder_id',
-    lessons: 'lessons',
   }
   const row: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(patch)) {

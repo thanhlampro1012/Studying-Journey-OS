@@ -14,10 +14,10 @@ test('chọn nhạc YouTube, chuyển trang không tắt; đổi nguồn về b�
   await page.route('https://www.youtube-nocookie.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>yt</title>' }))
   await enterDemo(page)
 
-  await page.getByRole('link', { name: 'Giờ tự học', exact: true }).click()
+  await page.getByRole('link', { name: 'Focus Studio', exact: true }).click()
   await page.getByRole('radio', { name: 'Nhạc YouTube' }).click()
-  await page.getByLabel('Đường dẫn YouTube').fill(`https://www.youtube.com/playlist?list=${LIST}`)
-  await page.getByLabel('Đặt tên').fill('Nhạc học bài')
+  await page.getByLabel('Thêm video / playlist').fill(`https://www.youtube.com/playlist?list=${LIST}`)
+  await page.getByLabel('Tên hiển thị (không bắt buộc)').fill('Nhạc học bài')
   await page.getByRole('button', { name: 'Thêm', exact: true }).click()
 
   const library = page.getByRole('list', { name: 'Danh sách nhạc YouTube' })
@@ -25,22 +25,22 @@ test('chọn nhạc YouTube, chuyển trang không tắt; đổi nguồn về b�
 
   const player = page.getByRole('complementary', { name: 'Trình phát YouTube' })
   await expect(player.locator('iframe')).toHaveAttribute('src', new RegExp(`youtube-nocookie\\.com/embed/videoseries\\?.*list=${LIST}`))
-  const dock = page.getByRole('contentinfo', { name: 'Thước giờ' })
-  await expect(dock.getByRole('button', { name: 'Tắt âm thanh nền' })).toHaveAttribute('aria-pressed', 'true')
+  const dock = page.getByRole('contentinfo', { name: 'Focus Dock' })
+  await expect(dock.getByRole('button', { name: 'Tắt âm thanh tập trung' })).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('link', { name: 'Thống kê', exact: true }).click()
   await expect(page).toHaveURL(/\/analytics/)
   await expect(player).toBeVisible()
 
   // Link sai -> báo lỗi rõ ràng, không thêm
-  await page.getByRole('link', { name: 'Giờ tự học', exact: true }).click()
-  await page.getByLabel('Đường dẫn YouTube').fill('https://vimeo.com/123')
+  await page.getByRole('link', { name: 'Focus Studio', exact: true }).click()
+  await page.getByLabel('Thêm video / playlist').fill('https://vimeo.com/123')
   await page.getByRole('button', { name: 'Thêm', exact: true }).click()
-  await expect(page.getByLabel('Đường dẫn YouTube')).toHaveAttribute('aria-invalid', 'true')
+  await expect(page.getByRole('alert')).toContainText('Không đọc được link')
 
-  await page.getByRole('radio', { name: 'Tiếng nền' }).click()
+  await page.getByRole('radio', { name: 'Mưa · sóng não · noise' }).click()
   await expect(player).toBeHidden()
-  await page.getByRole('button', { name: 'Mưa ngoài hiên' }).click()
-  await expect(page.getByRole('button', { name: 'Mưa ngoài hiên' })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Tiếng mưa' }).click()
+  await expect(page.getByRole('button', { name: 'Tiếng mưa' })).toHaveAttribute('aria-pressed', 'true')
   expect(errors).toEqual([])
 })

@@ -1,18 +1,19 @@
 /**
- * Lịch học 53 tuần: mỗi ngày một ô vở, học càng lâu tô càng đậm. Chỉ một màu mực, từ nhạt tới đậm.
+ * Heatmap 53 tuần (kiểu GitHub contributions): mỗi ô = một ngày, đậm hơn = học nhiều phút hơn.
+ * Một sắc độ (primary) từ nhạt tới đậm — dữ liệu tuần tự nên không dùng nhiều màu.
  * Tooltip dùng chung một phần tử + event delegation (không gắn 371 listener).
  */
-import { useEffect, useRef, useMemo, useState, type MouseEvent } from 'react'
+import { useMemo, useState, type MouseEvent } from 'react'
 import { cn } from '@/lib/cn'
-import { formatDuration } from './lib/wrapupCard'
 import { HEAT_THRESHOLDS, type Heatmap } from './lib/studyStats'
 
-const LEVEL_CLASS = ['border border-border bg-card', 'bg-primary/25', 'bg-primary/45', 'bg-primary/70', 'bg-primary'] as const
+const LEVEL_CLASS = ['bg-secondary', 'bg-primary/25', 'bg-primary/45', 'bg-primary/70', 'bg-primary'] as const
 const WEEKDAY_LABELS = ['T2', '', 'T4', '', 'T6', '', ''] as const
 const fmtDate = (key: string) => {
   const [y, m, d] = key.split('-')
   return `${d}/${m}/${y}`
 }
+const fmtMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? `${m % 60} phút` : ''}`.trim() : `${m} phút`)
 
 interface Tip {
   x: number
@@ -22,11 +23,6 @@ interface Tip {
 
 export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
   const [tip, setTip] = useState<Tip | null>(null)
-  const scroller = useRef<HTMLElement>(null)
-  // Màn hình hẹp không đủ chỗ cho cả năm: mở ra ở mấy tháng gần đây chứ không phải năm ngoái
-  useEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth
-  }, [])
 
   // Nhãn tháng: đặt ở cột đầu tiên chứa ngày 1–7 của tháng
   const months = useMemo(
@@ -35,7 +31,7 @@ export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
         const first = week[0]
         if (!first) return ''
         const [, m, d] = first.date.split('-').map(Number)
-        return d !== undefined && d <= 7 ? `T${m}` : ''
+        return d !== undefined && d <= 7 ? `Th${m}` : ''
       }),
     [heatmap.weeks],
   )
@@ -56,14 +52,14 @@ export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
     setTip({
       x: r.left - box.left + r.width / 2,
       y: r.top - box.top,
-      text: `${fmtDate(cell.dataset.date)}: ${minutes ? formatDuration(minutes) : 'nghỉ'}`,
+      text: `${fmtDate(cell.dataset.date)} · ${minutes ? fmtMinutes(minutes) : 'không học'}`,
     })
   }
 
   return (
-    <figure ref={scroller} className="overflow-x-auto">
+    <figure className="overflow-x-auto">
       <div className="relative inline-block min-w-full" onMouseMove={onMove} onMouseLeave={() => setTip(null)} aria-hidden>
-        <div className="ml-7 flex gap-[3px] text-xs text-muted-foreground">
+        <div className="ml-7 flex gap-[3px] text-[10px] text-muted-foreground">
           {months.map((m, i) => (
             <span key={i} className="w-[13px] shrink-0 overflow-visible whitespace-nowrap">
               {m}
@@ -71,7 +67,7 @@ export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
           ))}
         </div>
         <div className="mt-1 flex gap-[3px]">
-          <div className="flex w-6 shrink-0 flex-col gap-[3px] text-xs leading-[13px] text-muted-foreground">
+          <div className="flex w-6 shrink-0 flex-col gap-[3px] text-[10px] leading-[13px] text-muted-foreground">
             {WEEKDAY_LABELS.map((l, i) => (
               <span key={i} className="h-[13px]">
                 {l}
@@ -93,15 +89,17 @@ export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
         </div>
         {tip && (
           <span
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-[3px] bg-foreground px-2 py-1 text-xs font-medium text-background"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[11px] font-medium text-background"
             style={{ left: tip.x, top: tip.y - 4 }}
           >
             {tip.text}
           </span>
         )}
       </div>
-      <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>Mỗi ô một ngày, tô đậm là học lâu.</span>
+      <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
+        <span>
+          {heatmap.activeDays} ngày có học · tổng {fmtMinutes(heatmap.totalMinutes)} trong 12 tháng
+        </span>
         <span className="flex items-center gap-1" aria-hidden>
           Ít
           {LEVEL_CLASS.map((c, i) => (
@@ -110,8 +108,8 @@ export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
           Nhiều
         </span>
       </figcaption>
-      <div className="sr-only"><table>
-        <caption>Số phút tự học theo tháng</caption>
+      <table className="sr-only">
+        <caption>Số phút tập trung theo tháng</caption>
         <tbody>
           {monthly.map(([month, minutes]) => (
             <tr key={month}>
@@ -120,7 +118,7 @@ export function StudyHeatmap({ heatmap }: { heatmap: Heatmap }) {
             </tr>
           ))}
         </tbody>
-      </table></div>
+      </table>
     </figure>
   )
 }

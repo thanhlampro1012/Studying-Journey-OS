@@ -17,7 +17,6 @@ import {
   type Mistake,
   type Note,
   type Profile,
-  type StudyTask,
   type Subject,
 } from './domain'
 
@@ -94,8 +93,6 @@ export interface DemoSeed {
   /** Lịch sử học mẫu (heatmap, Readiness) — sinh tương đối theo ngày mở Demo, xem guest/demoHistory.ts. */
   focusSessions: FocusSession[]
   examAttempts: ExamAttempt[]
-  /** Đầu việc mẫu, hạn nộp tính từ ngày mở sổ mẫu. */
-  tasks: StudyTask[]
 }
 
 /** Validate dữ liệu seed thô (unknown) -> DemoSeed. Ném ZodError nếu sai hợp đồng. */
@@ -113,6 +110,5 @@ export function parseDemoSeed(raw: unknown): DemoSeed {
     examBanks: [],
     focusSessions: [],
     examAttempts: [],
-    tasks: [],
   }
 }

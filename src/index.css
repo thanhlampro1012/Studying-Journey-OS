@@ -3,103 +3,57 @@
 /* Tailwind v4 mặc định dùng media query cho `dark:`; ta điều khiển bằng class `.dark` trên <html>. */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Chữ viết tay mẫu của học sinh Việt Nam (Playwrite VN) và chữ in cho phần còn lại. Giấy phép: public/LICENSE-fonts.txt */
-@font-face {
-  font-family: "Playwrite VN";
-  font-weight: 100 400;
-  font-display: swap;
-  src: url("./assets/fonts/PlaywriteVN.woff2") format("woff2");
-}
-@font-face {
-  font-family: "Reddit Sans";
-  font-weight: 200 900;
-  font-display: swap;
-  src: url("./assets/fonts/RedditSans-vietnamese.woff2") format("woff2");
-  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
-}
-@font-face {
-  font-family: "Reddit Sans";
-  font-weight: 200 900;
-  font-display: swap;
-  src: url("./assets/fonts/RedditSans-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
 /*
- * Cuốn vở học trò. Sáng = giấy ô ly, mực tím, bút đỏ. Tối = bảng xanh, phấn vàng, khung gỗ.
+ * Hệ màu "Graphite" — xám trung tính hơi lạnh + một màu nhấn xanh thép duy nhất.
  * Biến đặt theo VAI TRÒ (primary, success, warning...) chứ không theo tên màu: component chỉ viết
- * `text-success`, đổi sáng/tối chỉ là đổi giá trị biến.
- * Chữ thường tương phản >= 4.5:1 trên nền ở cả hai chế độ (WCAG AA).
+ * `text-success`, đổi sáng/tối chỉ là đổi giá trị biến. Tên biến theo chuẩn shadcn/ui.
+ * Độ tương phản chữ thường >= 4.5:1 trên nền ở cả hai chế độ (WCAG AA).
  */
 :root {
-  --radius: 0.375rem;
-  --background: #fcfdff;
-  --foreground: #232048;
-  --card: #ffffff;
-  --card-foreground: #232048;
-  --primary: #43349c; /* mực tím */
+  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: #1f2328;
+  --card: #f6f8fa;
+  --card-foreground: #1f2328;
+  --primary: #0969da;
   --primary-foreground: #ffffff;
-  --secondary: #ebeefa;
-  --secondary-foreground: #232048;
-  --muted: #ebeefa;
-  --muted-foreground: #5a5680;
-  --border: #d2d9f0;
-  --edge: #8482ab; /* viền ô nhập, >= 3:1 */
-  --ring: #43349c;
-  --destructive: #c4202e; /* bút đỏ */
-  --success: #1c7443;
-  --warning: #8a5600;
-  --info: #1d5fae;
-  --violet: #a03a72; /* màu thứ 3 cho biểu đồ */
-  --scrim: rgb(35 32 72 / 0.45);
-  --shadow-color: 246 38% 20%;
-
-  --line: #dbe2f7; /* kẻ đậm của ô ly */
-  --line-soft: #eef2fc; /* kẻ nhạt */
-  --margin-line: #f0a5ac; /* lề đỏ */
-  --marker: #ffe77a; /* bút dạ quang */
-  --cover: #3b2f8b; /* bìa vở */
-  --cover-foreground: #f4f2ff;
-  --cover-muted: #cbc5f2;
-  --cover-line: rgb(255 255 255 / 0.16);
-  --wood: #f2d999; /* thước gỗ */
-  --wood-edge: #cfa24d;
-  --wood-ink: #3a270a;
+  --secondary: #eaeef2;
+  --secondary-foreground: #1f2328;
+  --muted: #eaeef2;
+  --muted-foreground: #59636e;
+  --border: #d1d9e0;
+  --ring: #0969da;
+  --destructive: #cf222e;
+  --success: #1a7f37;
+  --warning: #9a6700;
+  --info: #0969da;
+  --violet: #8250df; /* màu thứ 3 cho biểu đồ (GitHub done) */
+  --scrim: rgb(31 35 40 / 0.4);
+  --shadow-color: 210 12% 16%;
 }
 
 .dark {
-  --background: #1f3b33;
-  --foreground: #ecf1e8;
-  --card: #25463c;
-  --card-foreground: #ecf1e8;
-  --primary: #f4dc82; /* phấn vàng */
-  --primary-foreground: #20332c;
-  --secondary: #2f5448;
-  --secondary-foreground: #ecf1e8;
-  --muted: #2f5448;
-  --muted-foreground: #bccfc3;
-  --border: #42685a;
-  --edge: #7fa393;
-  --ring: #f4dc82;
-  --destructive: #ffaaa1; /* phấn hồng */
-  --success: #a5e0a2;
-  --warning: #ffcb80;
-  --info: #a6d3f7;
-  --violet: #e8b8ec;
-  --scrim: rgb(10 22 18 / 0.68);
-  --shadow-color: 160 40% 6%;
-
-  --line: #2c5045;
-  --line-soft: #24443a;
-  --margin-line: #8d5653;
-  --marker: rgb(244 220 130 / 0.24);
-  --cover: #4a3322; /* khung gỗ của bảng */
-  --cover-foreground: #fbeeda;
-  --cover-muted: #dcc4a4;
-  --cover-line: rgb(255 238 214 / 0.16);
-  --wood: #5d4229;
-  --wood-edge: #8a6640;
-  --wood-ink: #fbe9c9;
+  --background: #22272e;
+  --foreground: #adbac7;
+  --card: #2d333b;
+  --card-foreground: #adbac7;
+  /* Tông GitHub Dark Dimmed, chỉnh nhẹ để chữ đạt WCAG AA (>= 4.5:1) trên CẢ nền trang, card và secondary
+     (audit 04/12/2026: #8b98a5 trên card chỉ 4.33, #e5534b chỉ 3.44). Chênh lệch mắt thường khó thấy. */
+  --primary: #549cf5;
+  --primary-foreground: #22272e;
+  --secondary: #373e47;
+  --secondary-foreground: #adbac7;
+  --muted: #373e47;
+  --muted-foreground: #9ea9b4;
+  --border: #444c56;
+  --ring: #549cf5;
+  --destructive: #f47269;
+  --success: #59ac5c;
+  --warning: #c69026;
+  --info: #549cf5;
+  --violet: #b083f0;
+  --scrim: rgb(28 33 40 / 0.7);
+  --shadow-color: 214 20% 6%;
 }
 
 @theme inline {
@@ -119,30 +73,10 @@
   --color-info: var(--info);
   --color-violet: var(--violet);
   --color-border: var(--border);
-  --color-edge: var(--edge);
   --color-ring: var(--ring);
-  --color-line: var(--line);
-  --color-margin-line: var(--margin-line);
-  --color-cover: var(--cover);
-  --color-cover-foreground: var(--cover-foreground);
-  --color-cover-muted: var(--cover-muted);
-  --color-cover-line: var(--cover-line);
-  --color-wood: var(--wood);
-  --color-wood-edge: var(--wood-edge);
-  --color-wood-ink: var(--wood-ink);
-  /* Giấy thì cạnh gần như vuông: bo rất nhẹ ở mọi cỡ. */
-  --radius-sm: 0.125rem;
-  --radius-md: 0.25rem;
-  --radius-lg: 0.25rem;
-  --radius-xl: 0.375rem;
-  /* Cỡ chữ nhỏ nhất là 13px, chữ thường 15px. */
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.45;
-  --text-sm: 0.9375rem;
-  --text-sm--line-height: 1.5;
-  --font-sans: "Reddit Sans", "Segoe UI", system-ui, sans-serif;
-  --font-hand: "Playwrite VN", "Segoe Script", cursive;
-  --font-mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+  --radius-lg: var(--radius);
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", "Inter", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "JetBrains Mono", Consolas, ui-monospace, monospace;
 }
 
 /*
@@ -191,7 +125,7 @@
   * {
     @apply border-border;
     scrollbar-width: thin;
-    scrollbar-color: var(--edge) transparent;
+    scrollbar-color: var(--border) transparent;
   }
   html {
     color-scheme: light;
@@ -202,41 +136,35 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
   }
   ::selection {
-    background: var(--marker);
-    color: var(--foreground);
+    background: color-mix(in oklch, var(--primary) 28%, transparent);
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
 
-  /* Vùng bấm: chuột >= 24px (WCAG 2.2 AA), màn hình cảm ứng >= 44px. */
+  /*
+   * Kích thước vùng bấm (audit ui-ux-pro-max 04/12/2026): chuột >= 24×24px (WCAG 2.2 AA "Target Size"),
+   * màn hình cảm ứng >= 44px (Apple HIG / Material) — ngón tay to hơn con trỏ nhiều.
+   * Dùng min-height nên nút vốn đã to không đổi gì.
+   */
   button,
   [role="button"],
   select,
   input[type="range"] {
-    min-height: 1.75rem;
-  }
-  select,
-  textarea,
-  input:not([type="checkbox"], [type="radio"], [type="range"]) {
-    border-color: var(--edge);
-  }
-  ::placeholder {
-    color: var(--muted-foreground);
-    opacity: 1;
+    min-height: 1.5rem;
   }
   input[type="checkbox"],
   input[type="radio"] {
-    width: 1.125rem;
-    height: 1.125rem;
+    width: 1rem;
+    height: 1rem;
     accent-color: var(--primary);
   }
   @media (pointer: coarse) {
     button,
     [role="button"],
-    summary,
     select,
     a[href], /* link trong đoạn văn là inline -> min-height không tác dụng, chỉ link dạng nút được nới */
     input:not([type="checkbox"], [type="radio"]) {
@@ -244,8 +172,8 @@
     }
     input[type="checkbox"],
     input[type="radio"] {
-      width: 1.375rem;
-      height: 1.375rem;
+      width: 1.25rem;
+      height: 1.25rem;
     }
   }
 
@@ -255,7 +183,6 @@
     left: 0.75rem;
     top: 0.75rem;
     z-index: 100;
-    max-width: calc(100vw - 1.5rem);
     transform: translateY(-200%);
     @apply rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-soft;
   }
@@ -263,7 +190,10 @@
     transform: none;
   }
 
-  /* Phản hồi khi nhấn cho MỌI nút: lún nhanh (70ms), thả ra thì bật về (220ms). */
+  /*
+   * Phản hồi nhấn / thả cho MỌI nút: nhấn -> lún xuống 1px + co nhẹ (nhanh, 70ms);
+   * thả -> bật về bằng đường cong spring (220ms). Nút bị vô hiệu thì không phản hồi.
+   */
   button,
   [role="button"],
   summary,
@@ -285,43 +215,6 @@
   }
 }
 
-/* Giấy ô ly: ô lớn 32px, chia 4 dòng kẻ nhạt. Kẻ trôi theo nội dung khi cuộn. */
-@utility paper {
-  background-color: var(--background);
-  background-image:
-    linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to bottom, var(--line) 1px, transparent 1px),
-    linear-gradient(to right, var(--line-soft) 1px, transparent 1px), linear-gradient(to bottom, var(--line-soft) 1px, transparent 1px);
-  background-size: 32px 32px, 32px 32px, 8px 8px, 8px 8px;
-  background-attachment: local;
-}
-
-/* Giấy kẻ ngang có lề đỏ: thẻ ôn, giấy thi, danh sách việc. Mỗi dòng 36px. */
-@utility ruled {
-  /* --rule: khoảng cách hai dòng kẻ; chữ trên giấy phải đặt line-height bằng đúng số này */
-  background-image: repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule, 2.25rem) - 1px), var(--line) calc(var(--rule, 2.25rem) - 1px) var(--rule, 2.25rem));
-}
-
-/* Chữ viết tay. Bộ chữ này có nét lên xuống dài nên cần dòng thoáng. */
-@utility hand {
-  font-family: var(--font-hand);
-  font-weight: 350;
-  line-height: 1.85;
-}
-
-/* Tô bút dạ quang dưới chữ. */
-@utility marker {
-  background-image: linear-gradient(transparent 52%, var(--marker) 52% 94%, transparent 94%);
-}
-
-/* Mép thước gỗ: --n = số vạch nhỏ (số phút của tiết học). */
-@utility ruler {
-  background-color: var(--wood);
-  background-image:
-    linear-gradient(to right, var(--wood-ink) 1.5px, transparent 1.5px), linear-gradient(to right, var(--wood-ink) 1px, transparent 1px);
-  background-size: calc((100% - 1.5px) / var(--n, 25) * 5) 13px, calc((100% - 1px) / var(--n, 25)) 7px;
-  background-repeat: repeat-x;
-}
-
 /* Nút chỉ có icon: co mạnh hơn khi nhấn để cảm nhận rõ dưới ngón tay/chuột. */
 @utility press-icon {
   &:not(:disabled):active {
@@ -336,22 +229,17 @@
   background-size: 20px 20px;
 }
 
-/* Lớp phủ nền sau hộp thoại. */
+/* Lớp phủ nền sau hộp thoại (thay cho bg-black + backdrop-blur kiểu "kính mờ"). */
 @utility scrim {
   background-color: var(--scrim);
   animation: var(--animate-fade-in);
 }
 
-/* Bóng của tờ giấy đặt trên bàn. */
+/* Bóng đổ mềm, nhiều lớp — thay cho shadow-2xl đậm. */
 @utility shadow-soft {
   box-shadow:
-    0 1px 1px hsl(var(--shadow-color) / 0.1),
-    0 10px 26px -8px hsl(var(--shadow-color) / 0.28);
-}
-@utility shadow-sheet {
-  box-shadow:
-    0 1px 0 hsl(var(--shadow-color) / 0.1),
-    0 3px 8px -4px hsl(var(--shadow-color) / 0.22);
+    0 1px 2px hsl(var(--shadow-color) / 0.06),
+    0 8px 24px -6px hsl(var(--shadow-color) / 0.18);
 }
 
 @utility toast {
@@ -361,35 +249,9 @@
     0 6px 16px -4px hsl(var(--shadow-color) / 0.25);
 }
 
-/* Hộp thoại modal tự có hoạt ảnh mở, không cần sửa từng component. */
+/* Hộp thoại modal tự có hoạt ảnh mở — không cần sửa từng component. */
 [role="dialog"][aria-modal="true"] {
   animation: var(--animate-dialog-in);
-}
-
-/* Dấu mộc đóng xuống giấy khi vừa xong một việc. */
-@utility stamp-in {
-  animation: stamp-in 320ms var(--ease-out-soft) backwards;
-}
-@keyframes stamp-in {
-  from { opacity: 0; transform: scale(1.7) rotate(-14deg); }
-}
-
-/* Thẻ ôn lật mặt sau. */
-/* Nét bút tự vẽ ra (vòng khoanh điểm): đường có pathLength="1". */
-@utility pen-draw {
-  stroke-dasharray: 1;
-  animation: pen-draw 620ms 180ms var(--ease-out-soft) backwards;
-}
-@keyframes pen-draw {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-@utility flip-in {
-  animation: flip-in 300ms var(--ease-out-soft) backwards;
-}
-@keyframes flip-in {
-  from { opacity: 0.2; transform: perspective(900px) rotateX(-70deg); }
 }
 
 /* Danh sách xuất hiện lần lượt (8 phần tử đầu, mỗi cái trễ 30ms). */
@@ -403,21 +265,6 @@
 .stagger > :nth-child(6) { animation-delay: 150ms; }
 .stagger > :nth-child(7) { animation-delay: 180ms; }
 .stagger > :nth-child(n + 8) { animation-delay: 210ms; }
-
-/* Bảng điểm trên điện thoại: mỗi môn thành một ô, tên cột đứng trước số để không phải kéo ngang. */
-@media screen and (max-width: 639px) {
-  .stack-table,
-  .stack-table tbody { display: block; }
-  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .stack-table tbody tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.75rem, 1fr)); column-gap: 1.25rem; border: 1px solid var(--edge); padding: 0.5rem 0.75rem; text-align: left; }
-  .stack-table tbody tr + tr { border-top: 0; }
-  .stack-table tbody th { grid-column: 1 / -1; border-width: 0; padding: 0 0 0.25rem; }
-  .stack-table tbody th[style] { margin-left: -0.75rem; border-left-width: 4px; padding-left: calc(0.75rem - 4px); }
-  .stack-table tbody td { display: flex; align-items: baseline; justify-content: space-between; border: 0; padding: 0.2rem 0; }
-  .stack-table tbody td::before { content: attr(data-label); color: var(--muted-foreground); font-weight: 400; text-align: left; }
-  .stack-table tbody td.whole { grid-column: 1 / -1; }
-  .stack-table tbody td.whole::before { content: none; }
-}
 
 /* Knowledge Graph: chấm nút phóng nhẹ khi rê, co lại khi nhấn; chữ có viền cùng màu nền để đọc được khi đè lên cạnh. */
 .graph-dot {
@@ -435,8 +282,8 @@
 }
 .graph-label {
   paint-order: stroke;
-  stroke: var(--card);
-  stroke-width: 4px;
+  stroke: var(--background);
+  stroke-width: 3px;
   stroke-linejoin: round;
 }
 
@@ -478,8 +325,7 @@
 /* Nội dung Markdown (ghi chú) — tự viết thay cho @tailwindcss/typography để khớp hệ màu. */
 @layer components {
   .markdown {
-    overflow-wrap: break-word;
-    @apply leading-relaxed;
+    @apply text-sm leading-relaxed text-foreground;
   }
   .markdown > * + * {
     @apply mt-3;
@@ -496,12 +342,10 @@
   .markdown table { @apply w-full border-collapse text-left; }
   .markdown th, .markdown td { @apply border border-border px-2 py-1; }
   .markdown th { @apply bg-secondary font-medium; }
-  .markdown .md-inline-code { @apply rounded border border-border bg-secondary px-1 py-px font-mono text-[0.85em] [overflow-wrap:anywhere]; }
+  .markdown .md-inline-code { @apply rounded border border-border bg-secondary px-1 py-px font-mono text-[0.85em]; }
   .markdown .md-wiki-link {
     @apply rounded px-0.5 text-primary underline decoration-dotted underline-offset-2 hover:bg-primary/10;
   }
-  /* Công thức dài hơn dòng thì cuộn trong khung của nó, không đẩy cả trang */
-  .markdown .katex { @apply relative inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle; }
   .markdown .katex-display { @apply overflow-x-auto overflow-y-hidden py-1; }
 }
 
@@ -556,7 +400,7 @@
 }
 
 /*
- * In ấn (Báo cáo học kỳ -> "Lưu dưới dạng PDF", Thời khoá biểu): khổ A4, luôn dùng bảng màu SÁNG kể cả khi
+ * In ấn (Báo cáo học kỳ -> "Lưu dưới dạng PDF"): khổ A4, luôn dùng bảng màu SÁNG kể cả khi
  * đang ở chế độ tối (in nền tối vừa tốn mực vừa khó đọc), không cắt đôi một khối giữa 2 trang.
  */
 @media print {
@@ -570,42 +414,28 @@
     color-scheme: light !important;
     background: #ffffff;
   }
-  html,
   html.dark {
     --background: #ffffff;
-    --foreground: #232048;
+    --foreground: #1f2328;
     --card: #ffffff;
-    --card-foreground: #232048;
-    --primary: #43349c;
-    --secondary: #ebeefa;
-    --muted: #ebeefa;
-    --muted-foreground: #5a5680;
-    --border: #d2d9f0;
-    --line: #dbe2f7;
-    --line-soft: #eef2fc;
-    --destructive: #c4202e;
-    --success: #1c7443;
-    --warning: #8a5600;
-  }
-  @page ngang {
-    size: A4 landscape;
-    margin: 12mm;
-  }
-  .print-landscape {
-    page: ngang;
-  }
-  main {
-    background-image: none !important;
+    --card-foreground: #1f2328;
+    --primary: #0969da;
+    --secondary: #eaeef2;
+    --muted: #eaeef2;
+    --muted-foreground: #59636e;
+    --border: #d1d9e0;
   }
   body {
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* Nét cao của chữ tay vượt khỏi khung chữ: đầu trang in sẽ cắt mất nếu không chừa chỗ */
-  h1.hand {
-    padding-top: 0.75rem;
-  }
   .report-block {
     break-inside: avoid;
   }
+}
+
+/* Bảng nháp: lưới chấm mờ giúp vẽ thẳng hàng (chỉ là nền CSS, không nằm trong ảnh xuất ra). */
+.scratch-grid {
+  background-image: radial-gradient(circle, color-mix(in oklch, var(--muted-foreground) 28%, transparent) 1px, transparent 1.2px);
+  background-size: 20px 20px;
 }

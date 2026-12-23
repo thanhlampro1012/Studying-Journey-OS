@@ -9,8 +9,8 @@ test('sao lưu ra JSON rồi khôi phục: dữ liệu thêm sau đó biến m�
   await enterDemo(page)
 
   await page.getByRole('button', { name: 'Sao lưu', exact: true }).click()
-  const dialog = page.getByRole('dialog', { name: 'Sao lưu sổ' })
-  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Tải bản sao về máy' }).click()])
+  const dialog = page.getByRole('dialog', { name: 'Sao lưu dữ liệu' })
+  const [download] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: 'Tải file .json' }).click()])
   expect(download.suggestedFilename()).toMatch(/\.json$/)
   const file = await download.path()
   const backup = JSON.parse(readFileSync(file, 'utf8')) as { data: { subjects: unknown[] } }
@@ -27,8 +27,8 @@ test('sao lưu ra JSON rồi khôi phục: dữ liệu thêm sau đó biến m�
   // Khôi phục: xem trước rồi mới xác nhận
   await page.getByRole('button', { name: 'Sao lưu', exact: true }).click()
   await dialog.getByLabel('Chọn file sao lưu').setInputFiles(file)
-  await expect(dialog.getByText(/Bản sao ngày/)).toBeVisible()
-  await dialog.getByRole('button', { name: 'Thay bằng bản sao' }).click()
+  await expect(dialog.getByText(/Bản sao lưu ngày/)).toBeVisible()
+  await dialog.getByRole('button', { name: 'Thay thế dữ liệu hiện tại' }).click()
   await expect(dialog.getByRole('status')).toBeVisible()
   await dialog.getByRole('button', { name: 'Đóng' }).click()
 

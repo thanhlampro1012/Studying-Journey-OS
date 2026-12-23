@@ -57,7 +57,7 @@ describe('mistakesToMiniExam', () => {
     const bank = mistakesToMiniExam([m('1'), m('3'), m('2', { mastered: true }), m('4', { subjectId: 'sub_dsa' })], 'sub_net')
     if (!bank) throw new Error('null')
     expect(ExamBankSchema.parse({ ...bank, id: 'x', createdAt: '2027-01-01T00:00:00.000Z' }).questions.map((q) => q.id)).toEqual(['mq_3', 'mq_1'])
-    expect(bank).toMatchObject({ sourceType: 'mistake_generated', timeLimitMinutes: 15, title: 'Sửa lỗi sai, 2 câu' })
+    expect(bank).toMatchObject({ sourceType: 'mistake_generated', timeLimitMinutes: 15, title: 'Diệt lỗi sai — 2 câu' })
   })
   it('tối đa 10 câu; không còn lỗi -> null', () => {
     const many = Array.from({ length: 14 }, (_, i) => m(String(i + 1)))

@@ -41,7 +41,7 @@ test('Drive opens before the first sync completes and searches beyond file 500',
   try {
     await page.goto('drive-callback?code=test-code&state=' + state)
     await expect(page.getByRole('dialog', { name: 'Google Drive' })).toBeVisible()
-    await expect(page.getByText('Đã kết nối. Đang lấy danh sách tài liệu lần đầu…')).toBeVisible()
+    await expect(page.getByText('Đã kết nối. Đang đồng bộ tài liệu lần đầu…')).toBeVisible()
   } finally {
     gate.resolve()
   }
@@ -101,11 +101,11 @@ test('browse Drive like drive.google.com: enter a folder, go back by breadcrumb,
   await crumbs.getByRole('button', { name: 'Drive của tôi' }).click()
   await expect(dialog.getByRole('button', { name: /Đề cương\.pdf/ })).toBeVisible()
 
-  await dialog.getByRole('searchbox', { name: /Tìm theo tên/ }).fill('osi')
+  await dialog.getByRole('textbox', { name: /Tìm theo tên/ }).fill('osi')
   await expect(dialog.getByRole('button', { name: /Bài 1 - OSI\.pdf/ })).toBeVisible()
   await expect(dialog.getByText('Kết quả cho “osi”')).toBeVisible()
 
-  await dialog.getByRole('searchbox', { name: /Tìm theo tên/ }).fill('')
+  await dialog.getByRole('textbox', { name: /Tìm theo tên/ }).fill('')
   await dialog.getByRole('button', { name: 'Mạng máy tính' }).click()
   await dialog.getByRole('button', { name: /ghi-chu\.md/ }).click()
   await expect(dialog).toBeHidden() // đã tải về máy và mở trong Reader

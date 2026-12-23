@@ -208,7 +208,7 @@ export async function pinDriveFile(client: SupabaseClient, userId: string, resou
   const existing = await store.findByDriveFileId(resource.driveFileId)
   if (existing) return existing
   // Biết trước kích thước -> không tải cả video vài GB rồi mới báo quá lớn
-  if (resource.sizeBytes !== null && resource.sizeBytes > MAX_FILE_BYTES) throw new DriveError(`"${resource.name}" lớn hơn 150 MB — hãy mở trên Drive.`, false)
+  if (resource.sizeBytes !== null && resource.sizeBytes > MAX_FILE_BYTES) throw new DriveError(`"${resource.name}" lớn hơn 150 MB, bạn mở trên Drive nhé.`, false)
   const exportMime = GOOGLE_EXPORTS[resource.mimeType]
   const data = await download(client, userId, resource.driveFileId, exportMime)
   const name = pinnedFileName(resource.name, resource.mimeType)

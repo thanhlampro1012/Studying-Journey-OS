@@ -68,7 +68,7 @@ describe('giao tiếp với player', () => {
   })
 
   it('mã lỗi dễ hiểu + âm lượng 0–100', () => {
-    expect(playerErrorText(150)).toContain('không cho phát nhúng')
+    expect(playerErrorText(150)).toContain('không cho phát video này ở trang khác')
     expect(toYouTubeVolume(0.456)).toBe(46)
     expect(toYouTubeVolume(2)).toBe(100)
   })

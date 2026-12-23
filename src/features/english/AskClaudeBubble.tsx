@@ -4,9 +4,9 @@
  * Hộp không chặn trang (non-modal): vẫn bôi đen chữ trong app bên dưới được trong lúc hộp mở.
  */
 import { useEffect, useId, useRef, useState } from 'react'
-import { MessageCircleQuestion, Send, X } from 'lucide-react'
-import { useRepository } from '@/app/RepositoryProvider'
-import { useTourStore } from '@/features/demo-tour/tourStore'
+import { X } from 'lucide-react'
+import { field } from '@/components/Dialog'
+import { button } from '@/components/paper'
 import { cn } from '@/lib/cn'
 import { buildClaudePrompt, claudeChatUrl, QUICK_QUESTIONS } from './lib/claudePrompt'
 
@@ -32,11 +32,6 @@ export function AskClaudeBubble({ place, tab, readSelection }: Props) {
     if (wasOpen.current && !open) bubbleRef.current?.focus()
     wasOpen.current = open
   }, [open])
-  // Guest Mode còn thẻ Tour ở cùng góc -> đẩy bong bóng lên trên để không chồng nhau
-  // (gọi cả 2 hook vô điều kiện, không đặt sau && để đúng quy tắc hook)
-  const tourShown = useTourStore((s) => s.tour.status !== 'dismissed')
-  const isGuest = useRepository().mode !== 'cloud'
-  const tourVisible = tourShown && isGuest
 
   const toggle = () => {
     if (!open) {
@@ -57,51 +52,29 @@ export function AskClaudeBubble({ place, tab, readSelection }: Props) {
     const copied = navigator.clipboard?.writeText(prompt) ?? Promise.reject(new Error('no clipboard'))
     window.open(url, '_blank', 'noopener,noreferrer')
     copied.then(
-      () => setStatus(prefilled ? 'Đã mở Claude với câu hỏi điền sẵn (cũng đã chép vào clipboard).' : 'Câu hỏi dài: đã chép vào clipboard, nhấn Ctrl + V trong ô chat của Claude.'),
-      () => setStatus(prefilled ? 'Đã mở Claude với câu hỏi điền sẵn.' : 'Không chép được vào clipboard. Hãy rút gọn câu hỏi rồi thử lại.'),
+      () => setStatus(prefilled ? 'Đã mở Claude, câu hỏi điền sẵn trong ô chat.' : 'Câu hỏi dài nên đã chép sẵn. Sang ô chat của Claude nhấn Ctrl + V.'),
+      () => setStatus(prefilled ? 'Đã mở Claude, câu hỏi điền sẵn trong ô chat.' : 'Không chép được câu hỏi. Viết ngắn lại rồi thử lần nữa.'),
     )
   }
 
   return (
-    <div className={cn('fixed right-4 z-40 flex flex-col items-end gap-2 print:hidden', tourVisible ? 'bottom-[7.5rem]' : 'bottom-[4.5rem]')}>
+    <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 print:hidden">
       {open && (
         <section
           id={panelId}
           role="dialog"
           aria-label="Hỏi Claude"
           onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
-          className="w-[22rem] max-w-[calc(100vw-2rem)] space-y-3 rounded-xl border border-border bg-card p-4 shadow-soft animate-dialog-in"
+          className="animate-dialog-in w-[22rem] max-w-[calc(100vw-2rem)] space-y-3 rounded-md border border-border bg-card p-4 shadow-soft"
         >
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Hỏi Claude</h2>
-            <button type="button" onClick={() => setOpen(false)} className="press-icon rounded p-1 text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label="Đóng">
-              <X className="size-4" aria-hidden />
+          <header className="flex items-start justify-between gap-2">
+            <h2 className="hand text-lg text-primary">Hỏi Claude</h2>
+            <button type="button" onClick={() => setOpen(false)} className="press-icon -mr-2 -mt-2 grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label="Đóng">
+              <X className="size-5" aria-hidden />
             </button>
           </header>
-          <p className="text-xs text-muted-foreground">
-            Ngữ cảnh: <span className="text-foreground">{place}</span>. Mở claude.ai bằng tài khoản bạn đã đăng nhập, không tốn thêm phí.
-          </p>
 
-          {selection && (
-            <label className="flex items-start gap-2 rounded-md border border-border bg-background p-2 text-xs">
-              <input type="checkbox" checked={useSelection} onChange={(e) => setUseSelection(e.target.checked)} className="mt-0.5" />
-              <span>
-                Kèm đoạn đang bôi đen: <span className="line-clamp-2 italic text-muted-foreground">“{selection}”</span>
-              </span>
-            </label>
-          )}
-
-          <div className="flex flex-wrap gap-1.5">
-            {(QUICK_QUESTIONS[tab] ?? []).map((q) => (
-              <button key={q} type="button" onClick={() => setQuestion(q)} className="rounded-full border border-border px-2.5 py-1 text-xs hover:border-primary hover:text-primary">
-                {q}
-              </button>
-            ))}
-          </div>
-
-          <label className="block text-xs font-medium" htmlFor={`${panelId}-q`}>
-            Câu hỏi của bạn
-          </label>
+          <label className="block text-sm font-medium" htmlFor={`${panelId}-q`}>Bạn muốn hỏi gì?</label>
           <textarea
             id={`${panelId}-q`}
             ref={textRef}
@@ -110,32 +83,26 @@ export function AskClaudeBubble({ place, tab, readSelection }: Props) {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && (e.ctrlKey || e.metaKey) && send()}
-            placeholder="Ví dụ: 'commute' khác 'travel' thế nào?"
-            className="w-full resize-y rounded-md border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary"
+            placeholder="commute khác travel thế nào?"
+            className={cn(field, 'mt-0 resize-y')}
           />
-          <button
-            type="button"
-            onClick={send}
-            className="pressable flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            <Send className="size-4" aria-hidden /> Chép & mở Claude <kbd className="ml-1 hidden text-[11px] opacity-80 sm:inline">Ctrl Enter</kbd>
-          </button>
-          {status && (
-            <p role="status" className="text-xs text-muted-foreground">
-              {status}
-            </p>
+          <ul className="text-sm" aria-label="Câu hỏi hay dùng">
+            {(QUICK_QUESTIONS[tab] ?? []).map((q) => (
+              <li key={q}><button type="button" onClick={() => setQuestion(q)} className="py-1 text-left text-primary hover:underline">{q}</button></li>
+            ))}
+          </ul>
+          {selection && (
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={useSelection} onChange={(e) => setUseSelection(e.target.checked)} className="mt-1 accent-primary" />
+              <span>Gửi kèm đoạn đang bôi đen: <span className="line-clamp-2 text-muted-foreground">“{selection}”</span></span>
+            </label>
           )}
+          <button type="button" onClick={send} className={cn(button.main, 'w-full')}>Mở Claude với câu này</button>
+          <p role="status" className="text-sm text-muted-foreground">{status ?? 'Claude mở ở cửa sổ mới, dùng tài khoản của bạn. Bấm gửi bên đó thì câu hỏi mới được gửi đi.'}</p>
         </section>
       )}
-      <button
-        ref={bubbleRef}
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="press-icon flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2.5 text-sm font-medium shadow-soft hover:border-primary"
-      >
-        <MessageCircleQuestion className="size-4 text-primary" aria-hidden /> Hỏi Claude
+      <button ref={bubbleRef} type="button" onClick={toggle} aria-expanded={open} aria-controls={panelId} className={cn(button.plain, 'min-h-11 border-border px-4 shadow-soft')}>
+        Hỏi Claude
       </button>
     </div>
   )

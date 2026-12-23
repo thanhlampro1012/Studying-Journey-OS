@@ -62,23 +62,23 @@ export function computeDailyPace(subject: PaceInput, now: Date, reviewDays = DEF
 export function paceMessage(pace: DailyPace): string {
   switch (pace.status) {
     case 'no_exam':
-      return `Còn ${pace.chaptersLeft} chương · thêm ngày thi để lên lịch`
+      return `Còn ${pace.chaptersLeft} chương. Ghi ngày thi để biết nên học nhanh hay chậm.`
     case 'past':
-      return 'Kỳ thi đã qua'
+      return 'Thi xong rồi.'
     case 'done':
-      return 'Đã học xong mọi chương — tập trung ôn & thi thử'
+      return 'Học hết chương rồi, giờ ôn và làm đề.'
     case 'review':
-      return `Giai đoạn ôn tổng nhưng còn ${pace.chaptersLeft} chương — ưu tiên phần trọng tâm!`
+      return `Sát ngày thi mà còn ${pace.chaptersLeft} chương, chọn phần trọng tâm học trước.`
     case 'on_track':
     case 'heavy': {
       if (pace.chaptersPerDay < 1) {
         const everyDays = Math.max(1, Math.floor(1 / pace.chaptersPerDay))
         return everyDays === 1
-          ? 'Hôm nay: 1 chương'
-          : `Nhịp: 1 chương mỗi ${everyDays} ngày (${pace.chaptersLeft} chương / ${pace.studyDaysLeft} ngày)`
+          ? 'Mỗi ngày 1 chương là kịp.'
+          : `Cứ ${everyDays} ngày học 1 chương là kịp.`
       }
-      const prefix = pace.status === 'heavy' ? 'Quá tải: ' : 'Hôm nay: '
-      return `${prefix}${pace.todayTarget} chương (${pace.chaptersLeft} chương / ${pace.studyDaysLeft} ngày)`
+      const text = `Còn ${pace.chaptersLeft} chương trong ${pace.studyDaysLeft} ngày, hôm nay nên học ${pace.todayTarget} chương.`
+      return pace.status === 'heavy' ? `Hơi gấp. ${text}` : text
     }
   }
 }

@@ -1,4 +1,4 @@
-/** Hook TanStack Query cho Algo Tracker + đồng bộ Codeforces (qua Repository -> Guest & Cloud). */
+/** Hook TanStack Query cho sổ thuật toán + đồng bộ Codeforces (qua Repository -> Guest & Cloud). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
 import { useRepository } from '@/app/RepositoryProvider'
@@ -34,7 +34,7 @@ export function useAlgoActions() {
       onSuccess: refresh,
     }),
     remove: useMutation({ mutationFn: (id: string) => repo.algoProblems.remove(id), onSuccess: refresh }),
-    /** "Lên lịch giải lại": tạo thẻ SM-2 đến hạn ngay. */
+    /** "Làm thẻ giải lại": tạo thẻ ôn đến hạn ngay. */
     toCard: useMutation({
       mutationFn: (p: AlgoProblem) => repo.cards.create(algoToCard(p)),
       onSuccess: () => queryClient.invalidateQueries({ queryKey: [repo.mode, 'cards'] }),
@@ -83,7 +83,7 @@ export function useCodeforcesSync() {
       if (!parsed.success) throw new CodeforcesError(parsed.error.issues[0]?.message ?? 'Handle không hợp lệ')
       const handle = parsed.data
       const wait = syncCooldownMs(readState(key), handle, new Date())
-      if (wait > 0) throw new CodeforcesError(`Vừa đồng bộ xong — thử lại sau ${Math.ceil(wait / 60_000)} phút để tránh bị Codeforces chặn`)
+      if (wait > 0) throw new CodeforcesError(`Vừa lấy xong, ${Math.ceil(wait / 60_000)} phút nữa mới lấy tiếp được`)
 
       const batch = await loadSubmissions(repo.mode, handle, repo.mode === 'cloud' ? peekSupabase() : null)
       const checkpoint = batch.syncedAt ? { handle, syncedAt: batch.syncedAt, submissions: batch.submissions.length } : undefined

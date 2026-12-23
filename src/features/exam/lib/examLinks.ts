@@ -28,7 +28,7 @@ function answerText(q: ExamQuestion, r: QuestionResult): string | null {
   const a = r.answer
   if (!isAnswered(a)) return null
   if (q.questionType === 'single_choice' && typeof a === 'number') return `Chọn: ${q.options[a] ?? '?'}`
-  if (q.questionType === 'multi_choice' && Array.isArray(a)) return `Chọn: ${a.map((i) => q.options[i] ?? '?').join(' · ')}`
+  if (q.questionType === 'multi_choice' && Array.isArray(a)) return `Chọn: ${a.map((i) => q.options[i] ?? '?').join('; ')}`
   return typeof a === 'string' ? `Trả lời: ${a}` : null
 }
 
@@ -70,8 +70,8 @@ export function mistakesToMiniExam(mistakes: Mistake[], subjectId: string | null
   if (open.length === 0) return null
   return {
     subjectId,
-    title: `Diệt lỗi sai — ${open.length} câu`,
-    description: 'Đề tự sinh từ Kho lỗi sai. Tự viết lời giải rồi tự chấm theo đáp án mẫu.',
+    title: `Sửa lỗi sai, ${open.length} câu`,
+    description: 'Lấy từ sổ lỗi sai. Tự viết lời giải rồi so với đáp án đã ghi.',
     timeLimitMinutes: MINI_EXAM_MINUTES,
     sourceType: 'mistake_generated',
     questions: open.map((m) => ({

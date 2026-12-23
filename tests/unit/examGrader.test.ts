@@ -88,7 +88,7 @@ describe('postMortem', () => {
 describe('correctAnswerText', () => {
   it('hiển thị đáp án dạng chữ', () => {
     expect(correctAnswerText(single)).toBe('B')
-    expect(correctAnswerText(multi)).toBe('TCP · UDP')
+    expect(correctAnswerText(multi)).toBe('TCP; UDP')
     expect(correctAnswerText(short)).toBe('O(n log n) / nlogn')
   })
 })

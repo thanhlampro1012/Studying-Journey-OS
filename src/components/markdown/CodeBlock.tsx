@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy } from 'lucide-react'
 import { highlightCode, normalizeLang } from '@/lib/markdown/highlighter'
 
 /** Code block: hiện chữ thường ngay, tô màu khi shiki tải xong (không chặn render). */
@@ -28,17 +27,16 @@ export function CodeBlock({ code, lang }: { code: string; lang: string | undefin
   }
 
   return (
-    <div className="group/code relative my-3 overflow-hidden rounded-lg border border-border bg-secondary/50 text-[13px]">
-      <div className="flex items-center justify-between border-b border-border px-3 py-1 text-[11px] text-muted-foreground">
-        <span className="font-mono">{lang ?? 'text'}</span>
+    <div className="group/code relative my-3 overflow-hidden rounded-md border border-border bg-secondary/50 text-sm">
+      <div className="flex items-center justify-between border-b border-border px-3 py-0.5 text-xs text-muted-foreground">
+        <span className="font-mono">{lang ?? ''}</span>
         <button
           type="button"
           onClick={() => void copy()}
-          className="flex items-center gap-1 press-icon rounded px-1.5 py-0.5 hover:bg-secondary hover:text-foreground"
-          aria-label="Sao chép code"
+          className="min-h-8 rounded px-1.5 hover:text-foreground"
+          aria-label="Chép đoạn mã"
         >
-          {copied ? <Check className="size-3.5 animate-pop text-success" /> : <Copy className="size-3.5" />}
-          {copied ? 'Đã chép' : 'Copy'}
+          {copied ? 'Đã chép' : 'Chép'}
         </button>
       </div>
       {html ? (

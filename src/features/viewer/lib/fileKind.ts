@@ -25,6 +25,13 @@ export type FileKind =
   | 'notebook'
   | 'unknown'
 
+/** Tên loại tệp hiện cho người dùng. */
+export const KIND_LABEL: Record<FileKind, string> = {
+  pdf: 'PDF', image: 'Ảnh', markdown: 'Markdown', code: 'Mã nguồn', text: 'Văn bản', csv: 'CSV', json: 'JSON', html: 'HTML',
+  archive: 'Tệp nén', opendocument: 'OpenDocument', epub: 'EPUB', notebook: 'Jupyter',
+  audio: 'Âm thanh', video: 'Video', docx: 'Word', xlsx: 'Excel', pptx: 'PowerPoint', unknown: 'Tệp khác',
+}
+
 export const MAX_FILE_BYTES = 150 * 1024 * 1024
 
 const ext = (name: string) => /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase() ?? ''

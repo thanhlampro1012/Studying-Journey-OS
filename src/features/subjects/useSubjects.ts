@@ -18,11 +18,27 @@ export function useSubjects() {
   })
 }
 
+/** Môn đã cất vào tủ. Khóa nằm dưới 'subjects' nên mỗi lần sửa môn là tự tải lại. */
+export function useArchivedSubjects() {
+  const repo = useRepository()
+  return useQuery({ queryKey: [repo.mode, 'subjects', 'archived'], queryFn: () => repo.subjects.archived() })
+}
+
 export function useProfile() {
   const repo = useRepository()
   return useQuery({
     queryKey: [repo.mode, 'profile'],
     queryFn: () => repo.profile.get(),
+  })
+}
+
+/** Ghi tên lên nhãn vở. */
+export function useRenameOwner() {
+  const repo = useRepository()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => repo.profile.rename(name),
+    onSuccess: (profile) => queryClient.setQueryData([repo.mode, 'profile'], profile),
   })
 }
 

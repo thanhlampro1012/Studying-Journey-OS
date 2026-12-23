@@ -7,7 +7,7 @@
  * - Sửa môn: last-write-wins theo từng trường (tên, màu, số chương...). Xung đột hiếm và dễ sửa tay,
  *   không cần "(Conflict Copy)" như nội dung ghi chú.
  */
-import { compareByExamDate, type SubjectRepository } from '@/repositories/IRepository'
+import { compareByExamDate, compareByName, type SubjectRepository } from '@/repositories/IRepository'
 import { NewSubjectSchema, SubjectPatchSchema, SubjectSchema, type Subject } from '@/types/domain'
 import { mergeDefined, overlayPending } from '../lib/overlay'
 import { z } from 'zod'
@@ -31,13 +31,29 @@ export function createOfflineSubjects(inner: SubjectRepository, queue: SyncQueue
 
   const overlay = async (rows: Subject[]) => overlayPending(rows, await queue.pendingMutations(), 'subjects', fromInsert, applyPatch)
 
+  const shelf = (archived: boolean) => lists.read(archived ? 'archived' : 'active', () => (archived ? inner.archived() : inner.list()))
+
+  /**
+   * Cất vở hoặc lấy vở ra lúc offline chỉ là một update `isArchived` còn nằm trong hàng đợi, nên môn vừa chuyển
+   * vẫn ở danh sách BÊN KIA trên server: phải lấy sang rồi mới lọc theo trạng thái sau khi chồng thay đổi.
+   */
+  const read = async (archived: boolean) => {
+    const rows = await shelf(archived)
+    const here = new Set(rows.map((s) => s.id))
+    const moved = new Set(
+      (await queue.pendingMutations())
+        .filter((m) => m.entity === 'subjects' && m.op === 'update' && m.payload.isArchived === archived && !here.has(m.recordId))
+        .map((m) => m.recordId),
+    )
+    const arriving = moved.size ? (await shelf(!archived).catch(() => [])).filter((s) => moved.has(s.id)) : []
+    const all = [...rows, ...arriving]
+    for (const s of all) known.set(s.id, s)
+    return (await overlay(all)).filter((s) => s.isArchived === archived)
+  }
+
   return {
-    async list() {
-      const rows = await lists.read('active', () => inner.list())
-      for (const s of rows) known.set(s.id, s)
-      // Lưu trữ môn lúc offline = update isArchived -> lọc lại sau khi chồng thay đổi
-      return (await overlay(rows)).filter((s) => !s.isArchived).sort(compareByExamDate)
-    },
+    list: async () => (await read(false)).sort(compareByExamDate),
+    archived: async () => (await read(true)).sort(compareByName),
 
     async getById(id) {
       // Môn tạo offline, chưa lên server: trả luôn từ hàng đợi (hỏi server lúc mất mạng sẽ lỗi, lúc có mạng thì chưa có)

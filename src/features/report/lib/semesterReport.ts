@@ -1,5 +1,5 @@
 /**
- * Báo cáo tổng kết học kỳ — hàm thuần (nhận `now` / khoảng thời gian), test được.
+ * Báo cáo tổng kết học kỳ: hàm thuần (nhận `now` / khoảng thời gian), test được.
  * Trang /report chỉ hiển thị object này rồi để trình duyệt in ra PDF.
  */
 import { chapterWeakness, dayKey, minutesByDay, streaks, type ChapterStat } from '@/features/analytics/lib/studyStats'
@@ -24,9 +24,9 @@ const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDat
 export function currentSemester(now: Date): DateRange & { label: string } {
   const y = now.getFullYear()
   const m = now.getMonth() // 0 = tháng 1
-  if (m >= 7) return { from: new Date(y, 7, 1), to: new Date(y + 1, 1, 1), label: `Học kỳ 1 · ${y}–${y + 1}` }
-  if (m === 0) return { from: new Date(y - 1, 7, 1), to: new Date(y, 1, 1), label: `Học kỳ 1 · ${y - 1}–${y}` }
-  return { from: new Date(y, 1, 1), to: new Date(y, 7, 1), label: `Học kỳ 2 · ${y - 1}–${y}` }
+  if (m >= 7) return { from: new Date(y, 7, 1), to: new Date(y + 1, 1, 1), label: `Học kỳ 1, ${y}–${y + 1}` }
+  if (m === 0) return { from: new Date(y - 1, 7, 1), to: new Date(y, 1, 1), label: `Học kỳ 1, ${y - 1}–${y}` }
+  return { from: new Date(y, 1, 1), to: new Date(y, 7, 1), label: `Học kỳ 2, ${y - 1}–${y}` }
 }
 
 /** `days` ngày gần nhất, tính cả hôm nay. */
@@ -146,11 +146,11 @@ export function buildSemesterReport(input: ReportInput, range: DateRange): Semes
   }
 }
 
-/** "01/08/2026 – 31/01/2027" (ngày cuối = to - 1 ngày). */
+/** "01/08/2026 đến 31/01/2027" (ngày cuối = to - 1 ngày). */
 export function rangeLabel(range: DateRange): string {
   const last = new Date(range.to.getFullYear(), range.to.getMonth(), range.to.getDate() - 1)
   const f = (d: Date) => d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
-  return `${f(range.from)} – ${f(last)}`
+  return `${f(range.from)} đến ${f(last)}`
 }
 
 export const reportKey = (range: DateRange) => `${dayKey(startOfDay(range.from))}_${dayKey(startOfDay(range.to))}`

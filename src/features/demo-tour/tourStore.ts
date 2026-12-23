@@ -1,4 +1,4 @@
-/** Store của Recruiter Tour (Zustand): giữ trạng thái + ghi localStorage mỗi khi thật sự thay đổi. */
+/** Trạng thái vòng xem nhanh, ghi localStorage mỗi khi thật sự thay đổi. */
 import { create } from 'zustand'
 import {
   TOUR_STORAGE_KEY,
@@ -29,6 +29,9 @@ function save(state: TourState) {
 
 interface TourStore {
   tour: TourState
+  /** Tờ giấy nhớ đang mở rộng hay chỉ là một mẩu nhỏ ở góc. Không lưu, lần đầu luôn thu nhỏ. */
+  open: boolean
+  setOpen: (open: boolean) => void
   signal: (s: TourSignal) => void
   start: () => void
   restart: () => void
@@ -43,9 +46,14 @@ export const useTourStore = create<TourStore>((set, get) => {
   }
   return {
     tour: load(),
+    open: false,
+    setOpen: (open) => set({ open }),
     signal: (s) => update(applySignal(get().tour, s, Date.now())),
     start: () => update(startTour(get().tour, Date.now())),
-    restart: () => update(restartTour(Date.now())),
+    restart: () => {
+      update(restartTour(Date.now()))
+      set({ open: true })
+    },
     dismiss: () => update(dismissTour(get().tour)),
   }
 })

@@ -1,10 +1,11 @@
 /**
  * Google trả người dùng về đây sau màn hình đồng ý: `/drive-callback?code=...&state=...`.
- * Kiểm tra `state`, gửi `code` cho Edge Function đổi token (Refresh Token ở lại server), rồi về Reader.
+ * Kiểm tra `state`, gửi `code` cho Edge Function đổi token (Refresh Token ở lại server), rồi về trang Đọc và ghi.
  */
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router'
+import { button } from '@/components/paper'
 import { useAuth } from '@/app/session/AuthProvider'
 import { peekSupabase } from '@/lib/supabaseClient'
 import { readCallback, STATE_KEY } from './lib/driveOAuth'
@@ -29,7 +30,7 @@ async function finishCallback(userId: string | null) {
   if (!result.ok) throw new DriveError(result.reason, false)
   sessionStorage.removeItem(STATE_KEY)
   const client = peekSupabase()
-  if (!client || !userId) throw new DriveError('Cần đăng nhập Cloud Mode trước khi kết nối Google Drive.', false)
+  if (!client || !userId) throw new DriveError('Đăng nhập tài khoản StudyOS trước rồi mới kết nối được Google Drive.', false)
   await driveApi.exchange(client, result.code, driveRedirect())
 }
 
@@ -61,11 +62,11 @@ export default function DriveCallbackPage() {
   }, [navigate, queryClient, userId])
 
   return (
-    <div className="mx-auto max-w-md p-8 text-center">
-      <p role={error ? 'alert' : 'status'} className={error ? 'text-destructive' : 'text-muted-foreground'}>
+    <div className="mx-auto max-w-md p-8">
+      <p role={error ? 'alert' : 'status'} className={error ? 'text-destructive' : 'hand text-xl text-primary'}>
         {error ?? 'Đang kết nối Google Drive…'}
       </p>
-      <Link to={library} replace className="pressable mt-4 inline-block rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary">
+      <Link to={library} replace className={`${button.plain} mt-4`}>
         Mở thư viện Google Drive
       </Link>
     </div>

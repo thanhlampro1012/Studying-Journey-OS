@@ -51,16 +51,16 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'favicon.svg', 'apple-touch-icon-180x180.png'],
       manifest: {
         id: base,
-        name: 'StudyOS — Personal Learning OS',
+        name: 'StudyOS, cuốn vở điện tử',
         short_name: 'StudyOS',
-        description: 'Không gian học tập cá nhân: môn học, thi thử, lỗi sai, thuật toán và Focus Dock.',
+        description: 'Cuốn vở điện tử của sinh viên: thời khoá biểu, giờ tự học, ghi chú, thẻ ôn, đề thi thử và sổ lỗi sai.',
         lang: 'vi',
         start_url: base,
         scope: base,
         // standalone = cửa sổ riêng, không thanh địa chỉ -> ghim được lên Taskbar Windows
         display: 'standalone',
-        theme_color: '#22272e',
-        background_color: '#22272e',
+        theme_color: '#fcfdff',
+        background_color: '#fcfdff',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },

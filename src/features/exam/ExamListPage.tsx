@@ -1,25 +1,28 @@
 /**
- * Trang Thi thử: danh sách đề, nhập / xuất Portable Deck, đề mini từ Kho lỗi sai, lịch sử thi.
+ * Trang Thi thử: danh sách đề, nhập và xuất tệp đề, đề ngắn từ sổ lỗi sai, các bài đã làm.
  */
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Download, FileUp, Flame, Play, Sparkles, Swords, Trash2, Wand2 } from 'lucide-react'
+import { BlankPage, PageTitle, button } from '@/components/paper'
+import { cn } from '@/lib/cn'
 import { AiExamDialog } from './AiExamDialog'
 import { ExamComposer } from './ExamComposer'
+import { Score } from './ExamPaper'
 import { useMistakes } from '@/features/mistakes/useMistakes'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import type { ExamBank } from '@/types/exam'
 import { parseDeckInWorker } from './lib/deckWorkerClient'
 import { mistakesToMiniExam } from './lib/examLinks'
 import { bankToDeck, deckFileName } from './lib/portableDeck'
+import { scoreOutOfTen } from './lib/teacherNote'
 import { useAttempts, useBanks, useExamActions } from './useExams'
 
-const btn = 'flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50'
+const menuItem = 'px-3 py-2 text-left text-sm hover:bg-secondary'
 
 export default function ExamListPage() {
   const [params, setParams] = useSearchParams()
   const banks = useBanks()
-  const attempts = useAttempts({ limit: 8 })
+  const attempts = useAttempts({ limit: 60 })
   const subjects = useSubjects()
   const mistakes = useMistakes()
   const actions = useExamActions()
@@ -40,7 +43,7 @@ export default function ExamListPage() {
     if (!result.ok) return setMessage({ tone: 'error', lines: [`Không nhập được "${file.name}":`, ...result.errors] })
     try {
       const bank = await actions.createBank.mutateAsync(result.bank)
-      setMessage({ tone: 'ok', lines: [`Đã nhập "${bank.title}" — ${bank.questions.length} câu.`, ...result.warnings] })
+      setMessage({ tone: 'ok', lines: [`Đã nhập “${bank.title}”, ${bank.questions.length} câu.`, ...result.warnings] })
     } catch (e) {
       setMessage({ tone: 'error', lines: [e instanceof Error ? e.message : 'Lưu đề thất bại'] })
     }
@@ -67,23 +70,21 @@ export default function ExamListPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <header className="flex flex-wrap items-center gap-2">
-        <h1 className="mr-auto flex items-center gap-2 text-xl font-semibold">
-          <Swords className="size-5 text-primary" aria-hidden /> Thi thử
-        </h1>
-        <button type="button" onClick={() => setParams({ compose: '' })} className="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">Soạn đề ôn tập</button>
-        <button type="button" onClick={() => setAiOpen(true)} className={btn} title="Claude ra đề theo form đề và tài liệu bạn chọn">
-          <Sparkles className="size-4 text-primary" aria-hidden /> Tạo đề bằng AI
+    <div className="mx-auto max-w-4xl">
+      <PageTitle
+        note="Làm đề có bấm giờ, chấm điểm ngay. Câu nào sai tự vào sổ lỗi sai."
+        actions={<button type="button" onClick={() => setParams({ compose: '' })} className={button.main}>Soạn đề ôn tập</button>}
+      >
+        Thi thử
+      </PageTitle>
+      <div className="mb-6 flex flex-wrap gap-2">
+        <button type="button" onClick={() => void startMiniExam()} disabled={openMistakes === 0 || actions.createBank.isPending} className={button.plain}>
+          {openMistakes ? `Ra đề từ ${openMistakes} lỗi sai` : 'Ra đề từ lỗi sai'}
         </button>
-        <button type="button" onClick={() => void startMiniExam()} disabled={openMistakes === 0 || actions.createBank.isPending} className={btn} title="Gom lỗi chưa khắc phục thành đề 15 phút">
-          <Wand2 className="size-4" aria-hidden /> Đề diệt lỗi sai ({openMistakes})
-        </button>
-        <button type="button" onClick={() => fileInput.current?.click()} className={btn}>
-          <FileUp className="size-4" aria-hidden /> Nhập đề (.json)
-        </button>
+        <button type="button" onClick={() => setAiOpen(true)} className={button.plain}>Nhờ Claude ra đề</button>
+        <button type="button" onClick={() => fileInput.current?.click()} className={button.plain}>Nhập đề từ tệp</button>
         <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => void importDeck(e.target.files?.[0])} />
-      </header>
+      </div>
 
       {(params.has('compose') || editing) && subjects.data && <ExamComposer
         key={editing?.id ?? params.get('compose')} bank={editing}
@@ -101,59 +102,61 @@ export default function ExamListPage() {
           onClose={() => setAiOpen(false)}
           onSaved={(id, warnings) => {
             setAiOpen(false)
-            setMessage({ tone: 'ok', lines: ['Đã tạo đề bằng AI. Xem lại câu hỏi bên dưới rồi bấm lưu để vào thi.', ...warnings] })
+            setMessage({ tone: 'ok', lines: ['Đã có đề. Đọc lại câu hỏi bên dưới rồi bấm lưu để vào thi.', ...warnings] })
             setParams({ edit: id })
           }}
         />
       )}
       {message && (
-        <div role={message.tone === 'error' ? 'alert' : 'status'} className={`mt-3 rounded-lg border px-3 py-2 text-sm ${message.tone === 'error' ? 'border-destructive/40 text-destructive' : 'border-primary/40'}`}>
-          {message.lines.map((l) => (
-            <p key={l}>{l}</p>
-          ))}
+        <div role={message.tone === 'error' ? 'alert' : 'status'} className={cn('mb-5 border-l-4 pl-4 text-sm', message.tone === 'error' ? 'border-destructive text-destructive' : 'border-success')}>
+          {message.lines.map((l) => <p key={l}>{l}</p>)}
         </div>
       )}
 
-      {banks.isPending && <p className="mt-6 text-sm text-muted-foreground">Đang tải đề…</p>}
-      <ul className="stagger mt-4 space-y-2">
-        {banks.data?.map((b) => (
-          <li key={b.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
-            <div className="min-w-0 flex-1">
-              <p className="font-medium">{b.title}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {b.questions.length} câu · {b.timeLimitMinutes} phút{subjectName(b.subjectId) ? ` · ${subjectName(b.subjectId)}` : ''}
-                {b.sourceType === 'mistake_generated' && ' · từ Kho lỗi sai'}
-              </p>
-            </div>
-            <Link to={`/exam/${b.id}`} className="flex items-center gap-1 rounded-md bg-secondary px-3 py-1.5 text-sm hover:opacity-90">
-              <Play className="size-4" aria-hidden /> Thi thường
-            </Link>
-            <Link to={`/exam/${b.id}?mode=boss`} className="flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90" title="Toàn màn hình, cảnh báo chuyển tab">
-              <Flame className="size-4" aria-hidden /> Boss Fight
-            </Link>
-            <button type="button" className={btn} onClick={() => setParams({ edit: b.id })}>Sửa đề</button>
-            <button type="button" onClick={() => exportDeck(b)} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground" aria-label={`Xuất đề ${b.title}`}>
-              <Download className="size-4" />
-            </button>
-            <button type="button" onClick={() => window.confirm(`Xóa đề "${b.title}"? Lịch sử điểm vẫn được giữ.`) && actions.removeBank.mutate(b.id)} className="rounded-md p-1.5 text-muted-foreground hover:bg-secondary hover:text-destructive" aria-label={`Xóa đề ${b.title}`}>
-              <Trash2 className="size-4" />
-            </button>
-          </li>
-        ))}
+      {banks.isPending && <p className="text-sm text-muted-foreground">Đang lấy đề…</p>}
+      <ul className="stagger space-y-3">
+        {banks.data?.map((b) => {
+          const best = Math.max(-1, ...(attempts.data ?? []).filter((a) => a.bankId === b.id).map((a) => a.scorePct))
+          const from = [`${b.questions.length} câu`, `${b.timeLimitMinutes} phút`, subjectName(b.subjectId), b.sourceType === 'mistake_generated' ? 'từ sổ lỗi sai' : null].filter(Boolean).join(', ')
+          return (
+            <li key={b.id} className="flex flex-wrap items-center gap-x-5 gap-y-3 border border-border bg-card px-5 py-4 shadow-sheet">
+              <div className="min-w-[min(12rem,100%)] flex-1">
+                <p className="font-bold [overflow-wrap:anywhere]">{b.title}</p>
+                <p className="text-sm text-muted-foreground">{from}</p>
+              </div>
+              {best >= 0 && <span className="flex items-center gap-1 text-sm text-muted-foreground">cao nhất <Score value={scoreOutOfTen(best)} small /></span>}
+              <div className="flex flex-wrap items-center gap-2">
+                <Link to={`/exam/${b.id}`} className={button.main}>Làm bài</Link>
+                <Link to={`/exam/${b.id}?mode=boss`} className={button.plain}>Thi như thật</Link>
+                <details className="relative">
+                  <summary className={cn(button.quiet, 'cursor-pointer list-none [&::-webkit-details-marker]:hidden')} aria-label={`Việc khác với đề ${b.title}`}>Khác</summary>
+                  <div className="absolute right-0 top-full z-20 grid w-40 rounded-md border border-border bg-card py-1 shadow-soft">
+                    <button type="button" className={menuItem} onClick={() => setParams({ edit: b.id })}>Sửa đề</button>
+                    <button type="button" className={menuItem} onClick={() => exportDeck(b)}>Tải tệp đề</button>
+                    <button type="button" className={cn(menuItem, 'text-destructive')} onClick={() => window.confirm(`Xóa đề "${b.title}"? Các bài đã thi vẫn còn.`) && actions.removeBank.mutate(b.id)}>Xóa đề</button>
+                  </div>
+                </details>
+              </div>
+            </li>
+          )
+        })}
       </ul>
-      {banks.data?.length === 0 && <p className="mt-6 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Soạn câu hỏi đầu tiên từ bài giảng hoặc nhập một bộ đề có sẵn.</p>}
+      {banks.data?.length === 0 && !params.has('compose') && (
+        <BlankPage title="Chưa có đề nào">
+          <p>Soạn vài câu từ bài vừa học, hoặc nhập một tệp đề bạn bè gửi.</p>
+        </BlankPage>
+      )}
 
       {!!attempts.data?.length && (
-        <section className="mt-8">
-          <h2 className="mb-2 text-sm font-semibold text-muted-foreground">Lần thi gần đây</h2>
-          <ul className="divide-y divide-border rounded-xl border border-border">
-            {attempts.data.map((a) => (
+        <section className="mt-9">
+          <h2 className="text-lg font-bold">Bài đã làm</h2>
+          <ul className="mt-2 border-t border-foreground/50">
+            {attempts.data.slice(0, 8).map((a) => (
               <li key={a.id}>
-                <Link to={`/exam/attempts/${a.id}`} className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-card">
-                  <span className={`w-14 font-semibold tabular-nums ${a.scorePct >= 80 ? 'text-success' : a.scorePct >= 50 ? 'text-primary' : 'text-destructive'}`}>{Math.round(a.scorePct)}%</span>
-                  <span className="min-w-0 flex-1 truncate">{a.snapshot.bankTitle}</span>
-                  {a.mode === 'boss_fight' && <Flame className="size-3.5 text-primary" aria-label="Boss Fight" />}
-                  <span className="text-xs text-muted-foreground">{new Date(a.completedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</span>
+                <Link to={`/exam/attempts/${a.id}`} className="flex items-center gap-4 border-b border-border bg-card px-3 py-1.5 hover:bg-secondary">
+                  <Score value={scoreOutOfTen(a.scorePct)} small />
+                  <span className="min-w-0 flex-1 truncate">{a.snapshot.bankTitle}{a.mode === 'boss_fight' && <span className="text-sm text-muted-foreground">, thi như thật</span>}</span>
+                  <time dateTime={a.completedAt} className="shrink-0 text-sm text-muted-foreground tabular-nums">{new Date(a.completedAt).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })}</time>
                 </Link>
               </li>
             ))}

@@ -1,19 +1,15 @@
-/**
- * Thống kê (Chặng 5): heatmap 12 tháng, chuỗi ngày học, Readiness Score từng môn, tổng kết tuần,
- * dự báo thẻ đến hạn, điểm yếu. Lazy-load.
- */
+/** Thống kê: bảng điểm các môn, lịch học một năm, so hai tuần, thẻ sắp đến hạn, chỗ hay sai. Lazy-load. */
 import { useMemo } from 'react'
 import { useSearchParams } from 'react-router'
 import { Link } from 'react-router'
-import { BarChart3, FileText, ImageDown } from 'lucide-react'
+import { PageTitle, button } from '@/components/paper'
 import { useSubjects } from '@/features/subjects/useSubjects'
-import { DueForecast, Panel, Weakness, WeeklyWrapUp } from './InsightCards'
+import { Block, DueForecast, WeakSpots, WeekTable } from './InsightCards'
 import { ReadinessPanel } from './ReadinessPanel'
 import { StudyHeatmap } from './StudyHeatmap'
 import { buildHeatmap, chapterWeakness, dueForecast, streaks, weeklyWrapUp } from './lib/studyStats'
-import { WeaknessRadar } from './WeaknessRadar'
 import { WrapupDialog } from './WrapupDialog'
-import type { WrapupInput } from './lib/wrapupCard'
+import { formatDuration, type WrapupInput } from './lib/wrapupCard'
 import { useAllAttempts, useAllCards, useAllMistakes, useAllProblems, useReadiness, useStudyMinutes } from './useAnalytics'
 
 export default function AnalyticsPage() {
@@ -55,76 +51,42 @@ export default function AnalyticsPage() {
   const error = sessions.error ?? [attempts, cards, mistakes, problems].find((q) => q.isError)?.error
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight">
-            <BarChart3 className="size-5 text-primary" aria-hidden /> Thống kê
-          </h1>
-          <p className="text-sm text-muted-foreground">Tính từ phiên tập trung, thẻ ôn, lượt thi và lỗi sai của bạn.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-4">
-          {stats && (
-            <dl className="flex gap-4 text-sm">
-              <Stat label="Chuỗi hiện tại" value={`${stats.streak.current} ngày`} />
-              <Stat label="Chuỗi dài nhất" value={`${stats.streak.longest} ngày`} />
-              <Stat label="12 tháng" value={`${Math.round(stats.heatmap.totalMinutes / 60)} giờ`} />
-            </dl>
-          )}
-          <button
-            type="button"
-            onClick={() => setWrapupOpen(true)}
-            disabled={!wrapupInput}
-            className="flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50"
-          >
-            <ImageDown className="size-4" aria-hidden /> Ảnh tổng kết tuần
-          </button>
-          <Link to="/report" className="pressable flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-secondary">
-            <FileText className="size-4" aria-hidden /> Báo cáo học kỳ
-          </Link>
-        </div>
-      </header>
+    <div className="mx-auto max-w-5xl space-y-10">
+      <PageTitle
+        actions={
+          <>
+            <button type="button" onClick={() => setWrapupOpen(true)} disabled={!wrapupInput} className={button.main}>Phiếu bé ngoan</button>
+            <Link to="/report" className={button.plain}>Báo cáo học kỳ</Link>
+          </>
+        }
+      >
+        Thống kê
+      </PageTitle>
+      {error && <p role="alert" className="text-sm text-destructive">Không tải được dữ liệu: {error.message}</p>}
 
-      {error && <p className="text-sm text-destructive">Không tải được dữ liệu: {error.message}</p>}
+      <Block title="Bảng điểm các môn">{readiness.data ? <ReadinessPanel items={readiness.data} /> : <Waiting />}</Block>
 
-      <Panel title="Lịch học 12 tháng" hint="Mỗi ô là một ngày, đậm hơn = học lâu hơn">
-        {stats ? <StudyHeatmap heatmap={stats.heatmap} /> : <Skeleton className="h-32" />}
-      </Panel>
+      <Block title="Một năm tự học">
+        {stats ? (
+          <>
+            <p className="mb-3">
+              Học <strong>{stats.heatmap.activeDays} ngày</strong>, tổng <strong>{formatDuration(stats.heatmap.totalMinutes)}</strong>.
+              {stats.streak.current > 1 && ` Đang học liền ${stats.streak.current} ngày.`}
+              {stats.streak.longest > 1 && ` Dài nhất từng học liền ${stats.streak.longest} ngày.`}
+            </p>
+            <StudyHeatmap heatmap={stats.heatmap} />
+          </>
+        ) : <Waiting />}
+      </Block>
 
-      <Panel title="Độ sẵn sàng đi thi" hint="0,35 × độ phủ chương + 0,40 × thi thử + 0,25 × độ vững thẻ">
-        {readiness.data ? <ReadinessPanel items={readiness.data} /> : <Skeleton className="h-40" />}
-      </Panel>
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Panel title="Tuần này" hint="Từ thứ Hai">
-          {week ? <WeeklyWrapUp thisWeek={week.thisWeek} lastWeek={week.lastWeek} /> : <Skeleton className="h-40" />}
-        </Panel>
-        <Panel title="Thẻ đến hạn 7 ngày tới" hint={forecast ? `${forecast.reduce((s, d) => s + d.count, 0)} thẻ` : undefined}>
-          {forecast ? <DueForecast days={forecast} /> : <Skeleton className="h-32" />}
-        </Panel>
+      <div className="grid grid-cols-1 gap-x-10 gap-y-10 md:grid-cols-2">
+        <Block title="Tuần này và tuần trước">{week ? <WeekTable thisWeek={week.thisWeek} lastWeek={week.lastWeek} /> : <Waiting />}</Block>
+        <Block title="Thẻ phải ôn bảy ngày tới">{forecast ? <DueForecast days={forecast} /> : <Waiting />}</Block>
       </div>
-
-      <Panel title="Bản đồ điểm yếu" hint="Lớp nào lõm vào ở môn nào = môn đó đang hụt ở mặt đó">
-        {readiness.data ? <WeaknessRadar items={readiness.data} /> : <Skeleton className="h-64" />}
-      </Panel>
-
-      <Panel title="Điểm yếu cần xử lý">
-        {mistakes.data ? <Weakness chapters={chapters} mistakes={mistakes.data} /> : <Skeleton className="h-24" />}
-      </Panel>
+      {mistakes.data ? <WeakSpots chapters={chapters} mistakes={mistakes.data} /> : <Waiting />}
       {wrapupOpen && wrapupInput && <WrapupDialog input={wrapupInput} onClose={() => setWrapupOpen(false)} />}
     </div>
   )
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="text-right">
-      <dt className="text-[11px] text-muted-foreground">{label}</dt>
-      <dd className="font-semibold tabular-nums">{value}</dd>
-    </div>
-  )
-}
-
-function Skeleton({ className }: { className: string }) {
-  return <div className={`animate-pulse rounded-lg bg-secondary ${className}`} />
-}
+const Waiting = () => <div className="h-32 animate-pulse bg-card" aria-busy />

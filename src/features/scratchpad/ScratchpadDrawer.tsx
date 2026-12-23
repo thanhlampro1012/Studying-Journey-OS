@@ -1,12 +1,13 @@
 /**
- * Bảng nháp trượt ra từ cạnh phải (Alt + D) — nháp đồ thị, cây, chia mạng con ngay trên màn hình.
- * Nằm ở AppShell (ngoài Router) nên chuyển trang vẫn giữ nguyên; không đụng tới Focus Dock.
+ * Tờ giấy nháp trượt ra từ cạnh phải (Alt + D): nháp đồ thị, cây, chia mạng con ngay trên màn hình.
+ * Nằm ở AppShell (ngoài Router) nên chuyển trang vẫn giữ nguyên.
  *
- * Hiệu năng: khi đang kéo chuột, nét nháp giữ trong ref và vẽ lại bằng requestAnimationFrame —
+ * Hiệu năng: khi đang kéo chuột, nét nháp giữ trong ref và vẽ lại bằng requestAnimationFrame,
  * không setState mỗi pointermove (tránh re-render React hàng trăm lần/giây).
  */
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import { Circle, Copy, Download, Eraser, Minus, MoveUpRight, Pencil, Redo2, Trash2, Undo2, X, type LucideIcon } from 'lucide-react'
+import { Circle, Eraser, Minus, MoveUpRight, Pencil, Redo2, Trash2, Undo2, X, type LucideIcon } from 'lucide-react'
+import { button } from '@/components/paper'
 import { useThemeStore } from '@/app/theme/themeStore'
 import { cn } from '@/lib/cn'
 import { appendPoint, arrowHead, eraseAt, nodeRadius, samplesBetween, type Ink, type Point, type Stroke, type Tool } from './lib/sketch'
@@ -191,7 +192,7 @@ export function ScratchpadDrawer() {
   const exportBlob = () =>
     new Promise<Blob>((resolve, reject) => {
       const src = canvasRef.current
-      if (!src) return reject(new Error('Chưa có bảng nháp'))
+      if (!src) return reject(new Error('Chưa có giấy nháp'))
       const out = document.createElement('canvas')
       out.width = src.width
       out.height = src.height
@@ -202,23 +203,23 @@ export function ScratchpadDrawer() {
   const copy = async () => {
     try {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': exportBlob() })])
-      setStatus('Đã chép ảnh — dán vào ghi chú, Discord…')
+      setStatus('Đã chép ảnh, dán đâu cũng được')
     } catch {
-      setStatus('Trình duyệt không cho chép ảnh — dùng "Tải PNG".')
+      setStatus('Trình duyệt không cho chép ảnh. Bấm “Tải ảnh” thay nhé.')
     }
   }
   const download = async () => {
     try {
       const url = URL.createObjectURL(await exportBlob())
-      Object.assign(document.createElement('a'), { href: url, download: `studyos-bang-nhap-${Date.now()}.png` }).click()
+      Object.assign(document.createElement('a'), { href: url, download: `studyos-giay-nhap-${Date.now()}.png` }).click()
       URL.revokeObjectURL(url)
-      setStatus('Đã tải ảnh bảng nháp')
+      setStatus('Đã tải ảnh giấy nháp')
     } catch (err) {
       setStatus(err instanceof Error ? err.message : 'Không tạo được ảnh')
     }
   }
 
-  const iconBtn = 'press-icon grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-40'
+  const iconBtn = 'press-icon grid size-9 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-40'
 
   return (
     <aside
@@ -226,9 +227,7 @@ export function ScratchpadDrawer() {
       className="fixed bottom-14 right-0 top-0 z-40 flex w-[min(30rem,100vw)] flex-col border-l border-border bg-card shadow-soft animate-drawer-in print:hidden"
     >
       <header className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <p className="flex-1 text-sm font-semibold">
-          Bảng nháp <kbd className="ml-1 rounded border border-border px-1 font-mono text-[10px] font-normal text-muted-foreground">Alt D</kbd>
-        </p>
+        <p className="hand flex-1 text-lg text-primary">Giấy nháp</p>
         <button type="button" onClick={s.close} className={iconBtn} aria-label="Đóng bảng nháp">
           <X className="size-4" aria-hidden />
         </button>
@@ -262,7 +261,7 @@ export function ScratchpadDrawer() {
               aria-label={label}
               title={label}
               onClick={() => s.setInk(ink)}
-              className={cn('press-icon size-5 rounded-full border-2', s.ink === ink ? 'border-foreground' : 'border-transparent')}
+              className={cn('press-icon size-6 rounded-full border-2 border-card', s.ink === ink && 'ring-2 ring-foreground')}
               style={{ backgroundColor: `var(${cssVar})` }}
             />
           ))}
@@ -283,7 +282,7 @@ export function ScratchpadDrawer() {
       <canvas
         ref={canvasRef}
         aria-label="Vùng vẽ"
-        className={cn('scratch-grid min-h-0 w-full flex-1 touch-none', s.tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair')}
+        className={cn('paper min-h-0 w-full flex-1 touch-none', s.tool === 'eraser' ? 'cursor-cell' : 'cursor-crosshair')}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
@@ -291,15 +290,9 @@ export function ScratchpadDrawer() {
       />
 
       <footer className="flex items-center gap-2 border-t border-border px-3 py-2">
-        <p role="status" className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-          {status ?? `${s.strokes.length} nét · tự lưu trên máy này`}
-        </p>
-        <button type="button" onClick={() => void copy()} disabled={!s.strokes.length} className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-40">
-          <Copy className="size-3.5" aria-hidden /> Chép ảnh
-        </button>
-        <button type="button" onClick={() => void download()} disabled={!s.strokes.length} className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-secondary disabled:opacity-40">
-          <Download className="size-3.5" aria-hidden /> Tải PNG
-        </button>
+        <p role="status" className="min-w-0 flex-1 text-xs text-muted-foreground">{status ?? (s.strokes.length ? 'Tự lưu trên máy này' : 'Vẽ gì cũng được, không ai chấm.')}</p>
+        <button type="button" onClick={() => void copy()} disabled={!s.strokes.length} className={button.quiet}>Chép ảnh</button>
+        <button type="button" onClick={() => void download()} disabled={!s.strokes.length} className={button.quiet}>Tải ảnh</button>
       </footer>
     </aside>
   )

@@ -13,14 +13,16 @@ import {
   TaskSchema,
   NewFocusSessionSchema,
   NewSubjectSchema,
+  OwnerNameSchema,
   SubjectPatchSchema,
   type FocusSession,
   type NewFocusSession,
   type NewSubject,
+  type Profile,
   type Subject,
   type SubjectPatch,
 } from '@/types/domain'
-import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
+import { EntityNotFoundError, compareByExamDate, compareByName, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
 import {
   FOCUS_SESSION_COLUMNS,
   FocusSessionRowSchema,
@@ -39,8 +41,8 @@ import { createSupabaseNotes } from './supabase/supabaseNotes'
 import { createSupabaseSearch } from './supabase/supabaseSearch'
 import { SessionChangedError, unwrap } from './supabase/unwrap'
 
-const SUBJECT_COLUMNS =
-  'id, code, name, color_hex, exam_date, target_chapters, completed_chapters, xp, is_archived, drive_folder_id'
+/** Lấy mọi cột: máy chủ chưa chạy migration 010 (lessons) thì app vẫn đọc được môn học, SubjectRowSchema lọc phần thừa. */
+const SUBJECT_COLUMNS = '*'
 
 
 export class SupabaseRepository implements IRepository {
@@ -76,6 +78,17 @@ export class SupabaseRepository implements IRepository {
       )
       return row === null ? null : ProfileRowSchema.parse(row)
     },
+    rename: async (input: string): Promise<Profile> => {
+      const row: unknown = unwrap(
+        await this.client
+          .from('profiles')
+          .update({ display_name: OwnerNameSchema.parse(input) })
+          .eq('id', await this.requireUserId())
+          .select('display_name, theme_preference, streak_count, streak_freezes, study_presets_json')
+          .single(),
+      )
+      return ProfileRowSchema.parse(row)
+    },
   }
 
   readonly subjects = {
@@ -84,6 +97,11 @@ export class SupabaseRepository implements IRepository {
         await this.client.from('subjects').select(SUBJECT_COLUMNS).eq('is_archived', false),
       )
       return z.array(SubjectRowSchema).parse(rows).sort(compareByExamDate)
+    },
+
+    archived: async (): Promise<Subject[]> => {
+      const rows: unknown = unwrap(await this.client.from('subjects').select(SUBJECT_COLUMNS).eq('is_archived', true))
+      return z.array(SubjectRowSchema).parse(rows).sort(compareByName)
     },
 
     getById: async (id: string): Promise<Subject | null> => {

@@ -1,16 +1,11 @@
-/** Hộp thoại thêm / sửa môn học. `subject` có giá trị = chế độ sửa. */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Archive, X } from 'lucide-react'
+/** Hộp thoại thêm / sửa môn học. `subject` có giá trị = chế độ sửa. Bìa vở bên cạnh đổi ngay theo chữ đang gõ. */
+import { useState, type FormEvent } from 'react'
+import { Dialog, Field, field } from '@/components/Dialog'
+import { button } from '@/components/paper'
 import { cn } from '@/lib/cn'
 import type { Subject } from '@/types/domain'
-import {
-  SUBJECT_COLORS,
-  emptySubjectForm,
-  parseSubjectForm,
-  subjectToForm,
-  type SubjectFormErrors,
-  type SubjectFormValues,
-} from './lib/subjectForm'
+import { COVER_COLORS, emptySubjectForm, parseSubjectForm, subjectToForm, type SubjectFormErrors, type SubjectFormValues } from './lib/subjectForm'
+import { NotebookCover } from './NotebookCover'
 import { useCreateSubject, useUpdateSubject } from './useSubjects'
 
 interface Props {
@@ -19,25 +14,21 @@ interface Props {
   onClose: () => void
 }
 
-const inputClass =
-  'mt-1.5 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-primary'
-
 export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
-  const [values, setValues] = useState<SubjectFormValues>(() =>
-    subject ? subjectToForm(subject) : emptySubjectForm(colorIndex),
-  )
+  const [values, setValues] = useState<SubjectFormValues>(() => (subject ? subjectToForm(subject) : emptySubjectForm(colorIndex)))
   const [errors, setErrors] = useState<SubjectFormErrors>({})
-  const nameRef = useRef<HTMLInputElement>(null)
   const create = useCreateSubject()
   const update = useUpdateSubject()
   const saving = create.isPending || update.isPending
   const serverError = create.error ?? update.error
+  // Môn cũ có thể mang màu ngoài bảng tám màu; giữ lại để người dùng không bị mất màu
+  const covers = COVER_COLORS.some((c) => c.hex.toUpperCase() === values.colorHex.toUpperCase()) || !subject
+    ? COVER_COLORS
+    : [{ hex: subject.colorHex, name: 'đang dùng' }, ...COVER_COLORS]
 
-  useEffect(() => nameRef.current?.focus(), [])
-
-  const set = (field: keyof SubjectFormValues) => (value: string) => {
-    setValues((v) => ({ ...v, [field]: value }))
-    setErrors((e) => ({ ...e, [field]: undefined }))
+  const set = (name: keyof SubjectFormValues) => (value: string) => {
+    setValues((v) => ({ ...v, [name]: value }))
+    setErrors((e) => ({ ...e, [name]: undefined }))
   }
 
   const onSubmit = async (e: FormEvent) => {
@@ -60,115 +51,58 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 grid place-items-center scrim p-4 "
-      onMouseDown={onClose}
-      onKeyDown={(e) => e.key === 'Escape' && onClose()}
-    >
-      <form
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="subject-form-title"
-        onSubmit={(e) => void onSubmit(e)}
-        onMouseDown={(e) => e.stopPropagation()}
-        noValidate
-        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-xl border border-border bg-card p-6 shadow-soft"
-      >
-        <header className="flex items-center justify-between">
-          <h2 id="subject-form-title" className="text-lg font-semibold">
-            {subject ? 'Sửa môn học' : 'Thêm môn học'}
-          </h2>
-          <button type="button" onClick={onClose} aria-label="Đóng" className="rounded-md p-1 hover:bg-secondary">
-            <X className="size-5" />
-          </button>
-        </header>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_8rem]">
-          <Field label="Tên môn học" error={errors.name}>
-            <input ref={nameRef} value={values.name} onChange={(e) => set('name')(e.target.value)} placeholder="VD: Kinh tế vi mô" className={inputClass} />
-          </Field>
-          <Field label="Mã môn" error={errors.code}>
-            <input value={values.code} onChange={(e) => set('code')(e.target.value)} placeholder="VD: ECO101" className={cn(inputClass, 'font-mono uppercase')} />
-          </Field>
+    <Dialog title={subject ? 'Sửa môn học' : 'Thêm môn học'} onClose={onClose} className="max-w-2xl">
+      <form onSubmit={(e) => void onSubmit(e)} noValidate className="grid grid-cols-1 gap-x-7 gap-y-5 sm:grid-cols-[8rem_1fr]">
+        <div className="flex gap-5 sm:block">
+          <NotebookCover subject={{ id: subject?.id ?? 'vo-moi', name: values.name.trim() || 'Tên môn', code: values.code.trim().toUpperCase() || null, colorHex: values.colorHex }} className="sm:w-full" />
+          <fieldset className="sm:mt-4">
+            <legend className="text-sm font-medium">Màu bìa</legend>
+            <div className="mt-1.5 grid grid-cols-4 gap-1 sm:gap-0">
+              {covers.map((c) => (
+                <label key={c.hex} className="grid size-9 cursor-pointer place-items-center rounded-md has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring sm:size-8">
+                  <input type="radio" name="cover" className="sr-only" checked={values.colorHex.toUpperCase() === c.hex.toUpperCase()} onChange={() => set('colorHex')(c.hex)} />
+                  <span className={cn('size-6 rounded-[3px] ring-offset-2 ring-offset-card', values.colorHex.toUpperCase() === c.hex.toUpperCase() && 'ring-2 ring-foreground')} style={{ backgroundColor: c.hex }} aria-hidden />
+                  <span className="sr-only">Bìa {c.name}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
 
-        <p className="mt-4 text-xs text-muted-foreground">Với đồ án, thực tập hoặc môn thực hành, bạn có thể bỏ trống tổng số chương và theo dõi từng đầu việc.</p>
-        <div className="mt-2 grid gap-4 sm:grid-cols-3">
-          <Field label="Ngày thi" error={errors.examDate}>
-            <input type="date" value={values.examDate} onChange={(e) => set('examDate')(e.target.value)} className={cn(inputClass, '[color-scheme:dark]')} />
-          </Field>
-          <Field label="Tổng số chương" error={errors.targetChapters}>
-            <input inputMode="numeric" placeholder="Bỏ trống nếu học theo dự án" value={values.targetChapters} onChange={(e) => setValues((v) => ({ ...v, targetChapters: e.target.value, completedChapters: e.target.value ? v.completedChapters : '0' }))} className={inputClass} />
-          </Field>
-          <Field label="Đã học" error={errors.completedChapters}>
-            <input inputMode="numeric" disabled={!values.targetChapters} value={values.completedChapters} onChange={(e) => set('completedChapters')(e.target.value)} className={inputClass} />
-          </Field>
-        </div>
-
-        <div className="mt-4">
-          <Field label="Folder Google Drive (không bắt buộc)" error={errors.driveFolder}>
-            <input
-              value={values.driveFolder}
-              onChange={(e) => set('driveFolder')(e.target.value)}
-              placeholder="Dán link folder, VD: https://drive.google.com/drive/folders/…"
-              aria-describedby="drive-folder-hint"
-              inputMode="url"
-              spellCheck={false}
-              className={inputClass}
-            />
-          </Field>
-          <p id="drive-folder-hint" className="mt-1 text-xs text-muted-foreground">
-            Khi đồng bộ Google Drive (Cloud Mode), mọi PDF trong folder này, kể cả folder con, sẽ tự gắn vào môn.
-          </p>
-        </div>
-
-        <fieldset className="mt-4">
-          <legend className="text-sm font-medium">Màu</legend>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {SUBJECT_COLORS.map((color) => (
-              <button
-                key={color}
-                type="button"
-                onClick={() => set('colorHex')(color)}
-                aria-label={`Màu ${color}`}
-                aria-pressed={values.colorHex.toUpperCase() === color}
-                className={cn('size-7 rounded-full ring-offset-2 ring-offset-card transition', values.colorHex.toUpperCase() === color && 'ring-2 ring-foreground')}
-                style={{ backgroundColor: color }}
-              />
-            ))}
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
+            <Field label="Tên môn học" error={errors.name}>
+              <input autoFocus value={values.name} onChange={(e) => set('name')(e.target.value)} placeholder="Kinh tế vi mô" className={field} />
+            </Field>
+            <Field label="Mã môn" error={errors.code}>
+              <input value={values.code} onChange={(e) => set('code')(e.target.value)} placeholder="ECO101" className={cn(field, 'uppercase placeholder:normal-case')} />
+            </Field>
           </div>
-        </fieldset>
+          <Field label="Ngày thi" error={errors.examDate} hint="Chưa có lịch thi thì để trống.">
+            <input type="date" value={values.examDate} onChange={(e) => set('examDate')(e.target.value)} className={field} />
+          </Field>
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Tổng số chương" error={errors.targetChapters} hint="Đồ án, thực tập thì để trống.">
+              <input inputMode="numeric" value={values.targetChapters} onChange={(e) => setValues((v) => ({ ...v, targetChapters: e.target.value, completedChapters: e.target.value ? v.completedChapters : '0' }))} className={field} />
+            </Field>
+            <Field label="Đã học" error={errors.completedChapters}>
+              <input inputMode="numeric" disabled={!values.targetChapters} value={values.completedChapters} onChange={(e) => set('completedChapters')(e.target.value)} className={field} />
+            </Field>
+          </div>
+          <details open={!!values.driveFolder || !!errors.driveFolder}>
+            <summary className="cursor-pointer py-1 text-sm font-medium text-primary">Nối với thư mục Google Drive</summary>
+            <Field label="Đường dẫn thư mục" error={errors.driveFolder} hint="Đăng nhập và nối Drive xong, tệp PDF trong thư mục này (cả thư mục con) tự vào môn." className="mt-2">
+              <input value={values.driveFolder} onChange={(e) => set('driveFolder')(e.target.value)} placeholder="https://drive.google.com/drive/folders/…" inputMode="url" spellCheck={false} className={field} />
+            </Field>
+          </details>
 
-        {serverError && (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            Không lưu được: {serverError.message}
-          </p>
-        )}
-
-        <footer className="mt-6 flex items-center gap-2">
-          {subject && (
-            <button type="button" onClick={archive} className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground">
-              <Archive className="size-4" aria-hidden /> Lưu trữ môn
-            </button>
-          )}
-          <button type="button" onClick={onClose} className="ml-auto rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-secondary">
-            Hủy
-          </button>
-          <button type="submit" disabled={saving} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60">
-            {saving ? 'Đang lưu…' : subject ? 'Lưu thay đổi' : 'Thêm môn'}
-          </button>
-        </footer>
+          {serverError && <p role="alert" className="text-sm text-destructive">Chưa lưu được: {serverError.message}</p>}
+          <footer className="flex flex-wrap items-center gap-2 pt-1">
+            {subject && <button type="button" onClick={archive} className={cn(button.quiet, 'mr-auto -ml-2.5')}>Cất vở vào tủ</button>}
+            <button type="submit" disabled={saving} className={cn(button.main, !subject && 'ml-auto')}>{saving ? 'Đang lưu…' : subject ? 'Lưu thay đổi' : 'Thêm môn'}</button>
+          </footer>
+        </div>
       </form>
-    </div>
-  )
-}
-
-function Field({ label, error, children }: { label: string; error: string | undefined; children: ReactNode }) {
-  return (
-    <label className="block text-sm font-medium">
-      {label}
-      {children}
-      {error && <span className="mt-1 block text-xs font-normal text-destructive">{error}</span>}
-    </label>
+    </Dialog>
   )
 }

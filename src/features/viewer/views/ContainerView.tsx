@@ -90,7 +90,7 @@ export default function ContainerView({ file, kind }: { file: ViewerFile; kind: 
     return () => { live = false }
   }, [pack, index, kind])
   return <div className="flex h-full min-h-0 flex-col gap-2 p-3">
-    {pack && <select className="rounded border border-border bg-background p-2" aria-label="Chọn mục trong tài liệu" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
+    {pack && <select className="min-h-10 rounded-md border border-edge bg-background px-2" aria-label="Chọn mục trong tài liệu" value={index} onChange={(e) => setIndex(Number(e.target.value))}>
       {pack.sections.slice(0, 5000).map((s, i) => <option key={i} value={i}>{s.name}</option>)}</select>}
     {error && <p role="alert">{error}</p>}
     <div className="min-h-0 flex-1 overflow-auto">{page?.file ? <FileViewer key={page.file.name} file={page.file} /> :

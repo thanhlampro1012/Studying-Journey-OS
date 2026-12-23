@@ -22,6 +22,7 @@ function WelcomeScreen() {
   )
 }
 const ReaderPage = lazy(() => import('@/features/reader/ReaderPage'))
+const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'))
 const ReviewPage = lazy(() => import('@/features/review/ReviewPage'))
 const MistakesPage = lazy(() => import('@/features/mistakes/MistakesPage'))
 const AlgoPage = lazy(() => import('@/features/algo/AlgoPage'))
@@ -73,17 +74,18 @@ function ModeGate() {
     if (status !== 'signed-in' || !userId) return <WelcomeScreen />
   }
   // Chỉ gắn Realtime và Micro-Log khi đã khôi phục đúng phiên của người dùng hiện tại.
-  if (ready !== workspace) return <Splash text="Đang mở không gian học…" />
+  if (ready !== workspace) return <Splash text="Đang mở vở…" />
 
   return (
     <WorkspaceQueries key={workspace}>
       {/* Cloud Mode tải chunk Supabase repository + Sync Engine lần đầu */}
-      <Suspense fallback={<Splash text="Đang mở không gian Cloud…" />}>
+      <Suspense fallback={<Splash text="Đang mở vở…" />}>
       <RepositoryProvider mode={mode} userId={userId}>
         {mode === 'cloud' && userId && <FocusRealtimeBridge userId={userId} />}
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<SubjectsPage />} />
+            <Route path="timetable" element={<Lazy><TimetablePage /></Lazy>} />
             <Route path="focus" element={<FocusStudioPage />} />
             <Route
               path="reader"
@@ -143,9 +145,9 @@ function Splash({ text = 'Đang kiểm tra phiên đăng nhập…' }: { text?: 
 function NotFound() {
   return (
     <div className="text-center text-muted-foreground">
-      <p>Trang này chưa tồn tại.</p>
+      <p>Không có trang này trong vở.</p>
       <Link to="/" className="text-primary underline">
-        Về trang Môn học
+        Về bàn học
       </Link>
     </div>
   )

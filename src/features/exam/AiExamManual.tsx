@@ -1,10 +1,12 @@
 /**
- * Cách chép–dán claude.ai (miễn phí, chạy ở mọi chế độ): chép prompt, mở claude.ai, người dùng đính kèm tài liệu
+ * Cách chép dán qua claude.ai (miễn phí, chạy ở mọi chế độ): chép lời nhờ, mở claude.ai, người dùng đính kèm tài liệu
  * ở đó, rồi dán JSON Claude trả lời về đây để app kiểm tra và lưu. Không có gì rời máy cho tới khi bạn tự gửi.
  */
 import { useState } from 'react'
-import { ClipboardCopy, Download, ExternalLink } from 'lucide-react'
+import { Field, field } from '@/components/Dialog'
+import { button } from '@/components/paper'
 import { CLAUDE_NEW_CHAT } from '@/features/english/lib/claudePrompt'
+import { cn } from '@/lib/cn'
 import type { LocalDocument } from '@/features/reader/lib/localDocuments'
 
 interface Props {
@@ -39,49 +41,40 @@ export function AiExamManual({ prompt, files, getData, busy, onSubmit }: Props) 
   }
 
   return (
-    <section aria-label="Tạo đề qua claude.ai" className="space-y-3 rounded-lg border border-border bg-background/40 p-3 text-sm">
-      <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-        <li>Bấm nút dưới để chép prompt và mở claude.ai, rồi dán (Ctrl+V) vào ô chat.</li>
-        <li>Đính kèm {files.length} file bên dưới vào cùng tin nhắn (tải về máy nếu bạn chưa có), rồi gửi.</li>
-        <li>Chép nguyên khối JSON Claude trả lời, dán vào ô cuối và bấm "Kiểm tra & lưu đề".</li>
+    <section aria-label="Tạo đề qua claude.ai" className="border-t border-border pt-4 text-sm">
+      <p className="font-bold">Làm trên claude.ai bằng tài khoản của bạn</p>
+      <ol className="mt-3 list-decimal space-y-4 pl-5">
+        <li>
+          Chép lời nhờ rồi dán vào ô chat của Claude (Ctrl + V).
+          <button type="button" onClick={() => void copyAndOpen()} className={cn(button.plain, 'mt-1.5 flex')}>Chép và mở claude.ai</button>
+          {copied === 'ok' && <p role="status" className="mt-1 text-success">Đã chép. Sang claude.ai dán vào là được.</p>}
+          {copied === 'failed' && (
+            <details open className="mt-1">
+              <summary className="cursor-pointer text-destructive">Trình duyệt không cho chép tự động, bạn chép tay đoạn này nhé.</summary>
+              <textarea readOnly value={prompt} aria-label="Prompt để chép" className={cn(field, 'h-32 font-mono text-xs')} />
+            </details>
+          )}
+        </li>
+        <li>
+          {files.length > 0 ? 'Đính kèm các tệp này vào cùng tin nhắn rồi gửi.' : 'Gửi tin nhắn.'}
+          {files.length > 0 && (
+            <ul className="mt-1" aria-label="File cần đính kèm">
+              {files.map((f) => (
+                <li key={f.id} className="flex items-center gap-2 border-b border-border">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{f.fileName}</span>
+                  <button type="button" onClick={() => void download(f)} className={button.quiet} aria-label={`Tải ${f.fileName}`}>Tải về</button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </li>
+        <li>
+          <Field label="Chép cả khối trả lời của Claude, dán vào đây">
+            <textarea value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder='{ "status": "ok", "questions": [ ... ] }' className={cn(field, 'h-28 font-mono text-xs')} />
+          </Field>
+        </li>
       </ol>
-      <button type="button" onClick={() => void copyAndOpen()} className="pressable flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 hover:bg-secondary">
-        <ClipboardCopy className="size-4" aria-hidden /> Chép prompt & mở claude.ai <ExternalLink className="size-3.5 text-muted-foreground" aria-hidden />
-      </button>
-      {copied === 'ok' && <p role="status" className="text-success">Đã chép prompt. Dán vào claude.ai bằng Ctrl+V.</p>}
-      {copied === 'failed' && (
-        <details open className="text-muted-foreground">
-          <summary className="cursor-pointer text-destructive">Trình duyệt chặn chép tự động — hãy chép tay đoạn dưới.</summary>
-          <textarea readOnly value={prompt} aria-label="Prompt để chép" className="mt-2 h-32 w-full rounded-md border border-border bg-background p-2 font-mono text-xs" />
-        </details>
-      )}
-
-      {files.length > 0 && (
-        <ul className="space-y-1" aria-label="File cần đính kèm">
-          {files.map((f) => (
-            <li key={f.id} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate">{f.fileName}</span>
-              <button type="button" onClick={() => void download(f)} className="press-icon flex items-center gap-1 rounded px-2 py-1 text-xs text-primary hover:bg-secondary" aria-label={`Tải ${f.fileName}`}>
-                <Download className="size-3.5" aria-hidden /> Tải
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <label className="block">
-        <span className="text-muted-foreground">Câu trả lời JSON của Claude</span>
-        <textarea
-          value={answer}
-          onChange={(e) => setAnswer(e.target.value)}
-          placeholder='{ "status": "ok", "questions": [ ... ] }'
-          className="mt-1 h-28 w-full rounded-md border border-border bg-background p-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-        />
-      </label>
-      <button type="button" disabled={busy || !answer.trim()} onClick={() => onSubmit(answer)}
-        className="pressable rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground disabled:opacity-50">
-        Kiểm tra & lưu đề
-      </button>
+      <button type="button" disabled={busy || !answer.trim()} onClick={() => onSubmit(answer)} className={cn(button.main, 'mt-3')}>Kiểm tra và lưu đề</button>
     </section>
   )
 }

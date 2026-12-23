@@ -14,7 +14,7 @@ interface Props {
 }
 
 const ZOOM_STEPS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.5]
-const btn = 'grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30'
+const btn = 'press-icon grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30'
 
 export function PdfViewer({ pdf, page, onPageChange }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -100,9 +100,9 @@ export function PdfViewer({ pdf, page, onPageChange }: Props) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
+      <div className="flex items-center gap-1 border-b border-border bg-card px-2 py-0.5">
         <button type="button" className={btn} onClick={() => go(page - 1)} disabled={page <= 1} aria-label="Trang trước">
-          <ChevronLeft className="size-4" />
+          <ChevronLeft className="size-5" aria-hidden />
         </button>
         <form
           onSubmit={(e) => {
@@ -117,28 +117,28 @@ export function PdfViewer({ pdf, page, onPageChange }: Props) {
             onBlur={() => go(Number(pageInput))}
             inputMode="numeric"
             aria-label="Số trang"
-            className="w-12 rounded-md border border-border bg-background px-1.5 py-0.5 text-center"
+            className="h-9 w-12 rounded-md border border-edge bg-background text-center text-base tabular-nums"
           />
-          <span className="text-muted-foreground">/ {total}</span>
+          <span className="whitespace-nowrap text-muted-foreground">trên {total}</span>
         </form>
         <button type="button" className={btn} onClick={() => go(page + 1)} disabled={page >= total} aria-label="Trang sau">
-          <ChevronRight className="size-4" />
+          <ChevronRight className="size-5" aria-hidden />
         </button>
         <div className="ml-auto flex items-center gap-1">
           <button type="button" className={btn} onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1] ?? zoom)} disabled={zoomIndex <= 0} aria-label="Thu nhỏ">
-            <ZoomOut className="size-4" />
+            <ZoomOut className="size-5" aria-hidden />
           </button>
-          <span className="w-11 text-center text-xs text-muted-foreground">{Math.round(zoom * 100)}%</span>
+          <span className="w-11 text-center text-sm tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</span>
           <button type="button" className={btn} onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1] ?? zoom)} disabled={zoomIndex >= ZOOM_STEPS.length - 1} aria-label="Phóng to">
-            <ZoomIn className="size-4" />
+            <ZoomIn className="size-5" aria-hidden />
           </button>
           <button type="button" className={btn} onClick={() => setZoom(1)} aria-label="Vừa chiều ngang">
-            <Maximize className="size-4" />
+            <Maximize className="size-5" aria-hidden />
           </button>
         </div>
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-auto bg-secondary p-4">
-        <div ref={pageRef} className="pdf-page relative mx-auto w-fit shadow-xl">
+        <div ref={pageRef} className="pdf-page relative mx-auto w-fit shadow-sheet">
           <canvas ref={canvasRef} className="block bg-white" />
           <div ref={textRef} className="textLayer" />
         </div>

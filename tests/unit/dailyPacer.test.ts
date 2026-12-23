@@ -13,7 +13,7 @@ describe('computeDailyPace', () => {
     // Thi 11/01, hôm nay 01/01 -> còn 10 ngày, trừ 2 ngày ôn = 8 ngày học, còn 4 chương
     const pace = computeDailyPace(subject(6, 10, '2027-01-11'), at(2027, 1, 1))
     expect(pace).toMatchObject({ status: 'on_track', chaptersLeft: 4, studyDaysLeft: 8, chaptersPerDay: 0.5, todayTarget: 1 })
-    expect(paceMessage(pace)).toBe('Nhịp: 1 chương mỗi 2 ngày (4 chương / 8 ngày)')
+    expect(paceMessage(pace)).toBe('Cứ 2 ngày học 1 chương là kịp.')
   })
 
   it('lỡ nghỉ 1 ngày: phần thiếu tự dàn đều cho các ngày còn lại', () => {
@@ -27,7 +27,7 @@ describe('computeDailyPace', () => {
   it('cảnh báo quá tải khi phải học > 1.5 chương/ngày', () => {
     const pace = computeDailyPace(subject(0, 10, '2027-01-07'), at(2027, 1, 1)) // 10 / 4
     expect(pace).toMatchObject({ status: 'heavy', todayTarget: 3 })
-    expect(paceMessage(pace)).toBe('Quá tải: 3 chương (10 chương / 4 ngày)')
+    expect(paceMessage(pace)).toBe('Hơi gấp. Còn 10 chương trong 4 ngày, hôm nay nên học 3 chương.')
   })
 
   it('định mức nguyên vừa khít không bị làm tròn lên thừa', () => {

@@ -126,9 +126,9 @@ export function parsePlayerMessage(data: unknown): PlayerEvent {
 
 /** Mã lỗi của YouTube -> câu dễ hiểu. */
 export function playerErrorText(code: number): string {
-  if (code === 101 || code === 150) return 'Chủ video không cho phát nhúng ở trang khác — hãy chọn video khác.'
+  if (code === 101 || code === 150) return 'Chủ kênh không cho phát video này ở trang khác. Chọn bài khác nhé.'
   if (code === 100) return 'Video đã bị xóa hoặc để riêng tư.'
-  if (code === 2) return 'Link không hợp lệ.'
+  if (code === 2) return 'Đường dẫn không đúng.'
   return 'YouTube không phát được mục này.'
 }
 

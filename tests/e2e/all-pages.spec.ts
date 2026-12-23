@@ -13,15 +13,16 @@ function collectErrors(page: Page) {
 }
 
 const PAGES: { link: string; url: RegExp; heading: string | RegExp }[] = [
-  { link: 'Focus Studio', url: /\/focus$/, heading: 'Focus Studio' },
+  { link: 'Thời khoá biểu', url: /\/timetable$/, heading: 'Thời khoá biểu' },
+  { link: 'Giờ tự học', url: /\/focus$/, heading: 'Giờ tự học' },
   { link: 'Ôn thẻ', url: /\/review$/, heading: 'Ôn thẻ' },
   { link: 'Thi thử', url: /\/exam$/, heading: 'Thi thử' },
-  { link: 'Kho lỗi sai', url: /\/mistakes$/, heading: 'Kho lỗi sai' },
+  { link: 'Sổ lỗi sai', url: /\/mistakes$/, heading: 'Sổ lỗi sai' },
   { link: 'Thuật toán', url: /\/algo$/, heading: 'Thuật toán' },
-  { link: 'Đồ thị tri thức', url: /\/graph$/, heading: 'Đồ thị tri thức' },
+  { link: 'Sơ đồ ghi chú', url: /\/graph$/, heading: 'Sơ đồ ghi chú' },
   { link: 'Thống kê', url: /\/analytics$/, heading: 'Thống kê' },
   // trang chủ: có thể không có "/" cuối khi app nằm ở đường dẫn con
-  { link: 'Môn học', url: /(\/|Studying-Journey-OS)$/, heading: 'Môn học học kỳ này' },
+  { link: 'Bàn học', url: /(\/|Studying-Journey-OS)$/, heading: /^Thứ .+ ngày \d+ tháng \d+|^Chủ [Nn]hật, ngày/ },
 ]
 
 test('mọi trang trong thanh bên đều mở được, không lỗi console, không gọi ra ngoài', async ({ page }) => {
@@ -42,18 +43,18 @@ test('mọi trang trong thanh bên đều mở được, không lỗi console, k
   }
 
   // Split Reader (h1 chỉ dành cho trình đọc màn hình): khung chọn tài liệu + vùng PDF hiện (demo không kèm file PDF)
-  await nav.getByRole('link', { name: 'Split Reader' }).click()
+  await nav.getByRole('link', { name: 'Đọc và ghi', exact: true }).click()
   await expect(page).toHaveURL(/\/reader/)
   await expect(page.getByRole('combobox', { name: 'Chọn tài liệu' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Tài liệu', exact: true })).toBeVisible()
 
   // Báo cáo học kỳ (không có trong thanh bên)
   await page.goto('report')
-  await expect(page.getByRole('heading', { level: 1, name: /Báo cáo tổng kết/ })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Báo cáo học kỳ' })).toBeVisible()
 
   // Trang không tồn tại -> thông báo + link về
   await page.goto('khong-co-trang-nay')
-  await expect(page.getByText('Trang này chưa tồn tại.')).toBeVisible()
+  await expect(page.getByText('Không có trang này trong vở.')).toBeVisible()
 
   expect(errors).toEqual([])
   expect(external).toEqual([])
@@ -64,16 +65,16 @@ test('Ctrl+K điều hướng được và Giao diện Sáng/Tối được ghi 
   await enterDemo(page)
 
   await page.keyboard.press('Control+k')
-  await page.getByRole('combobox').fill('thong ke')
+  await page.getByRole('dialog').getByRole('combobox').fill('thong ke')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(/\/analytics/)
 
   const theme = page.getByRole('radiogroup', { name: 'Giao diện' })
-  await theme.getByRole('radio', { name: 'Tối' }).click()
+  await theme.getByRole('radio', { name: 'Bảng đen' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
   await page.reload()
   await expect(page.locator('html')).toHaveClass(/dark/)
-  await theme.getByRole('radio', { name: 'Sáng' }).click()
+  await theme.getByRole('radio', { name: 'Vở trắng' }).click()
   await expect(page.locator('html')).not.toHaveClass(/dark/)
   await page.reload()
   await expect(page.locator('html')).not.toHaveClass(/dark/)

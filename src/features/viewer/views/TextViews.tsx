@@ -3,7 +3,6 @@
  * nên cùng giao diện, cùng tô màu shiki, cùng chặn XSS.
  */
 import { useMemo, useState } from 'react'
-import { Code2, Eye } from 'lucide-react'
 import { CodeBlock } from '@/components/markdown/CodeBlock'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { cn } from '@/lib/cn'
@@ -23,7 +22,7 @@ function useText(data: ArrayBuffer) {
 }
 
 const CutNotice = ({ cut }: { cut: boolean }) =>
-  cut ? <p className="px-4 pb-2 text-xs text-muted-foreground">File rất dài — chỉ hiện 2 triệu ký tự đầu. Tải file về để xem đầy đủ.</p> : null
+  cut ? <p className="px-4 pb-2 text-xs text-muted-foreground">Tệp rất dài nên chỉ hiện 2 triệu ký tự đầu. Tải về để xem hết.</p> : null
 
 export function CodeView({ data, name, lang }: { data: ArrayBuffer; name: string; lang?: string }) {
   const { text, cut } = useText(data)
@@ -97,15 +96,15 @@ export function HtmlView({ data, name }: { data: ArrayBuffer; name: string }) {
 
 function ViewToggle({ source, onChange }: { source: boolean; onChange: (v: boolean) => void }) {
   const tab = (active: boolean) =>
-    cn('flex items-center gap-1 rounded-md px-2 py-1 text-xs transition', active ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground')
+    cn('min-h-9 border-b-2 text-sm', active ? 'border-primary font-bold text-primary' : 'border-transparent text-muted-foreground hover:text-foreground')
   return (
-    <div className="flex justify-end border-b border-border px-2 py-1">
-      <div className="flex gap-0.5 rounded-lg bg-secondary p-0.5" role="group" aria-label="Chế độ xem">
+    <div className="flex justify-end border-b border-border px-4">
+      <div className="flex gap-4" role="group" aria-label="Chế độ xem">
         <button type="button" aria-pressed={!source} className={tab(!source)} onClick={() => onChange(false)}>
-          <Eye className="size-3.5" aria-hidden /> Xem
+          Xem
         </button>
         <button type="button" aria-pressed={source} className={tab(source)} onClick={() => onChange(true)}>
-          <Code2 className="size-3.5" aria-hidden /> Mã nguồn
+          Mã nguồn
         </button>
       </div>
     </div>

@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/favicon.svg",
+    "generate-pwa-assets": "pwa-assets-generator",
     "app": "npm run build && vite preview --port 4173 --strictPort --open",
     "e2e": "vite build --mode e2e && playwright test",
     "lint": "oxlint --deny-warnings",

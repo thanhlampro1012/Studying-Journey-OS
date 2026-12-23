@@ -11,40 +11,32 @@ interface Props {
   onToggleOption: (option: number) => void
 }
 
-const TYPE_LABEL = { single_choice: 'Chọn 1 đáp án', multi_choice: 'Chọn tất cả đáp án đúng', short_answer: 'Điền đáp án ngắn', essay: 'Tự luận — tự chấm sau khi nộp' }
+const TYPE_LABEL = { single_choice: 'chọn một đáp án', multi_choice: 'chọn mọi đáp án đúng', short_answer: 'điền đáp án', essay: 'tự luận, nộp bài rồi tự chấm' }
 
 export function QuestionView({ question: q, index, answer, onAnswer, onToggleOption }: Props) {
+  const single = q.questionType === 'single_choice'
   return (
     <div>
-      <p className="mb-2 text-xs text-muted-foreground">
-        Câu {index + 1} · {q.chapterTag} · <span className="text-primary">{TYPE_LABEL[q.questionType]}</span>
+      <p className="text-sm">
+        <strong>Câu {index + 1}</strong> <span className="text-muted-foreground">({TYPE_LABEL[q.questionType]})</span>
       </p>
-      <div className="text-[15px]">
-        <MarkdownView markdown={q.promptMd} />
-      </div>
+      <div className="mt-2 text-lg"><MarkdownView markdown={q.promptMd} /></div>
 
-      {(q.questionType === 'single_choice' || q.questionType === 'multi_choice') && (
-        <ul className="stagger mt-4 space-y-2" role={q.questionType === 'single_choice' ? 'radiogroup' : 'group'} aria-label="Các phương án">
+      {(single || q.questionType === 'multi_choice') && (
+        <ul className="mt-4" role={single ? 'radiogroup' : 'group'} aria-label="Các phương án">
           {q.options.map((opt, i) => {
-            const selected = q.questionType === 'single_choice' ? answer === i : Array.isArray(answer) && answer.includes(i)
+            const selected = single ? answer === i : Array.isArray(answer) && answer.includes(i)
             return (
-              <li key={i}>
+              <li key={i} className="border-t border-border last:border-b">
                 <button
                   type="button"
-                  role={q.questionType === 'single_choice' ? 'radio' : 'checkbox'}
+                  role={single ? 'radio' : 'checkbox'}
                   aria-checked={selected}
-                  onClick={() => (q.questionType === 'single_choice' ? onAnswer(i) : onToggleOption(i))}
-                  className={cn(
-                    'flex w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors',
-                    selected ? 'border-primary bg-primary/10' : 'border-border bg-card hover:border-primary/40',
-                  )}
+                  onClick={() => (single ? onAnswer(i) : onToggleOption(i))}
+                  className={cn('flex min-h-12 w-full items-start gap-3 px-2 py-2.5 text-left hover:bg-secondary/60', selected && 'bg-secondary')}
                 >
-                  <span className={cn('grid size-6 shrink-0 place-items-center border text-xs font-semibold', q.questionType === 'single_choice' ? 'rounded-full' : 'rounded-md', selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border')}>
-                    {String.fromCharCode(65 + i)}
-                  </span>
-                  <span className="min-w-0 pt-0.5">
-                    <MarkdownView markdown={opt} />
-                  </span>
+                  <Bubble letter={String.fromCharCode(65 + i)} filled={selected} square={!single} />
+                  <span className="min-w-0"><MarkdownView markdown={opt} /></span>
                 </button>
               </li>
             )
@@ -56,9 +48,10 @@ export function QuestionView({ question: q, index, answer, onAnswer, onToggleOpt
         <input
           value={typeof answer === 'string' ? answer : ''}
           onChange={(e) => onAnswer(e.target.value || null)}
-          placeholder="Nhập đáp án…"
+          placeholder="Viết đáp án"
           aria-label="Đáp án"
-          className="mt-4 w-full rounded-xl border border-border bg-background px-4 py-3 font-mono text-sm outline-none focus:border-primary"
+          autoComplete="off"
+          className="hand mt-4 h-12 w-full border-0 border-b-2 border-dotted border-edge bg-transparent px-1 text-xl text-primary outline-none focus:border-solid"
         />
       )}
 
@@ -66,12 +59,28 @@ export function QuestionView({ question: q, index, answer, onAnswer, onToggleOpt
         <textarea
           value={typeof answer === 'string' ? answer : ''}
           onChange={(e) => onAnswer(e.target.value || null)}
-          rows={7}
-          placeholder="Viết lời giải của bạn (Markdown, $LaTeX$)…"
+          rows={8}
+          placeholder="Viết bài làm. Công thức đặt trong dấu $, ví dụ $x^2$."
           aria-label="Bài làm tự luận"
-          className="mt-4 w-full resize-y rounded-xl border border-border bg-background px-4 py-3 font-mono text-[13px] outline-none focus:border-primary"
+          className="ruled mt-4 w-full resize-y border border-edge bg-card px-4 leading-9 outline-none focus:border-primary"
         />
       )}
     </div>
+  )
+}
+
+/** Ô tròn A, B, C, D trên phiếu trả lời, tô kín bằng bút chì khi chọn. */
+export function Bubble({ letter, filled, square, small }: { letter: string; filled: boolean; square?: boolean; small?: boolean }) {
+  return (
+    <span
+      className={cn(
+        'grid shrink-0 place-items-center border font-bold transition-colors duration-150',
+        small ? 'size-[1.15rem] text-[0.65rem]' : 'size-7 text-sm',
+        square ? 'rounded-[3px]' : 'rounded-full',
+        filled ? 'border-foreground bg-foreground text-card' : 'border-edge text-muted-foreground',
+      )}
+    >
+      {letter}
+    </span>
   )
 }

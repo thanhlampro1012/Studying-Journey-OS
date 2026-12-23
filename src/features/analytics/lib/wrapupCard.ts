@@ -1,5 +1,5 @@
 /**
- * Dữ liệu cho ảnh "Tổng kết tuần" — hàm thuần, nhận `now` để test được.
+ * Dữ liệu và câu chữ cho phiếu bé ngoan cuối tuần. Hàm thuần, nhận `now` để test được.
  * Phần vẽ (Canvas) nằm ở drawWrapup.ts và chỉ đọc object này, không tự tính gì.
  */
 import type { ReviewCard } from '@/types/cards'
@@ -57,7 +57,10 @@ export function peakHours(sessions: readonly Pick<FocusSession, 'startedAt' | 'a
       best = h
     }
   }
-  return best < 0 ? null : { from: best, to: best + width }
+  if (best < 0) return null
+  // Giờ đầu khung không học phút nào thì dời khung tới đúng lúc bắt đầu ngồi học
+  while (byHour[best] === 0 && best + width < 24) best++
+  return { from: best, to: best + width }
 }
 
 /**
@@ -85,7 +88,7 @@ export function buildWrapupCard(input: WrapupInput, now: Date, weekOffset = 0): 
 
   return {
     weekKey: dayKey(start),
-    rangeLabel: `${dm(start)} – ${dm(addDays(end, -1))}/${addDays(end, -1).getFullYear()}`,
+    rangeLabel: `${dm(start)} đến ${dm(addDays(end, -1))}/${addDays(end, -1).getFullYear()}`,
     totalMinutes,
     deltaPct: changePct(totalMinutes, prevMinutes),
     days,
@@ -104,11 +107,34 @@ export function buildWrapupCard(input: WrapupInput, now: Date, weekOffset = 0): 
   }
 }
 
-/** "12,5 giờ" / "45 phút" — kiểu số Việt Nam (dấu phẩy thập phân). */
+/** Học từ chừng này ngày trong tuần thì được phiếu bé ngoan. */
+export const GOOD_WEEK_DAYS = 5
+export const isGoodWeek = (card: Pick<WrapupCard, 'activeDays'>): boolean => card.activeDays >= GOOD_WEEK_DAYS
+
+/** Mấy dòng viết tay trên phiếu, chỉ kể những gì tuần đó có làm. */
+export function slipLines(card: WrapupCard): string[] {
+  if (card.totalMinutes === 0) return ['Tuần này chưa có buổi tự học nào.']
+  const did = [
+    card.cardsReviewed ? `ôn ${card.cardsReviewed} thẻ` : '',
+    card.exams ? `làm ${card.exams} đề${card.avgScore === null ? '' : `, trung bình ${String(Math.round(card.avgScore) / 10).replace('.', ',')} điểm`}` : '',
+    card.newMistakes ? `ghi lại ${card.newMistakes} lỗi sai` : '',
+    card.solved ? `giải ${card.solved} bài thuật toán` : '',
+  ].filter(Boolean)
+  return [
+    `Tự học ${card.activeDays} ngày, tổng ${formatDuration(card.totalMinutes)}.`,
+    card.topSubject ? `Học nhiều nhất môn ${card.topSubject.name}.` : '',
+    card.peakWindow ? `Hay ngồi vào bàn từ ${card.peakWindow.from}h đến ${card.peakWindow.to}h.` : '',
+    did.length ? `Trong tuần đã ${did.join(', ')}.` : '',
+  ].filter(Boolean)
+}
+
+/** Đọc như người nói: "45 phút", "1 giờ 12 phút", "2 giờ rưỡi". */
 export function formatDuration(minutes: number): string {
-  if (minutes < 60) return `${minutes} phút`
-  const hours = Math.round((minutes / 60) * 10) / 10
-  return `${String(hours).replace('.', ',')} giờ`
+  const total = Math.round(minutes)
+  const hours = Math.floor(total / 60)
+  const rest = total % 60
+  if (!hours) return `${rest} phút`
+  return `${hours} giờ${rest === 30 ? ' rưỡi' : rest ? ` ${rest} phút` : ''}`
 }
 
 /**
@@ -128,5 +154,5 @@ export function fitText(text: string, maxWidth: number, measure: (s: string) => 
 }
 
 export function wrapupFileName(card: Pick<WrapupCard, 'weekKey'>): string {
-  return `studyos-tong-ket-tuan-${card.weekKey}.png`
+  return `phieu-be-ngoan-${card.weekKey}.png`
 }

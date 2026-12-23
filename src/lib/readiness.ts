@@ -68,25 +68,25 @@ export function daysUntil(examDate: string | null, now: Date): number | null {
 export const levelOf = (score: number): ReadinessLevel => (score >= 75 ? 'high' : score >= 50 ? 'medium' : 'low')
 
 export const READINESS_LABEL: Record<ReadinessPart, string> = {
-  coverage: 'Độ phủ chương',
+  coverage: 'Chương đã học',
   exam: 'Điểm thi thử',
-  stability: 'Độ vững thẻ ôn',
+  stability: 'Thẻ đã nhớ',
 }
 
 function adviceFor(part: ReadinessPart, subject: Subject, parts: Readiness['parts']): string {
   switch (part) {
     case 'coverage': {
       const left = Math.max(0, subject.targetChapters - subject.completedChapters)
-      return left > 0 ? `Còn ${left} chương chưa học — ưu tiên học tiếp chương mới.` : 'Đã học hết chương — chuyển sang luyện đề.'
+      return left > 0 ? `Còn ${left} chương chưa học, học tiếp chương mới trước.` : 'Học hết chương rồi, chuyển sang luyện đề.'
     }
     case 'exam':
       return parts.exam === null
-        ? 'Chưa thi thử môn này — làm một đề để đo đúng sức mình.'
-        : `Điểm thi thử gần đây khoảng ${Math.round(parts.exam * 100)}% — làm lại đề và xử lý các câu sai.`
+        ? 'Chưa thi thử môn này lần nào.'
+        : `Điểm thi thử gần đây khoảng ${(parts.exam * 10).toFixed(1).replace('.', ',')}, xem lại các câu sai rồi làm lại đề.`
     case 'stability':
       return parts.stability === null
-        ? 'Chưa có thẻ ôn cho môn này — tạo thẻ từ tài liệu (Alt+N) hoặc từ lỗi sai.'
-        : 'Thẻ ôn còn mới, chưa vững — ôn đều các thẻ đến hạn mỗi ngày.'
+        ? 'Chưa có thẻ ôn nào, tạo từ tài liệu (Alt N) hoặc từ sổ lỗi sai.'
+        : 'Thẻ còn mới, chưa nhớ lâu. Ôn đều thẻ đến hạn mỗi ngày.'
   }
 }
 

@@ -1,13 +1,13 @@
 /**
- * Split-Screen Study Reader: trái = tài liệu (PDF, ảnh, Word, Excel, PowerPoint, code...), phải = ghi chú
- * Markdown/LaTeX/code của môn đó. PDF có thêm nhớ trang + tạo thẻ Alt+N; loại khác dùng trình xem chung (viewer/).
+ * Đọc và ghi: trái = tài liệu (PDF, ảnh, Word, Excel, PowerPoint, code...), phải = trang ghi chú của môn đó. PDF có thêm nhớ trang + tạo thẻ Alt+N; loại khác dùng trình xem chung (viewer/).
  * Tài liệu đang mở nằm trên URL (?doc=) -> F5 hay mở từ Ctrl+K đều về đúng chỗ.
- * Trang này được lazy-load: pdf.js (~1.6MB) chỉ tải khi người dùng mở Reader.
+ * Trang này được lazy-load: pdf.js (~1.6MB) chỉ tải khi người dùng mở trang này.
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { BookOpenText, Layers } from 'lucide-react'
+import { BlankPage, button } from '@/components/paper'
+import { cn } from '@/lib/cn'
 import { DocumentBar } from './DocumentBar'
 import { NotesPanel } from './NotesPanel'
 import { PdfViewer } from './PdfViewer'
@@ -63,9 +63,10 @@ export default function ReaderPage() {
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Trang toàn màn hình không có tiêu đề hiển thị; h1 ẩn giữ cấu trúc tiêu đề cho trình đọc màn hình */}
-      <h1 className="sr-only">Split Reader</h1>
+      <h1 className="sr-only">Đọc và ghi</h1>
       <DocumentBar current={current} onSelect={select} />
-      <div className="grid min-h-0 flex-1 grid-rows-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-1">
+      {/* Chưa mở tài liệu nào thì nhường chỗ cho trang ghi chú */}
+      <div className={cn('grid min-h-0 flex-1 lg:grid-rows-1', current ? 'grid-rows-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : 'grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.9fr)]')}>
         <section className="min-h-0 border-b border-border lg:border-b-0 lg:border-r" aria-label="Tài liệu">
           {!current ? (
             <EmptyPdf hasDocs={(docs.data?.length ?? 0) > 0} />
@@ -127,7 +128,7 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
       <PdfViewer pdf={pdf.pdf} page={shownPage} onPageChange={changePage} />
       <div className="pointer-events-none absolute bottom-3 right-4 flex flex-col items-end gap-2">
         {toast && (
-          <p role="status" className="toast rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background">
+          <p role="status" className="toast rounded-md bg-foreground px-3.5 py-2 text-sm font-medium text-background">
             {toast}
           </p>
         )}
@@ -135,24 +136,20 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
           type="button"
           onMouseDown={(e) => e.preventDefault()} // giữ nguyên vùng chữ đang bôi đen
           onClick={capture.open}
-          title="Bôi đen chữ trên PDF rồi bấm Alt+N để tạo thẻ ôn tập"
-          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs shadow-soft hover:border-primary/60"
+          title="Bôi đen chữ trên trang rồi bấm (Alt+N)"
+          className={cn(button.plain, 'pointer-events-auto shadow-soft')}
         >
-          <Layers className="size-3.5 text-primary" aria-hidden /> Tạo thẻ
-          <kbd className="rounded bg-secondary px-1 text-[10px] text-muted-foreground">Alt+N</kbd>
-          {cardCount > 0 && <span className="text-muted-foreground">· {cardCount} thẻ</span>}
+          Làm thẻ ôn{cardCount > 0 && <span className="font-normal text-muted-foreground">(đã có {cardCount})</span>}
         </button>
       </div>
       {capture.draft && (
         <QuickCaptureDialog
           draft={capture.draft}
-          docId={doc.id}
-          docName={doc.name}
-          page={shownPage}
-          subjectId={doc.subjectId}
+          origin={{ sourceType: 'pdf_capture', sourceRefId: doc.id, sourcePage: shownPage, subjectId: doc.subjectId }}
+          from={`${doc.name}, trang ${shownPage}`}
           onClose={(created) => {
             capture.close()
-            if (created) setToast(`Đã tạo thẻ từ trang ${shownPage}`)
+            if (created) setToast(`Đã làm thẻ từ trang ${shownPage}`)
           }}
         />
       )}
@@ -183,15 +180,10 @@ function FilePane({ doc }: { doc: LocalDocument }) {
 
 function EmptyPdf({ hasDocs }: { hasDocs: boolean }) {
   return (
-    <div className="grid h-full place-items-center p-6 text-center text-sm text-muted-foreground">
-      <div className="max-w-sm">
-        <BookOpenText className="mx-auto size-10 text-primary/70" aria-hidden />
-        <p className="mt-3 font-medium text-foreground">{hasDocs ? 'Chọn một tài liệu ở thanh trên' : 'Chưa có tài liệu nào'}</p>
-        <p className="mt-1">
-          Bấm <strong>Thêm file</strong> (hoặc kéo thả) để mở giáo trình PDF, slide PowerPoint, file Word/Excel, ảnh, code...
-          File được lưu ngay trên máy này — mở lại không cần mạng, PDF tự nhớ trang đang đọc.
-        </p>
-      </div>
+    <div className="paper h-full overflow-y-auto p-4 sm:p-6">
+      <BlankPage title={hasDocs ? 'Chọn một tài liệu ở thanh trên' : 'Chưa có tài liệu nào'}>
+        Bấm “Thêm tệp”, hoặc kéo tệp thả thẳng vào đây: giáo trình PDF, slide, Word, Excel, ảnh. Tệp nằm trên máy này nên mất mạng vẫn mở được, và lần sau mở lại đúng trang đang đọc.
+      </BlankPage>
     </div>
   )
 }

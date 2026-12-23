@@ -9,34 +9,39 @@ test('vào Demo, dữ liệu mẫu hiện ngay và đi hết Recruiter Tour', as
   await enterDemo(page, { tour: true })
   await expect(page.getByText('Mạng máy tính').first()).toBeVisible()
 
-  const tour = page.getByRole('region', { name: /Tour 30 giây/ })
-  await expect(tour).toContainText('0/4')
+  // Tờ giấy nhớ mở đầu chỉ là một mẩu nhỏ, bấm mới mở ra
+  const note = page.getByRole('button', { name: /Đi một vòng 30 giây/ })
+  await expect(note).toContainText('0/4')
+  await note.click()
+  const tour = page.getByRole('region', { name: 'Đi một vòng 30 giây' })
+  const done = tour.getByRole('listitem').filter({ hasText: 'đã xong' })
+  await expect(done).toHaveCount(0)
 
   // Bước 1: tự gõ Ctrl+K, tìm KHÔNG dấu vẫn ra môn có dấu
   await page.keyboard.press('Control+k')
-  await page.getByRole('combobox').fill('mang may tinh')
-  await expect(page.getByRole('option').first()).toContainText('Mạng máy tính')
+  await page.getByRole('dialog').getByRole('combobox').fill('mang may tinh')
+  await expect(page.getByRole('dialog').getByRole('option').first()).toContainText('Mạng máy tính')
   await page.keyboard.press('Escape')
-  await expect(tour).toContainText('1/4')
+  await expect(done).toHaveCount(1)
 
   // Bước 2–4: dùng nút "làm giúp" của tour
-  await tour.getByRole('button', { name: 'Bật âm thanh giúp tôi' }).click()
-  await expect(page.getByRole('button', { name: 'Tắt âm thanh tập trung' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(tour).toContainText('2/4')
+  await tour.getByRole('button', { name: 'Bật tiếng giúp mình' }).click()
+  await expect(page.getByRole('button', { name: 'Tắt âm thanh nền' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(done).toHaveCount(2)
 
   await tour.getByRole('button', { name: 'Mở ghi chú OSPF' }).click()
   await expect(page).toHaveURL(/\/reader/)
   // Ghi chú OSPF được mở (tiêu đề nằm trong ô chọn + ô nhập, nên kiểm tra nội dung)
   await expect(page.getByText(/Giao thức định tuyến/)).toBeVisible()
-  await expect(tour).toContainText('3/4')
+  await expect(done).toHaveCount(3)
 
-  await tour.getByRole('button', { name: 'Mở Đồ thị tri thức' }).click()
+  await tour.getByRole('button', { name: 'Mở sơ đồ' }).click()
   await expect(page).toHaveURL(/\/graph/)
-  await expect(tour).toContainText(/Xong cả 4 điểm nhấn trong \d+ giây/)
+  await expect(tour).toContainText(/Bạn làm hết \d+ giây/)
 
   // Trạng thái tour được lưu (localStorage + Zod): tải lại vẫn thấy đã xong
   await page.reload()
-  await expect(page.getByRole('region', { name: /Tour 30 giây/ })).toContainText('4/4')
+  await expect(note).toContainText('4/4')
 
   expect(errors).toEqual([])
 })

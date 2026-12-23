@@ -118,7 +118,7 @@ export function correctAnswerText(q: ExamQuestion): string {
     case 'single_choice':
       return q.options[q.correctAnswer] ?? '?'
     case 'multi_choice':
-      return q.correctAnswer.map((i) => q.options[i] ?? '?').join(' · ')
+      return q.correctAnswer.map((i) => q.options[i] ?? '?').join('; ')
     case 'short_answer':
       return Array.isArray(q.correctAnswer) ? q.correctAnswer.join(' / ') : q.correctAnswer
     case 'essay':

@@ -15,13 +15,13 @@ export type ThemePreference = z.infer<typeof ThemePreferenceSchema>
 export type ResolvedTheme = 'light' | 'dark'
 
 export const THEME_OPTIONS: readonly { value: ThemePreference; label: string }[] = [
-  { value: 'light', label: 'Sáng' },
-  { value: 'dark', label: 'Tối' },
-  { value: 'system', label: 'Theo hệ thống' },
+  { value: 'light', label: 'Vở trắng' },
+  { value: 'dark', label: 'Bảng đen' },
+  { value: 'system', label: 'Theo máy' },
 ]
 
 /** Màu thanh tiêu đề PWA / thanh địa chỉ mobile, khớp --background trong index.css. */
-export const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#ffffff', dark: '#22272e' }
+export const THEME_COLOR: Record<ResolvedTheme, string> = { light: '#fcfdff', dark: '#1f3b33' }
 
 export function parseThemePreference(raw: string | null): ThemePreference {
   const parsed = ThemePreferenceSchema.safeParse(raw)

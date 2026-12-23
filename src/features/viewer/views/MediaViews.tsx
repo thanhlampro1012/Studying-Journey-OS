@@ -13,7 +13,7 @@ export function useObjectUrl(data: BlobPart, mime: string): string | null {
   return url
 }
 
-const btn = 'grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30'
+const btn = 'press-icon grid size-10 place-items-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground disabled:opacity-30'
 const ZOOMS = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4]
 
 export function ImageView({ data, mime, name }: { data: ArrayBuffer; mime: string; name: string }) {
@@ -28,15 +28,15 @@ export function ImageView({ data, mime, name }: { data: ArrayBuffer; mime: strin
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-end gap-1 border-b border-border px-2 py-1">
-        <span className="mr-auto font-mono text-xs text-muted-foreground">{zoom === null ? 'Vừa khung' : `${Math.round(zoom * 100)}%`}</span>
+        <span className="mr-auto pl-2 text-sm tabular-nums text-muted-foreground">{zoom === null ? 'Vừa khung' : `${Math.round(zoom * 100)}%`}</span>
         <button type="button" className={btn} onClick={() => step(-1)} aria-label="Thu nhỏ">
-          <ZoomOut className="size-4" />
+          <ZoomOut className="size-5" aria-hidden />
         </button>
         <button type="button" className={btn} onClick={() => step(1)} aria-label="Phóng to">
-          <ZoomIn className="size-4" />
+          <ZoomIn className="size-5" aria-hidden />
         </button>
         <button type="button" className={btn} onClick={() => setZoom(null)} aria-label="Vừa khung">
-          <Maximize className="size-4" />
+          <Maximize className="size-5" aria-hidden />
         </button>
       </div>
       {/* Nền ô caro để thấy được ảnh nền trong suốt */}
@@ -62,7 +62,7 @@ export function MediaView({ data, mime, kind, name }: { data: ArrayBuffer; mime:
   return (
     <div className="grid h-full place-items-center p-4">
       {kind === 'video' ? (
-        <video src={url} controls className="max-h-full w-full rounded-lg bg-black" onError={() => setError(true)} aria-label={name} />
+        <video src={url} controls className="max-h-full w-full rounded-md bg-black" onError={() => setError(true)} aria-label={name} />
       ) : (
         <audio src={url} controls className="w-full max-w-md" onError={() => setError(true)} aria-label={name} />
       )}

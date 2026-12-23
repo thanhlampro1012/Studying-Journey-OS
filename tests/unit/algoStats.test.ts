@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { NewReviewCardSchema } from '@/types/cards'
-import { algoToCard, codeFence, filterAlgo, retryCandidates, summarizeAlgo } from '@/features/algo/lib/algoStats'
+import { algoToCard, codeFence, filterAlgo, nextProblems, retryCandidates, summarizeAlgo, whyNext } from '@/features/algo/lib/algoStats'
 import { AlgoProblemSchema, type AlgoProblem } from '@/types/domain'
 
 let n = 0
@@ -61,6 +61,24 @@ describe('filterAlgo & retryCandidates', () => {
 
   it('gợi ý giải lại: cần ôn lại hoặc AC sau ≥ 2 lần sai, sai nhiều nhất trước', () => {
     expect(retryCandidates(list).map((x) => x.title)).toEqual(['Dijkstra?', 'Boredom'])
+  })
+})
+
+describe('nextProblems', () => {
+  it('bài hay vấp trước, rồi bài dở dang, rồi bài mới vừa sức', () => {
+    const list = [
+      p({ title: 'Quá khó', status: 'todo', rating: 2600 }),
+      p({ title: 'Vừa sức', status: 'todo', rating: 1300 }),
+      p({ title: 'Dở dang', status: 'attempted', rating: 1500 }),
+      p({ title: 'Đã chắc', status: 'solved', rating: 1200, wrongAttempts: 0 }),
+      p({ title: 'Hay vấp', status: 'needs_review', rating: 1200, wrongAttempts: 3 }),
+    ]
+    expect(nextProblems(list).map((x) => x.title)).toEqual(['Hay vấp', 'Dở dang', 'Vừa sức', 'Quá khó'])
+    expect(nextProblems([])).toEqual([])
+  })
+  it('nói rõ vì sao chọn bài', () => {
+    expect(whyNext(p({ status: 'needs_review', wrongAttempts: 3 }))).toContain('sai 3 lần')
+    expect(whyNext(p({ status: 'todo' }))).toBe('Chưa làm lần nào.')
   })
 })
 

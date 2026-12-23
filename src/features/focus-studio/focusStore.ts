@@ -138,7 +138,7 @@ export const useFocusStore = create<FocusState>()(
       /** Chuyển sang trạng thái kết thúc + xử lý theo pha (focus -> Micro-Log, break -> về idle). */
       const settle = (finished: TimerState, now: number) => {
         if (finished.status !== 'finished') return
-        audioEngine.chime()
+        audioEngine.chime(finished.phase)
         const s = get()
         // Nghỉ xong, hoặc phiên của thiết bị khác: chỉ về idle. Máy bấm Start mới ghi nhật ký -> không ghi trùng.
         if (finished.phase === 'break' || !ownedHere(s.owner)) {

@@ -3,7 +3,7 @@
  * mở ảnh thì không phải tải pdf.js.
  */
 import { lazy, Suspense, useMemo, useState } from 'react'
-import { Download, FileQuestion } from 'lucide-react'
+import { button } from '@/components/paper'
 import { detectKind, guessMime, isLegacyOffice, type FileKind } from './lib/fileKind'
 import { ImageView, MediaView } from './views/MediaViews'
 
@@ -85,25 +85,16 @@ export function downloadFile(file: ViewerFile): void {
 function UnknownView({ file, onForceText }: { file: ViewerFile; onForceText: () => void }) {
   const legacy = isLegacyOffice(file.name)
   return (
-    <div className="grid h-full place-items-center p-6 text-center text-sm">
-      <div className="max-w-sm space-y-3">
-        <FileQuestion className="mx-auto size-10 text-muted-foreground" aria-hidden />
-        <p className="font-medium">Chưa xem trực tiếp được loại file này</p>
-        <p className="text-muted-foreground">
-          {legacy
-            ? 'File Office định dạng cũ (.doc/.xls/.ppt). Mở bằng Office rồi lưu lại dạng .docx/.xlsx/.pptx, hoặc xuất sang PDF để giữ bố cục.'
-            : 'Bạn có thể tải file về để mở bằng ứng dụng khác, hoặc thử xem dưới dạng chữ.'}
-        </p>
-        <div className="flex justify-center gap-2">
-          <button type="button" onClick={() => downloadFile(file)} className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-primary-foreground hover:opacity-90">
-            <Download className="size-4" aria-hidden /> Tải về
-          </button>
-          {!legacy && (
-            <button type="button" onClick={onForceText} className="rounded-md border border-border px-3 py-1.5 hover:bg-secondary">
-              Xem dạng chữ
-            </button>
-          )}
-        </div>
+    <div className="p-6">
+      <p className="hand text-xl text-primary">Chưa xem được loại tệp này ở đây</p>
+      <p className="mt-2 max-w-prose text-sm">
+        {legacy
+          ? 'Đây là tệp Office đời cũ (.doc, .xls, .ppt). Mở bằng Office, lưu lại thành .docx, .xlsx, .pptx hoặc PDF rồi thêm vào.'
+          : 'Tải về để mở bằng phần mềm khác, hoặc thử xem phần chữ bên trong.'}
+      </p>
+      <div className="mt-4 flex gap-2">
+        <button type="button" onClick={() => downloadFile(file)} className={button.main}>Tải về</button>
+        {!legacy && <button type="button" onClick={onForceText} className={button.plain}>Xem phần chữ</button>}
       </div>
     </div>
   )

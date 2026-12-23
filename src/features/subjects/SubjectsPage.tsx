@@ -1,11 +1,16 @@
+/** Bàn học: trang vở hôm nay ở trên, vở các môn ở dưới. */
 import { useMemo, useState } from 'react'
-import { Flame, Plus, Snowflake } from 'lucide-react'
+import { BlankPage, button } from '@/components/paper'
 import type { Subject } from '@/types/domain'
 import { useAllMistakes, useReadiness } from '@/features/analytics/useAnalytics'
-import { Today, SubjectTasks, useTaskList } from './StudyTasks'
+import { OldShelf } from './OldShelf'
+import { QuickSubjects } from './QuickSubjects'
 import { SubjectCard } from './SubjectCard'
 import { SubjectFormDialog } from './SubjectFormDialog'
-import { useProfile, useSubjects, useUpdateSubject } from './useSubjects'
+import { SubjectTasks } from './SubjectTasks'
+import { Today } from './Today'
+import { useSubjects, useUpdateSubject } from './useSubjects'
+import { useTaskList } from './useTasks'
 
 /** null = đóng, 'new' = thêm môn, Subject = sửa môn đó. */
 type DialogState = null | 'new' | Subject
@@ -13,7 +18,6 @@ type DialogState = null | 'new' | Subject
 export function SubjectsPage() {
   const subjects = useSubjects()
   const tasks = useTaskList()
-  const profile = useProfile()
   const update = useUpdateSubject()
   const readiness = useReadiness()
   const mistakes = useAllMistakes()
@@ -26,90 +30,49 @@ export function SubjectsPage() {
   }, [mistakes.data])
   const [dialog, setDialog] = useState<DialogState>(null)
   const now = new Date()
+  const list = subjects.data ?? []
 
   return (
-    <section className="mx-auto max-w-5xl">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-sm text-muted-foreground">Chào {profile.data?.displayName ?? 'bạn'} · {now.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">Môn học học kỳ này</h1>
-        </div>
-        <div className="flex flex-wrap gap-3 text-sm">
-          {profile.data && (
-            <>
-              <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
-                <Flame className="size-4 text-warning" aria-hidden />
-                {profile.data.streakCount} ngày liên tiếp
-              </span>
-              <span className="flex items-center gap-1.5 rounded-lg bg-card px-3 py-1.5">
-                <Snowflake className="size-4 text-info" aria-hidden />
-                {profile.data.streakFreezes} lượt đóng băng
-              </span>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setDialog('new')}
-            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:opacity-90"
-          >
-            <Plus className="size-4" aria-hidden /> Thêm môn
-          </button>
-        </div>
-      </header>
+    <div className="mx-auto max-w-5xl">
+      {subjects.isSuccess && list.length > 0 && <Today subjects={list} tasks={tasks.data ?? []} now={now} />}
+      {tasks.isError && <p role="alert" className="mt-4 text-sm text-destructive">Không tải được đầu việc: {tasks.error.message}</p>}
+      {subjects.isError && <p role="alert" className="text-sm text-destructive">Không tải được môn học: {subjects.error.message}</p>}
+      {subjects.isPending && <div className="h-72 animate-pulse bg-card" aria-busy />}
 
-      {subjects.data && <Today subjects={subjects.data} tasks={tasks.data ?? []} now={now} />}
-      {tasks.isError && <p role="alert">Không tải được đầu việc: {tasks.error.message}</p>}
-      {subjects.isPending && (
-        <div className="grid gap-4 sm:grid-cols-2" aria-busy>
-          {Array.from({ length: 4 }, (_, i) => (
-            <div key={i} className="h-48 animate-pulse rounded-xl bg-card" />
-          ))}
-        </div>
+      {subjects.isSuccess && list.length === 0 && (
+        <BlankPage level="h1" title="Trang đầu tiên" action={<button type="button" onClick={() => setDialog('new')} className={button.quiet}>Điền kỹ từng môn</button>}>
+          <p>Kỳ này bạn học những môn nào? Viết một lượt, mỗi môn cách nhau dấu phẩy.</p>
+          <QuickSubjects />
+        </BlankPage>
       )}
 
-      {subjects.isError && (
-        <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm">
-          Không tải được môn học: {subjects.error.message}
-        </p>
+      {list.length > 0 && (
+        <section className="@container mt-9" aria-labelledby="shelf-title">
+          <header className="mb-10 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="shelf-title" className="hand text-2xl text-primary">Vở các môn</h2>
+            <button type="button" onClick={() => setDialog('new')} className={button.plain}>Thêm môn</button>
+          </header>
+          <div className="stagger grid grid-cols-1 gap-x-5 gap-y-10 @4xl:grid-cols-2">
+            {list.map((subject) => (
+              <div key={subject.id} id={`subject-${subject.id}`} className="scroll-mt-10">
+                <SubjectCard
+                  subject={subject}
+                  openMistakes={openBySubject.get(subject.id) ?? 0}
+                  now={now}
+                  readiness={readiness.data?.find((r) => r.subject.id === subject.id)?.readiness}
+                  onEdit={() => setDialog(subject)}
+                  onCompleteChapter={() => update.mutate({ id: subject.id, patch: { completedChapters: subject.completedChapters + 1 } })}
+                >
+                  <SubjectTasks subject={subject} tasks={(tasks.data ?? []).filter((t) => t.subjectId === subject.id)} />
+                </SubjectCard>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
-      {subjects.isSuccess && subjects.data.length === 0 && (
-        <button
-          type="button"
-          onClick={() => setDialog('new')}
-          className="w-full rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground hover:border-primary/50 hover:text-foreground"
-        >
-          Chưa có môn học nào — bấm để thêm môn đầu tiên.
-        </button>
-      )}
-
-      {subjects.isSuccess && subjects.data.length > 0 && (
-        <div className="stagger grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {subjects.data.map((subject) => (
-            <div key={subject.id} id={`subject-${subject.id}`}>
-              <SubjectCard
-                subject={subject}
-                openMistakes={openBySubject.get(subject.id) ?? 0}
-                now={now}
-                readiness={readiness.data?.find((r) => r.subject.id === subject.id)?.readiness}
-                onEdit={() => setDialog(subject)}
-                onCompleteChapter={() =>
-                  update.mutate({ id: subject.id, patch: { completedChapters: subject.completedChapters + 1 } })
-                }
-              />
-              <SubjectTasks subject={subject} tasks={(tasks.data ?? []).filter((t) => t.subjectId === subject.id)} />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {dialog !== null && (
-        <SubjectFormDialog
-          subject={dialog === 'new' ? null : dialog}
-          colorIndex={subjects.data?.length ?? 0}
-          onClose={() => setDialog(null)}
-        />
-      )}
-    </section>
+      {subjects.isSuccess && <OldShelf />}
+      {dialog !== null && <SubjectFormDialog subject={dialog === 'new' ? null : dialog} colorIndex={list.length} onClose={() => setDialog(null)} />}
+    </div>
   )
 }

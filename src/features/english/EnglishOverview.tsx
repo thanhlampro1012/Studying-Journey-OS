@@ -1,7 +1,7 @@
-/** Tab "Tổng quan" của trang Tiếng Anh: tiến độ từ vựng đọc từ LinhLam + lối vào Phòng luyện IELTS. */
-import { BookA, Flame, GraduationCap, Layers, NotebookPen } from 'lucide-react'
+/** Tab đầu của trang Tiếng Anh: hôm nay còn bao nhiêu từ phải ôn, và lối vào Phòng luyện IELTS. */
+import { Sheet, button } from '@/components/paper'
+import { Stacks } from '@/components/Stacks'
 import { vocabAppUrl } from '@/lib/env'
-import { cn } from '@/lib/cn'
 import type { LinhLamStats } from './lib/linhlamStats'
 
 interface Props {
@@ -21,101 +21,49 @@ const sameOrigin = (url: string | null) => {
 
 export function EnglishOverview({ stats, ieltsReady, onOpen }: Props) {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
-      <section className="rounded-xl border border-border bg-card p-4">
-        <header className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <BookA className="size-4 text-primary" aria-hidden /> Từ vựng · LinhLamEnglish
-          </h2>
-          <span className="text-xs text-muted-foreground">Lịch ôn do LinhLam quản lý, StudyOS chỉ đọc</span>
-        </header>
+    <div className="mx-auto grid w-full max-w-4xl items-start gap-6 md:grid-cols-[1.6fr_1fr]">
+      <Sheet className="px-5 py-5 sm:px-6" aria-labelledby="vocab-title">
+        <h2 id="vocab-title" className="hand text-xl text-primary">Từ vựng</h2>
         {stats ? <VocabStats stats={stats} onReview={() => onOpen('vocab')} /> : <NoVocabData onOpen={() => onOpen('vocab')} />}
-      </section>
-
-      <section className="rounded-xl border border-border bg-card p-4">
-        <h2 className="mb-1 flex items-center gap-2 text-sm font-semibold">
-          <GraduationCap className="size-4 text-primary" aria-hidden /> Phòng luyện IELTS
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Mỗi buổi 120 phút: từ vựng, ngữ pháp, nghe chép chính tả, đọc, viết và nói, kèm sổ lỗi và ôn tập. Bật đồng hồ ở Focus Dock trước khi vào học để
-          thời gian được tính vào Thống kê.
-        </p>
-        <button
-          type="button"
-          onClick={() => onOpen('ielts')}
-          className="pressable mt-3 flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <NotebookPen className="size-4" aria-hidden /> {ieltsReady ? 'Vào phòng luyện' : 'Xem cách mở phòng luyện'}
-        </button>
-      </section>
+      </Sheet>
+      <Sheet className="px-5 py-5 sm:px-6" aria-labelledby="ielts-title">
+        <h2 id="ielts-title" className="hand text-xl text-primary">Luyện IELTS</h2>
+        <p className="mt-2 text-sm">Mỗi buổi hai tiếng: từ vựng, ngữ pháp, nghe chép chính tả, đọc, viết, nói. Trước khi vào nhớ bấm “Bắt đầu” trên cây thước để buổi học được ghi giờ.</p>
+        <button type="button" onClick={() => onOpen('ielts')} className={`${button.plain} mt-4`}>{ieltsReady ? 'Vào phòng luyện' : 'Cách mở phòng luyện'}</button>
+      </Sheet>
     </div>
   )
 }
 
 function VocabStats({ stats, onReview }: { stats: LinhLamStats; onReview: () => void }) {
-  const tiles = [
-    { label: 'Đến hạn ôn', value: stats.dueNow, icon: Layers, accent: stats.dueNow > 0 },
-    { label: 'Từ đã học', value: stats.learned, icon: BookA, accent: false },
-    { label: 'Chuỗi ngày', value: stats.streak, icon: Flame, accent: false },
-    { label: 'Lượt ôn hôm nay', value: stats.today.reviews, icon: GraduationCap, accent: false },
-  ]
-  const max = Math.max(1, ...stats.lastDays.map((d) => d.reviews))
-  const total = stats.lastDays.reduce((a, d) => a + d.reviews, 0)
+  const { reviews, wrong } = stats.today
   return (
-    <div className="space-y-4">
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {tiles.map((t) => (
-          // dt trước dd đúng chuẩn HTML; flex-col-reverse để con số vẫn nằm trên
-          <div key={t.label} className="flex flex-col-reverse rounded-lg border border-border p-3">
-            <dt className="text-xs text-muted-foreground">{t.label}</dt>
-            <dd className={cn('flex items-center gap-1.5 text-xl font-semibold tabular-nums', t.accent && 'text-primary')}>
-              <t.icon className="size-4" aria-hidden /> {t.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <figure>
-        <figcaption className="mb-2 text-xs text-muted-foreground">Lượt ôn 14 ngày qua · tổng {total}</figcaption>
-        <div className="flex h-24 items-end gap-1" role="img" aria-label={`Lượt ôn 14 ngày qua: ${stats.lastDays.map((d) => d.reviews).join(', ')}`}>
-          {stats.lastDays.map((d) => (
-            <div key={d.day} className="flex h-full flex-1 flex-col justify-end" title={`${d.day}: ${d.reviews} lượt ôn, ${d.newWords} từ mới`}>
-              <div className="rounded-t bg-primary/80 transition-[height] duration-500" style={{ height: `${Math.max(d.reviews ? 6 : 2, (d.reviews / max) * 100)}%` }} />
-            </div>
-          ))}
-        </div>
-        <div className="mt-1 flex justify-between text-[11px] text-muted-foreground" aria-hidden>
-          <span>14 ngày trước</span>
-          <span>Hôm nay</span>
-        </div>
-      </figure>
-
-      <button
-        type="button"
-        onClick={onReview}
-        className="pressable rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-      >
-        {stats.dueNow > 0 ? `Ôn ${stats.dueNow} từ đến hạn` : 'Học từ mới'}
-      </button>
-    </div>
+    <>
+      <p className="mt-2">
+        {stats.dueNow > 0 ? <>Hôm nay còn <strong>{stats.dueNow} từ</strong> phải ôn.</> : 'Hôm nay không còn từ nào phải ôn.'}
+        {reviews > 0 && ` Đã ôn ${reviews} lượt${wrong ? `, quên ${wrong}` : ''}.`}
+      </p>
+      <p className="text-sm text-muted-foreground">Từ trước tới nay học được {stats.learned} từ.{stats.streak > 1 && ` Đang học liền ${stats.streak} ngày.`}</p>
+      <button type="button" onClick={onReview} className={`${button.main} mt-4`}>{stats.dueNow > 0 ? `Ôn ${stats.dueNow} từ` : 'Học từ mới'}</button>
+      {stats.lastDays.some((d) => d.reviews > 0) && (
+        <figure className="mt-6">
+          <figcaption className="text-sm font-semibold">Số lượt ôn hai tuần qua</figcaption>
+          <Stacks unit="lượt ôn" items={stats.lastDays.map((d, i, all) => ({ key: d.day, label: `${Number(d.day.slice(8))}/${Number(d.day.slice(5, 7))}`, value: d.reviews, hot: i === all.length - 1 }))} />
+        </figure>
+      )}
+    </>
   )
 }
 
 function NoVocabData({ onOpen }: { onOpen: () => void }) {
-  const shared = sameOrigin(vocabAppUrl)
   return (
-    <div className="space-y-3 text-sm text-muted-foreground">
-      {shared ? (
-        <p>Chưa có dữ liệu từ vựng trên trình duyệt này. Mở tab Từ vựng, học vài từ là số liệu hiện ở đây.</p>
-      ) : (
-        <p>
-          Số liệu chỉ đọc được khi StudyOS và LinhLam chạy cùng tên miền (bản trên GitHub Pages). Bạn đang mở StudyOS ở{' '}
-          <span className="font-mono text-foreground">{window.location.origin}</span>, tab Từ vựng vẫn dùng bình thường.
-        </p>
-      )}
-      <button type="button" onClick={onOpen} className="rounded-md border border-border px-3 py-1.5 text-foreground hover:bg-secondary">
-        Mở Từ vựng
-      </button>
-    </div>
+    <>
+      <p className="mt-2 text-sm">
+        {sameOrigin(vocabAppUrl)
+          ? 'Trên máy này chưa học từ nào. Học vài từ rồi quay lại, chỗ này sẽ ghi số từ phải ôn mỗi ngày.'
+          : 'Bản StudyOS đang mở nằm khác địa chỉ với app từ vựng nên không đếm được số từ phải ôn. Phần học từ vẫn dùng bình thường.'}
+      </p>
+      <button type="button" onClick={onOpen} className={`${button.main} mt-4`}>Học từ vựng</button>
+    </>
   )
 }

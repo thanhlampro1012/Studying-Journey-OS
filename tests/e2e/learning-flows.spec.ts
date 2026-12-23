@@ -8,20 +8,20 @@ test('Ôn thẻ SM-2: chấm "Tốt" -> thẻ được hẹn lịch, tải lại
   await enterDemo(page)
   await page.getByRole('navigation').getByRole('link', { name: /Ôn thẻ/ }).click()
 
-  const progress = page.getByText(/Đã xong \d+\/\d+/)
-  await expect(progress).toBeVisible()
-  const total = Number((await progress.innerText()).match(/\/(\d+)/)?.[1])
+  const left = page.getByText(/^Còn \d+ thẻ/)
+  await expect(left).toBeVisible()
+  const total = Number((await left.innerText()).match(/Còn (\d+)/)?.[1])
   expect(total).toBeGreaterThan(0)
 
-  await page.getByRole('button', { name: /Hiện đáp án/ }).click()
+  await page.getByRole('button', { name: /Lật xem đáp án/ }).click()
   await page.getByRole('button', { name: /^Tốt/ }).click()
-  await expect(page.getByText(`Đã xong 1/${total}`)).toBeVisible()
+  if (total > 1) await expect(left).toContainText(`Còn ${total - 1} thẻ`)
 
   await page.reload()
   if (total === 1) {
-    await expect(page.getByText('Không còn thẻ nào đến hạn hôm nay')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Hôm nay hết thẻ rồi' })).toBeVisible()
   } else {
-    await expect(page.getByText(`Đã xong 0/${total - 1}`)).toBeVisible()
+    await expect(left).toContainText(`Còn ${total - 1} thẻ`)
   }
 })
 
@@ -50,29 +50,29 @@ test('Môn học: thêm môn mới, +1 chương, dữ liệu còn sau khi tải 
   await expect(page.getByRole('dialog')).toBeVisible()
 })
 
-test('Kho lỗi sai: đánh dấu "Đã khắc phục" cập nhật bộ đếm và giữ sau khi tải lại', async ({ page }) => {
+test('Kho lỗi sai: đánh dấu sửa xong thì cập nhật bộ đếm và giữ sau khi tải lại', async ({ page }) => {
   await enterDemo(page)
-  await page.getByRole('navigation').getByRole('link', { name: /Kho lỗi sai/ }).click()
+  await page.getByRole('navigation').getByRole('link', { name: /Sổ lỗi sai/ }).click()
 
-  const counter = page.getByText(/\d+ chưa khắc phục · \d+ đã khắc phục/)
-  const read = async () => (await counter.innerText()).match(/(\d+) chưa khắc phục · (\d+) đã/)!.slice(1).map(Number)
+  const counter = page.getByText(/Còn \d+ lỗi chưa sửa, \d+ lỗi đã sửa xong/)
+  const read = async () => (await counter.innerText()).match(/Còn (\d+) lỗi chưa sửa, (\d+) lỗi/)!.slice(1).map(Number)
   const [open, mastered] = await read()
   expect(open).toBeGreaterThan(0)
 
   // mở lỗi đầu tiên chưa khắc phục
-  await page.locator('li:not(.opacity-60) > button').first().click()
-  await page.getByRole('button', { name: 'Đã khắc phục' }).click()
-  await expect(counter).toHaveText(`${open! - 1} chưa khắc phục · ${mastered! + 1} đã khắc phục`)
+  await page.getByRole('main').getByRole('listitem').locator('> button').first().click()
+  await page.getByRole('button', { name: 'Đã hiểu, đánh dấu sửa xong' }).click()
+  await expect(counter).toHaveText(`Còn ${open! - 1} lỗi chưa sửa, ${mastered! + 1} lỗi đã sửa xong.`)
 
   await page.reload()
-  await expect(counter).toHaveText(`${open! - 1} chưa khắc phục · ${mastered! + 1} đã khắc phục`)
+  await expect(counter).toHaveText(`Còn ${open! - 1} lỗi chưa sửa, ${mastered! + 1} lỗi đã sửa xong.`)
 })
 
 test('Split Reader: sửa ghi chú Markdown có [[wiki]], tự lưu, tải lại vẫn còn và render thành liên kết', async ({ page }) => {
   await enterDemo(page)
   await page.goto('reader?note=note_ospf')
   await page.getByRole('tab', { name: 'Viết' }).click() // ghi chú có sẵn mở ở chế độ Xem
-  const editor = page.getByRole('textbox', { name: 'Nội dung ghi chú (Markdown)' })
+  const editor = page.getByRole('textbox', { name: 'Nội dung ghi chú' })
   await expect(editor).toHaveValue(/OSPF/)
 
   await editor.press('Control+End')
@@ -81,7 +81,7 @@ test('Split Reader: sửa ghi chú Markdown có [[wiki]], tự lưu, tải lại
 
   await page.reload()
   await page.getByRole('tab', { name: 'Viết' }).click()
-  await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú (Markdown)' })).toHaveValue(/Ghi chú E2E: so sánh với \[\[Mô hình OSI\]\]/)
+  await expect(page.getByRole('textbox', { name: 'Nội dung ghi chú' })).toHaveValue(/Ghi chú E2E: so sánh với \[\[Mô hình OSI\]\]/)
   await page.getByRole('tab', { name: 'Xem' }).click()
   await expect(page.getByRole('button', { name: 'Mô hình OSI' })).toBeVisible()
 })
@@ -90,13 +90,13 @@ test('Thuật toán: thêm bài mới, tìm không dấu ra đúng bài', async 
   await enterDemo(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Thuật toán' }).click()
   await page.getByRole('button', { name: 'Thêm bài' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Thêm bài thuật toán' })
-  await dialog.getByPlaceholder('VD: Dijkstra?').fill('Đường đi ngắn nhất E2E')
-  await dialog.getByPlaceholder('dp, greedy').fill('graphs, shortest paths')
+  const dialog = page.getByRole('dialog', { name: 'Thêm bài' })
+  await dialog.getByLabel('Tên bài').fill('Đường đi ngắn nhất E2E')
+  await dialog.getByLabel('Dạng bài').fill('graphs, shortest paths')
   await dialog.getByRole('button', { name: 'Lưu' }).click()
   await expect(dialog).toBeHidden()
 
-  await page.getByPlaceholder('Tìm bài, mã bài, tag…').fill('duong di ngan nhat e2e')
+  await page.getByPlaceholder('Tên bài, mã bài').fill('duong di ngan nhat e2e')
   const list = page.getByRole('list', { name: 'Danh sách bài' })
   await expect(list.getByText('Đường đi ngắn nhất E2E')).toBeVisible()
   await expect(list.getByRole('listitem')).toHaveCount(1)

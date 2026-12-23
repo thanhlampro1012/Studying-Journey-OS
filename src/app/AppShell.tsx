@@ -8,7 +8,8 @@ import { Outlet, useLocation, useMatch } from 'react-router'
 import { ErrorBoundary } from './ErrorBoundary'
 import { cn } from '@/lib/cn'
 import { usePaletteStore } from '@/features/command-palette/paletteStore'
-import { ModeBanner } from '@/features/demo-tour/ModeBanner'
+import { useTourStore } from '@/features/demo-tour/tourStore'
+import { WorkspaceMenu } from '@/features/demo-tour/WorkspaceMenu'
 import { useScratchpadStore } from '@/features/scratchpad/scratchpadStore'
 import { FocusDock } from '@/features/focus-studio/FocusDock'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
@@ -19,6 +20,7 @@ import { useViewerStore } from '@/features/viewer/viewerStore'
 import { ConflictNotices, SyncIndicator } from '@/features/sync/SyncIndicator'
 import { MobileNav } from './MobileNav'
 import { NavigationItems } from './navigation'
+import { NotebookLabel } from './NotebookLabel'
 import { useRepository } from './RepositoryProvider'
 import { useGlobalHotkeys } from './useGlobalHotkeys'
 import { ThemeToggle } from './theme/ThemeToggle'
@@ -39,6 +41,9 @@ export function AppShell() {
   const fullBleed = isReader || isEnglish
   const { pathname } = useLocation()
   const isGuest = useRepository().mode === 'guest'
+  // Chừa chỗ cho tờ giấy nhớ để nó không che mấy dòng cuối trang
+  const tourOpen = useTourStore((s) => s.tour.status !== 'dismissed' && s.open)
+  const tourRoom = isGuest && !zenMode ? (tourOpen ? 'pb-72' : 'pb-24') : 'pb-10'
   const togglePalette = usePaletteStore((s) => s.toggle)
   const toggleScratchpad = useScratchpadStore((s) => s.toggle)
   const toggleViewer = useViewerStore((s) => s.toggle)
@@ -52,54 +57,32 @@ export function AppShell() {
       <a href="#main-content" className="skip-link print:hidden">
         Bỏ qua tới nội dung chính
       </a>
-      {!zenMode && (
-        <div className="print:hidden">
-          <ModeBanner />
-        </div>
-      )}
-      {/* Màn hình hẹp: sidebar ẩn -> thanh trên cùng có nút Menu + Tìm kiếm */}
+      {/* Màn hình hẹp: bìa trái ẩn, thay bằng thanh trên cùng có Menu và Tìm kiếm */}
       {!zenMode && <MobileNav />}
       <div className="flex min-h-0 flex-1 print:block">
         <nav
           aria-label="Điều hướng chính"
-          className={cn('hidden w-56 shrink-0 flex-col border-r border-border bg-card/40 p-3 print:hidden', !zenMode && 'md:flex')}
+          className={cn('hidden w-56 shrink-0 flex-col gap-2.5 overflow-y-auto overflow-x-hidden bg-cover p-3 text-cover-foreground print:hidden', !zenMode && 'md:flex')}
         >
-          <p className="mb-4 flex items-center gap-2 px-2 text-[15px] font-semibold tracking-tight">
-            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-6" /> StudyOS
-          </p>
-          <ul className="flex-1 space-y-0.5">
+          <NotebookLabel />
+          <ul>
             <NavigationItems />
           </ul>
-          <div className="mt-3 space-y-2 border-t border-border pt-3">
+          <div className="mt-auto space-y-2 border-t border-cover-line pt-2">
             <SyncIndicator />
-            <button
-              type="button"
-              onClick={togglePalette}
-              className="w-full rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            >
-              <kbd className="rounded border border-border bg-background px-1 font-mono">Ctrl K</kbd> mở bảng lệnh
-            </button>
-            <button
-              type="button"
-              onClick={toggleScratchpad}
-              className="w-full rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            >
-              <kbd className="rounded border border-border bg-background px-1 font-mono">Alt D</kbd> bảng nháp
-            </button>
-            <button
-              type="button"
-              onClick={toggleViewer}
-              className="w-full rounded-md px-2 py-1 text-left text-[11px] text-muted-foreground hover:bg-secondary/60 hover:text-foreground"
-            >
-              <kbd className="rounded border border-border bg-background px-1 font-mono">Alt O</kbd> mở / xem file
-            </button>
+            <div className="grid">
+              <ToolButton keys="Ctrl K" onClick={togglePalette}>Tìm nhanh</ToolButton>
+              <ToolButton keys="Alt D" onClick={toggleScratchpad}>Giấy nháp</ToolButton>
+              <ToolButton keys="Alt O" onClick={toggleViewer}>Mở tệp</ToolButton>
+            </div>
+            <WorkspaceMenu />
             <ThemeToggle />
           </div>
         </nav>
         <main
           id="main-content"
           tabIndex={-1}
-          className={cn('min-w-0 flex-1 outline-none print:overflow-visible print:p-0', fullBleed ? 'overflow-hidden' : 'overflow-y-auto p-4 sm:p-6')}
+          className={cn('min-w-0 flex-1 outline-none print:overflow-visible print:p-0', fullBleed ? 'overflow-hidden bg-background' : 'paper overflow-y-auto px-4 pt-4 sm:px-8 sm:pt-6', !fullBleed && tourRoom)}
         >
           {/* key theo đường dẫn -> mỗi lần chuyển trang, nội dung trượt nhẹ lên (Focus Dock ở ngoài nên không bị ảnh hưởng) */}
           <div key={pathname} className={cn('animate-enter', fullBleed && 'h-full')}>
@@ -129,5 +112,14 @@ export function AppShell() {
         {isGuest && !zenMode && <RecruiterTour />}
       </Suspense>
     </div>
+  )
+}
+
+function ToolButton({ keys, onClick, children }: { keys: string; onClick: () => void; children: string }) {
+  return (
+    <button type="button" onClick={onClick} className="flex items-baseline rounded-sm px-2 py-0.5 text-sm text-cover-muted hover:bg-white/10 hover:text-cover-foreground">
+      {children}
+      <kbd className="ml-auto font-sans text-xs">{keys}</kbd>
+    </button>
   )
 }

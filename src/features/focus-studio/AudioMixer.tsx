@@ -1,158 +1,110 @@
-import { Headphones, Power } from 'lucide-react'
+/** Tiếng nền lúc học: chọn một khung cảnh, hoặc tự kéo từng tiếng. */
 import { cn } from '@/lib/cn'
+import { Sheet, button } from '@/components/paper'
 import type { AudioMix } from '@/types/domain'
 import { useFocusStore, type AudioSource } from './focusStore'
 import { BINAURAL_BANDS, SOUND_SCENES, matchScene } from './presets'
 import { YouTubeLibrary } from './YouTubeLibrary'
 
 const SOURCES: { id: AudioSource; label: string }[] = [
-  { id: 'mix', label: 'Mưa · sóng não · noise' },
+  { id: 'mix', label: 'Tiếng nền' },
   { id: 'youtube', label: 'Nhạc YouTube' },
 ]
 
-const pill = (active: boolean) =>
-  cn(
-    'rounded-full border px-3 py-1 text-xs transition',
-    active ? 'border-primary bg-primary/15 text-primary' : 'border-border text-muted-foreground hover:text-foreground',
-  )
+type GainKey = Exclude<keyof AudioMix, 'binauralHz'>
 
-type GainKey = 'binauralGain' | 'brownNoiseGain' | 'pinkNoiseGain' | 'rainGain'
-
-const LAYERS: { key: GainKey; label: string; hint: string }[] = [
-  { key: 'binauralGain', label: 'Sóng não Binaural', hint: 'Cần tai nghe để cảm nhận' },
-  { key: 'brownNoiseGain', label: 'Brown Noise', hint: 'Trầm ấm, che tiếng ồn' },
-  { key: 'pinkNoiseGain', label: 'Pink Noise', hint: 'Như thác nước xa' },
-  { key: 'rainGain', label: 'Mưa rào', hint: 'Lúc nặng lúc nhẹ' },
+const LAYERS: { key: GainKey; label: string }[] = [
+  { key: 'rainGain', label: 'Mưa rào' },
+  { key: 'cicadaGain', label: 'Tiếng ve' },
+  { key: 'brownNoiseGain', label: 'Quạt trần' },
+  { key: 'pinkNoiseGain', label: 'Thác nước' },
+  { key: 'binauralGain', label: 'Nhịp hai tai' },
 ]
 
+export const choice = (active: boolean) =>
+  cn('min-h-9 rounded-md border px-3 py-1.5 text-sm', active ? 'border-primary bg-primary font-semibold text-primary-foreground' : 'border-edge bg-card hover:bg-secondary')
+
 export function AudioMixer() {
-  const mix = useFocusStore((s) => s.mix)
-  const audioOn = useFocusStore((s) => s.audioOn)
-  const setMix = useFocusStore((s) => s.setMix)
-  const setAudioOn = useFocusStore((s) => s.setAudioOn)
-  const source = useFocusStore((s) => s.audioSource)
-  const setAudioSource = useFocusStore((s) => s.setAudioSource)
+  const { mix, audioOn, audioSource: source, setMix, setAudioOn, setAudioSource } = useFocusStore()
   const scene = matchScene(mix)
 
   return (
-    <section className="rounded-xl border border-border bg-card p-5" aria-labelledby="mixer-title">
-      <header className="flex items-center justify-between">
-        <h2 id="mixer-title" className="flex items-center gap-2 font-semibold">
-          <Headphones className="size-5 text-primary" aria-hidden /> Bộ trộn âm thanh
-        </h2>
-        <button
-          type="button"
-          onClick={() => setAudioOn(!audioOn)}
-          aria-pressed={audioOn}
-          className={cn(
-            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition',
-            audioOn ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground',
-          )}
-        >
-          <Power className="size-4" aria-hidden /> {audioOn ? 'Đang phát' : 'Đang tắt'}
+    <Sheet className="p-5" aria-labelledby="mixer-title">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="mixer-title" className="sr-only">Nghe gì lúc học</h2>
+        <div className="flex gap-5" role="radiogroup" aria-label="Nghe gì lúc học">
+          {SOURCES.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={source === s.id}
+              onClick={() => setAudioSource(s.id)}
+              className={cn('border-b-2 pb-1 text-lg font-bold', source === s.id ? 'border-destructive' : 'border-transparent text-muted-foreground hover:text-foreground')}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => setAudioOn(!audioOn)} aria-pressed={audioOn} className={audioOn ? button.main : button.plain}>
+          {audioOn ? 'Tắt tiếng' : 'Bật tiếng'}
         </button>
       </header>
 
-      <div className="mt-4 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1" role="radiogroup" aria-label="Nguồn âm thanh">
-        {SOURCES.map((s) => (
-          <button
-            key={s.id}
-            type="button"
-            role="radio"
-            aria-checked={source === s.id}
-            onClick={() => setAudioSource(s.id)}
-            className={cn(
-              'rounded-md px-2 py-1.5 text-xs font-medium transition',
-              source === s.id ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {s.label}
-          </button>
-        ))}
-      </div>
-
-      {source === 'youtube' ? (
-        <div className="mt-4">
+      <div className="mt-4">
+        {source === 'youtube' ? (
           <YouTubeLibrary />
-        </div>
-      ) : (
-        <>
-          <p className="mt-3 text-xs text-muted-foreground">Tổng hợp trực tiếp bằng Web Audio API — không tải file nhạc nào, chạy cả khi offline.</p>
-
-          <p className="mt-4 text-xs font-medium text-muted-foreground">Chọn nhanh</p>
-          <div className="mt-1.5 flex flex-wrap gap-2" role="group" aria-label="Cảnh âm thanh">
-            {SOUND_SCENES.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                aria-pressed={scene === sc.id}
-                title={sc.hint}
-                onClick={() => {
-                  setMix(sc.gains)
-                  if (!audioOn) setAudioOn(true)
-                }}
-                className={pill(scene === sc.id)}
-              >
-                {sc.label}
-              </button>
-            ))}
-          </div>
-
-          <p className="mt-4 text-xs font-medium text-muted-foreground">Dải sóng não</p>
-          <div className="mt-1.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Dải sóng não">
-            {BINAURAL_BANDS.map((band) => (
-              <button
-                key={band.hz}
-                type="button"
-                role="radio"
-                aria-checked={mix.binauralHz === band.hz}
-                title={band.hint}
-                onClick={() => setMix({ binauralHz: band.hz })}
-                className={pill(mix.binauralHz === band.hz)}
-              >
-                {band.label}
-              </button>
-            ))}
-          </div>
-
-          <ul className="mt-5 space-y-4">
-            {LAYERS.map((layer) => (
-              <MixerSlider key={layer.key} layer={layer} value={mix[layer.key]} onChange={setMix} />
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
-  )
-}
-
-function MixerSlider({
-  layer,
-  value,
-  onChange,
-}: {
-  layer: (typeof LAYERS)[number]
-  value: number
-  onChange: (patch: Partial<AudioMix>) => void
-}) {
-  const id = `mixer-${layer.key}`
-  return (
-    <li>
-      <div className="flex items-baseline justify-between text-sm">
-        <label htmlFor={id}>{layer.label}</label>
-        <span className="font-mono text-xs text-muted-foreground">{Math.round(value * 100)}%</span>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Khung cảnh">
+              {SOUND_SCENES.map((sc) => (
+                <button
+                  key={sc.id}
+                  type="button"
+                  aria-pressed={scene === sc.id}
+                  onClick={() => {
+                    setMix(sc.gains)
+                    if (!audioOn) setAudioOn(true)
+                  }}
+                  className={choice(scene === sc.id)}
+                >
+                  {sc.label}
+                </button>
+              ))}
+            </div>
+            <ul className="mt-5 space-y-2">
+              {LAYERS.map(({ key, label }) => (
+                <li key={key} className="flex items-center gap-4">
+                  <label htmlFor={`mixer-${key}`} className="w-24 shrink-0 text-sm">{label}</label>
+                  <input
+                    id={`mixer-${key}`}
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.01}
+                    value={mix[key]}
+                    aria-valuetext={mix[key] === 0 ? 'tắt' : `${Math.round(mix[key] * 100)} phần trăm`}
+                    onChange={(e) => setMix({ [key]: Number(e.target.value) })}
+                    className="min-w-0 flex-1 accent-[var(--primary)]"
+                  />
+                </li>
+              ))}
+            </ul>
+            {mix.binauralGain > 0 && (
+              <div className="animate-fade-in mt-3 text-sm">
+                <p className="text-muted-foreground">Hai tai nghe hai nốt lệch nhau một chút nên phải đeo tai nghe. Có người hợp, có người không.</p>
+                <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Tốc độ nhịp hai tai">
+                  {BINAURAL_BANDS.map((band) => (
+                    <button key={band.hz} type="button" role="radio" aria-checked={mix.binauralHz === band.hz} title={band.hint} onClick={() => setMix({ binauralHz: band.hz })} className={choice(mix.binauralHz === band.hz)}>
+                      {band.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={1}
-        step={0.01}
-        value={value}
-        onChange={(e) => onChange({ [layer.key]: Number(e.target.value) })}
-        className="mt-1 w-full accent-[var(--primary)]"
-      />
-      <p className="text-[11px] text-muted-foreground">{layer.hint}</p>
-    </li>
+    </Sheet>
   )
 }

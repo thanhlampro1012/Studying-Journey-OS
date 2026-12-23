@@ -19,7 +19,18 @@ export interface SubjectFormValues {
 
 export type SubjectFormErrors = Partial<Record<keyof SubjectFormValues, string>>
 
-export const SUBJECT_COLORS = ['#6366F1', '#0EA5E9', '#10B981', '#F59E0B', '#EF4444', '#EC4899', '#8B5CF6', '#14B8A6']
+/** Màu bìa vở. */
+export const COVER_COLORS = [
+  { hex: '#2F5D9B', name: 'xanh dương' },
+  { hex: '#B23A48', name: 'đỏ gạch' },
+  { hex: '#2E7D5B', name: 'xanh lá' },
+  { hex: '#C98A1B', name: 'vàng nghệ' },
+  { hex: '#7A4B94', name: 'tím' },
+  { hex: '#C25B2E', name: 'cam đất' },
+  { hex: '#1F7F86', name: 'xanh cổ vịt' },
+  { hex: '#8A5A3C', name: 'nâu' },
+] as const
+export const SUBJECT_COLORS: readonly string[] = COVER_COLORS.map((c) => c.hex)
 
 const intField = (label: string, min: number) =>
   z
@@ -73,7 +84,7 @@ export function emptySubjectForm(colorIndex = 0): SubjectFormValues {
   return {
     name: '',
     code: '',
-    colorHex: SUBJECT_COLORS[colorIndex % SUBJECT_COLORS.length] ?? '#6366F1',
+    colorHex: SUBJECT_COLORS[colorIndex % SUBJECT_COLORS.length] ?? '#2F5D9B',
     examDate: '',
     targetChapters: '10',
     completedChapters: '0',

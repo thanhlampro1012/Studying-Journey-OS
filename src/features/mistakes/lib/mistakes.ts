@@ -1,5 +1,5 @@
 /**
- * Logic thuần của Kho lỗi sai: nhãn nguyên nhân gốc, thống kê, lọc, chuyển lỗi -> thẻ SM-2.
+ * Logic thuần của Sổ lỗi sai: nhãn nguyên nhân gốc, thống kê, lọc, chuyển lỗi -> thẻ SM-2.
  *
  * TẠI SAO phân loại nguyên nhân gốc: "sai" không phải một loại. Hổng lý thuyết cần học lại,
  * đọc nhầm đề cần đổi thói quen làm bài, TLE cần đổi thuật toán. Đếm theo nguyên nhân cho thấy
@@ -11,11 +11,11 @@ import type { Mistake, RootCause } from '@/types/domain'
 
 export const ROOT_CAUSES: ReadonlyArray<{ value: RootCause; label: string; tip: string }> = [
   { value: 'concept_gap', label: 'Hổng lý thuyết', tip: 'Đọc lại phần lý thuyết, tự giải thích bằng lời của mình.' },
-  { value: 'misread', label: 'Đọc nhầm đề', tip: 'Gạch chân dữ kiện + yêu cầu trước khi làm.' },
-  { value: 'edge_case', label: 'Thiếu trường hợp biên', tip: 'Thử n = 0, 1, max, số âm, mảng rỗng trước khi nộp.' },
+  { value: 'misread', label: 'Đọc nhầm đề', tip: 'Gạch chân dữ kiện và yêu cầu trước khi làm.' },
+  { value: 'edge_case', label: 'Sót trường hợp', tip: 'Thử n = 0, 1, max, số âm, mảng rỗng trước khi nộp.' },
   { value: 'formula_error', label: 'Nhầm công thức', tip: 'Viết công thức ra giấy nháp, kiểm tra đơn vị.' },
-  { value: 'time_pressure', label: 'Áp lực thời gian', tip: 'Luyện Boss Fight có bấm giờ, bỏ qua câu khó trước.' },
-  { value: 'complexity_tle', label: 'TLE / MLE', tip: 'Ước lượng độ phức tạp trước khi code: 10^8 phép/giây.' },
+  { value: 'time_pressure', label: 'Không kịp giờ', tip: 'Luyện đề có bấm giờ, câu khó để lại sau.' },
+  { value: 'complexity_tle', label: 'Chạy quá giờ', tip: 'Ước lượng số phép tính trước khi viết code, một giây chạy được cỡ 10^8 phép.' },
 ]
 
 export const rootCauseLabel = (c: RootCause): string => ROOT_CAUSES.find((r) => r.value === c)?.label ?? c

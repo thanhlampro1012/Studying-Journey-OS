@@ -1,11 +1,11 @@
 /**
  * Phòng thi: màn hình giới thiệu -> làm bài -> (tự chấm tự luận) -> lưu lượt thi -> trang kết quả.
- * Boss Fight: toàn màn hình + cảnh báo mỗi lần rời tab (giả lập áp lực phòng thi thật).
+ * "Thi như thật" (mode boss_fight): toàn màn hình + cảnh báo mỗi lần rời tab.
  * Phím tắt: ← → chuyển câu, F gắn cờ, A–D chọn phương án.
  */
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ChevronLeft, ChevronRight, Flag, Flame, TriangleAlert } from 'lucide-react'
+import { button } from '@/components/paper'
 import { useAuth } from '@/app/session/AuthProvider'
 import { useRepository } from '@/app/RepositoryProvider'
 import { restoreExamDraft } from './lib/examDraft'
@@ -13,7 +13,8 @@ import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { formatClock } from '@/features/focus-studio/lib/timer'
 import { cn } from '@/lib/cn'
 import type { ExamBank } from '@/types/exam'
-import { QuestionView } from './QuestionView'
+import { ExamPaper } from './ExamPaper'
+import { Bubble, QuestionView } from './QuestionView'
 import { SelfGradeStep } from './SelfGradeStep'
 import { gradeAttempt, isAnswered } from './lib/examGrader'
 import { currentId, durationSeconds, finish, goTo, isTimeUp, recordTabSwitch, remainingMs, setAnswer, startExam, toggleFlag, toggleOption, unansweredCount, type ExamSession } from './lib/examSession'
@@ -64,7 +65,7 @@ function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; dra
   const running = session !== null && session.finishedAt === null
   const finished = session?.finishedAt != null
 
-  // Boss Fight: ẩn sidebar + banner (Zen) trong lúc làm bài, xong thì trả lại như cũ
+  // Thi như thật: ẩn mục lục trong lúc làm bài, xong thì trả lại như cũ
   useEffect(() => {
     if (!running || !boss) return
     const before = useFocusStore.getState().zenMode
@@ -83,14 +84,14 @@ function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; dra
     return () => window.clearInterval(id)
   }, [running])
 
-  // Rời tab = vi phạm (đếm ở mọi chế độ, chỉ Boss Fight mới cảnh báo to)
+  // Rời tab = vi phạm (đếm ở mọi chế độ, chỉ thi như thật mới cảnh báo to)
   useEffect(() => {
     if (!running) return
     const onVisibility = () => {
       if (document.visibilityState !== 'hidden') return
       setSession((s) => {
         const next = s && recordTabSwitch(s)
-        if (next && boss) setWarning(`Bạn vừa rời phòng thi (${next.tabSwitches} lần). Ở kỳ thi thật, việc này có thể bị coi là vi phạm quy chế.`)
+        if (next && boss) setWarning(`Bạn vừa rời phòng thi, lần thứ ${next.tabSwitches}. Đi thi thật là bị lập biên bản đấy.`)
         return next
       })
     }
@@ -188,94 +189,97 @@ function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; dra
 
   const q = bank.questions[session.index]
   const left = remainingMs(session, now)
+  const blank = unansweredCount(session)
+  const last = currentId(session) === bank.questions.at(-1)?.id
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="sticky top-0 z-10 -mx-2 mb-4 flex items-center gap-3 rounded-xl border border-border bg-background px-3 py-2 shadow-soft">
-        {boss && <Flame className="size-4 text-primary" aria-label="Boss Fight" />}
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">{bank.title}</span>
-        {session.tabSwitches > 0 && <span className="text-xs text-destructive">Rời tab: {session.tabSwitches}</span>}
-        <span className={cn('font-mono text-lg tabular-nums', left < 60_000 ? 'animate-pulse text-destructive' : left < 5 * 60_000 ? 'text-primary' : '')} aria-label="Thời gian còn lại">
-          {formatClock(left)}
-        </span>
-        <button type="button" onClick={submitNow} className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:opacity-90">Nộp bài</button>
+    <div className="mx-auto max-w-5xl">
+      <div className="sticky -top-4 z-10 -mx-4 mb-5 flex items-center gap-4 border-b border-foreground/60 bg-card px-4 py-2 sm:-top-6 sm:mx-0 sm:border">
+        <h1 className="min-w-0 flex-1 truncate font-bold">{bank.title}</h1>
+        {session.tabSwitches > 0 && <span className="text-sm text-destructive">Rời phòng {session.tabSwitches} lần</span>}
+        <span className={cn('text-2xl font-bold tabular-nums', left < 60_000 ? 'text-destructive' : left < 5 * 60_000 && 'text-warning')} aria-label="Thời gian còn lại" role="timer">{formatClock(left)}</span>
+        <button type="button" onClick={submitNow} className={button.main}>Nộp bài</button>
       </div>
 
-      {draftError && <p role="alert">Trình duyệt chưa lưu được bài nháp. Hãy giữ trang này mở đến khi nộp.</p>}
+      {draftError && <p role="alert" className="mb-4 text-destructive">Trình duyệt chưa lưu được bài nháp. Giữ trang này mở đến khi nộp nhé.</p>}
       {warning && (
-        <button type="button" onClick={() => setWarning(null)} className="mb-3 flex w-full items-center gap-2 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-left text-sm text-destructive" role="alert">
-          <TriangleAlert className="size-4 shrink-0" aria-hidden /> {warning}
-        </button>
+        <div role="alert" className="mb-4 flex items-center justify-between gap-4 border-l-4 border-destructive bg-card px-4 py-2 text-destructive">
+          <p>{warning}</p>
+          <button type="button" onClick={() => setWarning(null)} className={button.quiet}>Đã hiểu</button>
+        </div>
       )}
 
-      <nav className="mb-4 flex flex-wrap gap-1.5" aria-label="Danh sách câu">
-        {bank.questions.map((x, i) => (
-          <button
-            key={x.id}
-            type="button"
-            onClick={() => setSession((s) => s && goTo(s, i, Date.now()))}
-            aria-current={i === session.index}
-            aria-label={`Câu ${i + 1}${isAnswered(session.answers[x.id]) ? ', đã làm' : ''}${session.flags[x.id] ? ', gắn cờ' : ''}`}
-            className={cn(
-              'relative size-9 rounded-lg border text-sm tabular-nums',
-              i === session.index ? 'border-primary ring-1 ring-primary' : 'border-border',
-              isAnswered(session.answers[x.id]) ? 'bg-secondary text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            {i + 1}
-            {session.flags[x.id] && <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-primary" aria-hidden />}
-          </button>
-        ))}
-      </nav>
-
-      {q && (
-        <article className="rounded-xl border border-border bg-card p-5">
-          <QuestionView
-            key={q.id}
-            question={q}
-            index={session.index}
-            answer={session.answers[q.id]}
-            onAnswer={(v) => setSession((s) => s && setAnswer(s, q.id, v))}
-            onToggleOption={(o) => setSession((s) => s && toggleOption(s, q.id, o))}
-          />
-        </article>
-      )}
-
-      <div className="mt-4 flex items-center gap-2">
-        <button type="button" onClick={() => setSession((s) => s && goTo(s, s.index - 1, Date.now()))} disabled={session.index === 0} className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-sm disabled:opacity-40">
-          <ChevronLeft className="size-4" aria-hidden /> Câu trước
-        </button>
-        <button type="button" onClick={() => q && setSession((s) => s && toggleFlag(s, q.id))} aria-pressed={!!(q && session.flags[q.id])} className={cn('flex items-center gap-1 rounded-lg border px-3 py-1.5 text-sm', q && session.flags[q.id] ? 'border-primary text-primary' : 'border-border')}>
-          <Flag className="size-4" aria-hidden /> Phân vân <kbd className="text-[10px] opacity-60">F</kbd>
-        </button>
-        <span className="ml-auto text-xs text-muted-foreground">Câu {session.index + 1}/{bank.questions.length} · còn {unansweredCount(session)} câu chưa làm</span>
-        <button type="button" onClick={() => setSession((s) => s && goTo(s, s.index + 1, Date.now()))} disabled={currentId(session) === bank.questions.at(-1)?.id} className="flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-sm disabled:opacity-40">
-          Câu sau <ChevronRight className="size-4" aria-hidden />
-        </button>
+      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="border border-border bg-card p-5 shadow-sheet sm:p-7">
+          {q && (
+            <QuestionView
+              key={q.id}
+              question={q}
+              index={session.index}
+              answer={session.answers[q.id]}
+              onAnswer={(v) => setSession((s) => s && setAnswer(s, q.id, v))}
+              onToggleOption={(o) => setSession((s) => s && toggleOption(s, q.id, o))}
+            />
+          )}
+          <div className="mt-7 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => setSession((s) => s && goTo(s, s.index - 1, Date.now()))} disabled={session.index === 0} className={button.plain}>Câu trước</button>
+            <button type="button" onClick={() => setSession((s) => s && goTo(s, s.index + 1, Date.now()))} disabled={last} className={button.plain}>Câu sau</button>
+            <button type="button" onClick={() => q && setSession((s) => s && toggleFlag(s, q.id))} aria-pressed={!!(q && session.flags[q.id])} title="Phím F" className={cn(button.quiet, 'ml-auto', q && session.flags[q.id] && 'text-destructive')}>
+              {q && session.flags[q.id] ? 'Bỏ đánh dấu' : 'Phân vân, xem lại sau'}
+            </button>
+          </div>
+        </div>
+        <AnswerSheet bank={bank} session={session} blank={blank} onGo={(i) => setSession((s) => s && goTo(s, i, Date.now()))} />
       </div>
     </div>
   )
 }
 
+/** Phiếu trả lời trắc nghiệm: mỗi câu một dòng ô tròn, bấm để nhảy tới câu đó. Điện thoại chỉ hiện số câu. */
+function AnswerSheet({ bank, session, blank, onGo }: { bank: ExamBank; session: ExamSession; blank: number; onGo: (index: number) => void }) {
+  return (
+    <nav aria-label="Phiếu trả lời" className="border-2 border-primary/50 bg-card p-3 md:max-h-[calc(100dvh-14rem)] md:overflow-y-auto">
+      <p className="mb-2 text-sm font-semibold text-primary">{blank ? `Còn ${blank} câu chưa làm` : 'Đã làm hết'}</p>
+      <ol className="flex flex-wrap gap-1.5 md:block">
+        {bank.questions.map((x, i) => {
+          const answer = session.answers[x.id]
+          const done = isAnswered(answer)
+          const picked = (o: number) => answer === o || (Array.isArray(answer) && answer.includes(o))
+          return (
+            <li key={x.id}>
+              <button
+                type="button"
+                onClick={() => onGo(i)}
+                aria-current={i === session.index}
+                aria-label={`Câu ${i + 1}${done ? ', đã làm' : ''}${session.flags[x.id] ? ', phân vân' : ''}`}
+                className={cn('flex min-h-9 w-full min-w-9 items-center justify-center gap-1.5 rounded-sm px-1.5 md:justify-start', i === session.index ? 'bg-marker/50' : 'hover:bg-secondary', done && 'max-md:bg-foreground max-md:text-card', i === session.index && 'max-md:outline-2 max-md:outline-primary')}
+              >
+                <span className={cn('w-6 text-sm font-bold tabular-nums md:text-right', session.flags[x.id] && 'text-destructive underline decoration-2 underline-offset-4')}>{i + 1}</span>
+                <span className="hidden gap-1 md:flex" aria-hidden>
+                  {x.options.length ? x.options.slice(0, 6).map((_, o) => <Bubble key={o} small letter={String.fromCharCode(65 + o)} filled={picked(o)} square={x.questionType === 'multi_choice'} />) : <span className={cn('w-20 border-b-2', done ? 'border-foreground' : 'border-dotted border-edge')} />}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}
+
 function Intro({ bank, boss, onStart }: { bank: ExamBank; boss: boolean; onStart: () => void }) {
   return (
-    <div className="mx-auto max-w-xl rounded-xl border border-border bg-card p-8 text-center">
-      {boss ? <Flame className="mx-auto size-10 text-primary" aria-hidden /> : null}
-      <h1 className="mt-2 text-xl font-semibold">{bank.title}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {bank.questions.length} câu · {bank.timeLimitMinutes} phút
-      </p>
-      {boss ? (
-        <ul className="mx-auto mt-4 max-w-sm space-y-1 text-left text-sm text-muted-foreground">
-          <li>Chế độ <strong className="text-foreground">Boss Fight</strong>: toàn màn hình, đồng hồ đếm ngược.</li>
-          <li>Mỗi lần rời tab đều bị ghi lại và cảnh báo.</li>
-          <li>Hết giờ tự động nộp bài.</li>
-        </ul>
-      ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Bạn có thể chuyển trang và trở lại trong cùng tab. Đồng hồ vẫn chạy. Câu sai sau khi nộp sẽ vào Kho lỗi sai.</p>
-      )}
-      <button type="button" onClick={onStart} className="mt-6 rounded-xl bg-primary px-6 py-2.5 font-medium text-primary-foreground hover:opacity-90">
-        Bắt đầu làm bài
-      </button>
+    <div className="mx-auto max-w-3xl">
+      <ExamPaper title={bank.title} subjectId={bank.subjectId} minutes={bank.timeLimitMinutes}>
+        <div className="mt-6 space-y-1">
+          <p>Đề có {bank.questions.length} câu. Hết giờ bài tự nộp.</p>
+          <p className="text-muted-foreground">
+            {boss
+              ? 'Thi như thật: màn hình phóng to, mục lục ẩn đi, rời sang tab khác lần nào là ghi lại lần đó.'
+              : 'Bài làm được giữ lại nếu bạn mở trang khác trong tab này, nhưng đồng hồ vẫn chạy.'}
+          </p>
+        </div>
+        <button type="button" onClick={onStart} className={cn(button.main, 'mt-6 min-h-12 px-6 text-base')}>Bắt đầu làm bài</button>
+      </ExamPaper>
     </div>
   )
 }

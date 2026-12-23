@@ -1,6 +1,6 @@
-/** Một bài thuật toán: bấm để mở Snippet Vault (ghi chú, độ phức tạp, code). */
+/** Một bài thuật toán trong sổ: bấm để mở ghi chú, độ phức tạp và lời giải đã chép. */
 import { useState } from 'react'
-import { ChevronDown, ExternalLink, Layers, Pencil, Trash2 } from 'lucide-react'
+import { button } from '@/components/paper'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { cn } from '@/lib/cn'
 import type { AlgoProblem, AlgoStatus } from '@/types/domain'
@@ -13,14 +13,7 @@ interface Props {
   onNotice: (text: string) => void
 }
 
-const STATUS_TONE: Record<AlgoStatus, string> = {
-  todo: 'bg-secondary text-muted-foreground',
-  attempted: 'bg-warning/15 text-warning',
-  needs_review: 'bg-destructive/15 text-destructive',
-  solved: 'bg-success/15 text-success',
-}
-
-const iconBtn = 'flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground'
+const TONE: Record<AlgoStatus, string> = { todo: 'text-muted-foreground', attempted: 'text-warning', needs_review: 'text-destructive', solved: 'text-success' }
 
 export function AlgoItem({ problem: p, onEdit, onNotice }: Props) {
   const [open, setOpen] = useState(false)
@@ -28,63 +21,42 @@ export function AlgoItem({ problem: p, onEdit, onNotice }: Props) {
 
   const toCard = () =>
     actions.toCard.mutate(p, {
-      onSuccess: () => onNotice('Đã lên lịch giải lại trong Ôn thẻ'),
+      onSuccess: () => onNotice('Đã có thẻ giải lại trong Ôn thẻ'),
       onError: (e) => onNotice(`Không tạo được thẻ: ${e.message}`),
     })
   const remove = () => window.confirm(`Xóa bài "${p.title}"?`) && actions.remove.mutate(p.id)
-  const complexity = [p.timeComplexity && `Thời gian ${p.timeComplexity}`, p.spaceComplexity && `Bộ nhớ ${p.spaceComplexity}`].filter(Boolean).join(' · ')
+  const level = [p.rating !== null && `độ khó ${p.rating}`, p.wrongAttempts > 0 && `sai ${p.wrongAttempts} lần`].filter(Boolean).join(', ')
+  const summary = [p.tags.slice(0, 4).join(', '), level && `(${level})`].filter(Boolean).join(' ')
+  const facts = [
+    platformLabel(p.platform),
+    p.timeComplexity && `thời gian ${p.timeComplexity}`,
+    p.spaceComplexity && `bộ nhớ ${p.spaceComplexity}`,
+    p.solvedAt && `giải xong ngày ${new Date(p.solvedAt).toLocaleDateString('vi-VN')}`,
+  ].filter(Boolean)
 
   return (
-    <li className="rounded-xl border border-border bg-card">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left">
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">
-            {p.externalId && <span className="mr-2 font-mono text-xs text-muted-foreground">{p.externalId}</span>}
-            {p.title}
-          </p>
-          <p className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
-            <span className={cn('rounded px-1.5 py-0.5', STATUS_TONE[p.status])}>{statusLabel(p.status)}</span>
-            {p.rating !== null && <span className="rounded bg-secondary px-1.5 py-0.5 tabular-nums" title="Độ khó (rating Codeforces)">{p.rating}</span>}
-            {p.wrongAttempts > 0 && <span className="rounded bg-secondary px-1.5 py-0.5">{p.wrongAttempts} lần sai</span>}
-            {p.tags.slice(0, 4).map((t) => (
-              <span key={t} className="rounded bg-secondary px-1.5 py-0.5">
-                {t}
-              </span>
-            ))}
-            {p.snippetCode && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-primary">Có snippet</span>}
-          </p>
-        </div>
-        <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
+    <li>
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 px-5 py-3 text-left hover:bg-secondary/60 sm:grid-cols-[5.5rem_1fr_auto]">
+        <span className="hidden truncate text-sm tabular-nums text-muted-foreground sm:block">{p.externalId}</span>
+        <span className="min-w-0">
+          <span className="font-semibold [overflow-wrap:anywhere]">{p.title}</span>
+          <span className="block text-sm text-muted-foreground">
+            {summary}
+          </span>
+        </span>
+        <span className={cn('text-sm font-semibold', TONE[p.status])}>{statusLabel(p.status)}</span>
       </button>
 
       {open && (
-        <div className="space-y-3 border-t border-border px-4 pb-3 pt-3 text-sm">
-          <p className="text-xs text-muted-foreground">
-            {platformLabel(p.platform)}
-            {complexity && ` · ${complexity}`}
-            {p.solvedAt && ` · AC ngày ${new Date(p.solvedAt).toLocaleDateString('vi-VN')}`}
-          </p>
+        <div className="space-y-3 border-t border-dashed border-border px-5 pb-4 pt-3">
+          <p className="text-sm text-muted-foreground">{facts.join(', ')}.</p>
           {p.notesMd && <MarkdownView markdown={p.notesMd} />}
-          {p.snippetCode ? (
-            <MarkdownView markdown={codeFence(p.snippetCode)} />
-          ) : (
-            <p className="text-xs text-muted-foreground">Chưa có snippet — bấm “Sửa” để lưu template lời giải vào Snippet Vault.</p>
-          )}
-          <div className="flex flex-wrap gap-1 border-t border-border pt-2">
-            {p.url && (
-              <a href={p.url} target="_blank" rel="noreferrer noopener" className={iconBtn}>
-                <ExternalLink className="size-3.5" aria-hidden /> Mở đề
-              </a>
-            )}
-            <button type="button" onClick={toCard} disabled={actions.toCard.isPending} className={iconBtn}>
-              <Layers className="size-3.5" aria-hidden /> Lên lịch giải lại
-            </button>
-            <button type="button" onClick={onEdit} className={iconBtn}>
-              <Pencil className="size-3.5" aria-hidden /> Sửa
-            </button>
-            <button type="button" onClick={remove} className={cn(iconBtn, 'ml-auto hover:text-destructive')} aria-label="Xóa bài">
-              <Trash2 className="size-3.5" aria-hidden />
-            </button>
+          {p.snippetCode ? <MarkdownView markdown={codeFence(p.snippetCode)} /> : <p className="text-sm text-muted-foreground">Chưa chép lời giải. Bấm “Sửa” để dán vào đây.</p>}
+          <div className="-ml-2.5 flex flex-wrap items-center gap-1">
+            {p.url && <a href={p.url} target="_blank" rel="noreferrer noopener" className={button.quiet}>Mở đề</a>}
+            <button type="button" onClick={toCard} disabled={actions.toCard.isPending} className={button.quiet}>Làm thẻ giải lại</button>
+            <button type="button" onClick={onEdit} className={button.quiet}>Sửa</button>
+            <button type="button" onClick={remove} className={cn(button.quiet, 'ml-auto text-muted-foreground hover:text-destructive')}>Xóa bài</button>
           </div>
         </div>
       )}

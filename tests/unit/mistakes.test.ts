@@ -65,7 +65,7 @@ describe('mistakeToCard', () => {
     expect(card.backMd).toBe('Sắp xếp giảm dần\n\n> **Tránh:** Chia theo thứ tự đề\n> bài')
   })
   it('không có cách sai -> chỉ đáp án', () => expect(mistakeToCard(m({})).backMd).toBe('Sắp xếp giảm dần'))
-  it('nhãn tiếng Việt', () => expect(rootCauseLabel('complexity_tle')).toBe('TLE / MLE'))
+  it('nhãn tiếng Việt', () => expect(rootCauseLabel('complexity_tle')).toBe('Chạy quá giờ'))
 })
 
 const dbs: Dexie[] = []

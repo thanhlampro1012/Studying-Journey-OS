@@ -5,14 +5,14 @@
     "studentLabel": "Demo Student (Năm 2 CNTT)"
   },
   "profile": {
-    "displayName": "Demo Learner",
+    "displayName": "Minh An",
     "themePreference": "warm-dark",
-    "streakCount": 12,
-    "streakFreezes": 2,
+    "streakCount": 0,
+    "streakFreezes": 0,
     "studyPresets": [
       {
         "id": "preset_late_night",
-        "name": "Học khuya tập trung sâu",
+        "name": "Học khuya",
         "pomodoroMinutes": 50,
         "breakMinutes": 10,
         "zenMode": true,
@@ -25,7 +25,7 @@
       },
       {
         "id": "preset_algo_grind",
-        "name": "Cày Thuật toán",
+        "name": "Cày bài tập",
         "pomodoroMinutes": 45,
         "breakMinutes": 10,
         "zenMode": false,
@@ -38,7 +38,7 @@
       },
       {
         "id": "preset_exam_crunch",
-        "name": "Nước rút trước kỳ thi",
+        "name": "Sát ngày thi",
         "pomodoroMinutes": 35,
         "breakMinutes": 5,
         "zenMode": true,
@@ -60,7 +60,21 @@
       "examDate": "2027-01-12",
       "targetChapters": 10,
       "completedChapters": 7,
-      "xp": 1850
+      "xp": 1850,
+      "lessons": [
+        {
+          "day": 1,
+          "start": "07:00",
+          "end": "09:30",
+          "room": "A2-301"
+        },
+        {
+          "day": 4,
+          "start": "13:00",
+          "end": "15:30",
+          "room": "Phòng máy 5"
+        }
+      ]
     },
     {
       "id": "sub_net",
@@ -70,7 +84,21 @@
       "examDate": "2027-01-08",
       "targetChapters": 8,
       "completedChapters": 5,
-      "xp": 1340
+      "xp": 1340,
+      "lessons": [
+        {
+          "day": 2,
+          "start": "07:00",
+          "end": "09:30",
+          "room": "B4-302"
+        },
+        {
+          "day": 5,
+          "start": "09:45",
+          "end": "11:30",
+          "room": "B4-302"
+        }
+      ]
     },
     {
       "id": "sub_calc",
@@ -80,7 +108,15 @@
       "examDate": "2027-01-16",
       "targetChapters": 7,
       "completedChapters": 4,
-      "xp": 980
+      "xp": 980,
+      "lessons": [
+        {
+          "day": 3,
+          "start": "09:45",
+          "end": "12:00",
+          "room": "A3-105"
+        }
+      ]
     },
     {
       "id": "sub_eng",
@@ -90,14 +126,28 @@
       "examDate": "2027-03-01",
       "targetChapters": 12,
       "completedChapters": 6,
-      "xp": 1520
+      "xp": 1520,
+      "lessons": [
+        {
+          "day": 2,
+          "start": "13:00",
+          "end": "14:30",
+          "room": "C1-204"
+        },
+        {
+          "day": 5,
+          "start": "13:00",
+          "end": "14:30",
+          "room": "C1-204"
+        }
+      ]
     }
   ],
   "notes": [
     {
       "id": "note_dijkstra",
       "subjectId": "sub_dsa",
-      "title": "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?",
+      "title": "Dijkstra hay Bellman-Ford, khi nào dùng cái nào?",
       "contentMd": "## Tóm tắt nhanh\n- **Dijkstra**: Đồ thị trọng số không âm, độ phức tạp $O((V + E) \\log V)$ với `priority_queue`.\n- **Bellman-Ford**: Xử lý được cạnh âm và phát hiện chu trình âm, độ phức tạp $O(V \\cdot E)$.\n\nLiên kết liên quan: [[Định tuyến OSPF trong Mạng máy tính]]",
       "wikiLinks": [
         "Định tuyến OSPF trong Mạng máy tính"
@@ -111,9 +161,9 @@
       "id": "note_ospf",
       "subjectId": "sub_net",
       "title": "Định tuyến OSPF trong Mạng máy tính",
-      "contentMd": "## Liên hệ thực tế\nGiao thức định tuyến **OSPF** (Link-State) sử dụng chính thuật toán [[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]] để tìm đường đi ngắn nhất trên đồ thị router.",
+      "contentMd": "## Liên hệ thực tế\nGiao thức định tuyến **OSPF** (Link-State) sử dụng chính thuật toán [[Dijkstra hay Bellman-Ford, khi nào dùng cái nào?]] để tìm đường đi ngắn nhất trên đồ thị router.",
       "wikiLinks": [
-        "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?"
+        "Dijkstra hay Bellman-Ford, khi nào dùng cái nào?"
       ],
       "tags": [
         "Routing",
@@ -166,10 +216,10 @@
       "id": "note_graph_repr",
       "subjectId": "sub_dsa",
       "title": "Biểu diễn đồ thị: danh sách kề vs ma trận kề",
-      "contentMd": "- **Danh sách kề:** bộ nhớ $O(V + E)$, duyệt kề nhanh — mặc định cho đồ thị thưa.\n- **Ma trận kề:** bộ nhớ $O(V^2)$, kiểm tra cạnh $O(1)$ — hợp với đồ thị dày, $V \\le 2000$.\n\nDùng cho: [[BFS và DFS]] · [[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]]",
+      "contentMd": "- **Danh sách kề:** bộ nhớ $O(V + E)$, duyệt kề nhanh, mặc định cho đồ thị thưa.\n- **Ma trận kề:** bộ nhớ $O(V^2)$, kiểm tra cạnh $O(1)$, hợp với đồ thị dày, $V \\le 2000$.\n\nDùng cho: [[BFS và DFS]] · [[Dijkstra hay Bellman-Ford, khi nào dùng cái nào?]]",
       "wikiLinks": [
         "BFS và DFS",
-        "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?"
+        "Dijkstra hay Bellman-Ford, khi nào dùng cái nào?"
       ],
       "tags": [
         "graph"
@@ -193,9 +243,9 @@
       "id": "note_heap",
       "subjectId": "sub_dsa",
       "title": "Heap nhị phân và Priority Queue",
-      "contentMd": "`push`/`pop` $O(\\log n)$, `top` $O(1)$. Trong C++ `priority_queue` là max-heap; dùng `greater<>` để thành min-heap.\n\nỨng dụng chính: [[Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?]]",
+      "contentMd": "`push`/`pop` $O(\\log n)$, `top` $O(1)$. Trong C++ `priority_queue` là max-heap; dùng `greater<>` để thành min-heap.\n\nỨng dụng chính: [[Dijkstra hay Bellman-Ford, khi nào dùng cái nào?]]",
       "wikiLinks": [
-        "Dijkstra vs Bellman-Ford — Khi nào dùng thuật toán nào?"
+        "Dijkstra hay Bellman-Ford, khi nào dùng cái nào?"
       ],
       "tags": [
         "heap"
@@ -229,7 +279,7 @@
     {
       "id": "note_ielts_task2",
       "subjectId": "sub_eng",
-      "title": "IELTS Writing Task 2 — Bố cục 4 đoạn",
+      "title": "IELTS Writing Task 2: bố cục 4 đoạn",
       "contentMd": "1. Mở bài: paraphrase đề + nêu quan điểm.\n2. Thân bài 1 và 2: mỗi đoạn một ý chính + ví dụ cụ thể.\n3. Kết bài: tóm tắt, không thêm ý mới.",
       "wikiLinks": [],
       "tags": [
@@ -297,7 +347,7 @@
       "timeComplexity": "O(N)",
       "spaceComplexity": "O(1)",
       "url": "https://codeforces.com/contest/1899/problem/C",
-      "notesMd": "Kadane biến thể: đoạn con phải **xen kẽ chẵn lẻ** — gặp hai số cùng tính chẵn lẻ thì bắt đầu đoạn mới. Bẫy: số âm lẻ, dùng `abs()` khi lấy `% 2`.",
+      "notesMd": "Kadane biến thể: đoạn con phải **xen kẽ chẵn lẻ**, gặp hai số cùng tính chẵn lẻ thì bắt đầu đoạn mới. Bẫy: số âm lẻ, dùng `abs()` khi lấy `% 2`.",
       "snippetCode": "long long best = a[0], cur = a[0];\nfor (int i = 1; i < n; ++i) {\n    bool sameParity = (abs(a[i]) % 2) == (abs(a[i - 1]) % 2);\n    cur = sameParity ? a[i] : max<long long>(a[i], cur + a[i]);\n    best = max(best, cur);\n}",
       "wrongAttempts": 3,
       "solvedAt": "2026-11-22T15:05:00.000Z",
@@ -428,7 +478,7 @@
       "id": "card_dijkstra_cx",
       "subjectId": "sub_dsa",
       "frontMd": "Độ phức tạp Dijkstra dùng `priority_queue`?",
-      "backMd": "$O((V + E)\\log V)$ — không dùng được khi có cạnh **âm**.",
+      "backMd": "$O((V + E)\\log V)$, không dùng được khi có cạnh **âm**.",
       "nextReviewAt": "2026-11-30T08:00:00.000Z",
       "createdAt": "2026-11-20T08:00:00.000Z",
       "repetitions": 1,

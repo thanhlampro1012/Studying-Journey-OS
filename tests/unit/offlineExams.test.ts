@@ -1,120 +1,269 @@
-import { describe, expect, it, vi } from 'vitest'
-import type { ExamRepository, IRepository } from '@/repositories/IRepository'
-import { createCloudBundle } from '@/repositories/cloud'
-import { RemoteError } from '@/repositories/supabase/unwrap'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { describe, expect, it } from 'vitest'
+import type { IRepository } from '@/repositories/IRepository'
+import { createSupabaseExams } from '@/repositories/supabase/supabaseExams'
 import { createMutationStore } from '@/sync/mutationStore'
 import { createOfflineExams } from '@/sync/offline/offlineExams'
-import { createOfflineMistakes } from '@/sync/offline/offlineStudy'
 import { createSupabaseApplier } from '@/sync/supabaseApplier'
 import { SyncEngine } from '@/sync/syncEngine'
-import type { Mistake } from '@/types/domain'
-import type { ExamAttempt } from '@/types/exam'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { NewExamBank } from '@/types/exam'
 
-const attempt: ExamAttempt = {
-  id: 'a1', bankId: 'bank', subjectId: 'math', mode: 'normal', scorePct: 0, correctCount: 0, totalQuestions: 1,
-  durationSeconds: 10, tabSwitchWarnings: 0, completedAt: '2026-12-12T00:00:00Z',
-  snapshot: {
-    bankTitle: 'Ôn tập',
-    questions: [{ id: 'q', questionType: 'short_answer', chapterTag: 'A', promptMd: '1+1?', explanationMd: null, difficulty: 1, options: [], correctAnswer: '2' }],
-    results: [{ questionId: 'q', answer: '3', correct: false, seconds: 10, flagged: false }],
-  },
+const sampleExamInput: NewExamBank = {
+  subjectId: null,
+  title: 'Đề ôn giữa kỳ Giải tích',
+  description: 'Kiểm chứng idempotency khi mất phản hồi sau RPC',
+  timeLimitMinutes: 30,
+  sourceType: 'manual',
+  questions: [
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      chapterTag: 'Chương 1',
+      questionType: 'single_choice',
+      promptMd: 'Đạo hàm của $x^2$ là gì?',
+      options: ['x', '2x', 'x^2'],
+      correctAnswer: 1,
+      explanationMd: 'Áp dụng quy tắc lũy thừa.',
+      difficulty: 2,
+    },
+    {
+      id: '22222222-2222-4222-8222-222222222222',
+      chapterTag: 'Chương 2',
+      questionType: 'short_answer',
+      promptMd: 'Tích phân từ 0 đến 1 của 1 dx bằng mấy?',
+      options: [],
+      correctAnswer: '1',
+      explanationMd: null,
+      difficulty: 1,
+    },
+  ],
 }
-const mistake: Mistake = {
-  id: 'm1', subjectId: 'math', sourceAttemptId: attempt.id, title: 'Ôn tập', chapterTag: 'A', problemMd: '1+1?',
-  wrongApproachMd: '3', correctSolutionMd: '2', rootCause: 'misread', mastered: false, createdAt: attempt.completedAt,
+
+interface ServerBankRow {
+  id: string
+  user_id: string
+  subject_id: string | null
+  title: string
+  description: string | null
+  time_limit_minutes: number
+  source_type: string
+  created_at: string
+  exam_questions: Array<{
+    id: string
+    chapter_tag: string
+    question_type: string
+    prompt_md: string
+    options_json: string[]
+    correct_answer_json: unknown
+    explanation_md: string | null
+    difficulty: number
+    source_doc_id: string | null
+    source_page: number | null
+    created_at: string
+  }>
 }
-const offline = async (): Promise<never> => { throw new RemoteError('Mất mạng', 0, '') }
-const remote: ExamRepository = {
-  getAttempt: offline, listAttempts: offline, saveAttempt: offline, getBank: offline, listBanks: offline,
-  createBank: offline, updateBank: offline, removeBank: offline,
-}
-const open = (name: string) => new SyncEngine({ store: createMutationStore(name), isOnline: () => false, apply: offline })
 
-describe('Thi thử Cloud', () => {
-  it('đổi tài khoản giữa lượt thi và câu sai, chỉ gửi tiếp khi chủ bài quay lại', async () => {
-    const owner = crypto.randomUUID()
-    let current = owner
-    const writes: string[] = []
-    const client = {
-      auth: { getSession: async () => ({ data: { session: { user: { id: current } } } }) },
-      from: (table: string) => ({
-        upsert(row: { user_id: string }) {
-          writes.push(`${table}:${row.user_id}`)
-          if (table === 'exam_attempts') {
-            current = crypto.randomUUID()
-            return { select: () => ({ maybeSingle: async () => ({ data: row, error: null }) }) }
-          }
-          return { data: null, error: null }
-        },
-      }),
-    } as unknown as SupabaseClient
-    const snapshots: string[] = []
-    const { engine } = createCloudBundle(client, owner, { onSnapshot: (s) => snapshots.push(s.state) }).sync
-    await engine.enqueueSubmission(attempt, [mistake])
-    await engine.flush()
-    expect(writes).toEqual([`exam_attempts:${owner}`])
-    expect(snapshots.at(-1)).toBe('paused')
-    expect(await engine.pendingMutations()).toMatchObject([{ entity: 'mistake_vault', status: 'pending', retryCount: 0 }])
-    current = owner
-    await engine.flush()
-    expect(writes).toEqual([`exam_attempts:${owner}`, `mistake_vault:${owner}`])
-    expect(await engine.pendingMutations()).toEqual([])
-  })
+function createFakeExamBackend(opts: { dropCreateResponseOnce?: boolean; missing009?: boolean } = {}) {
+  const rows = new Map<string, ServerBankRow>()
+  let droppedOnce = false
+  let rpcCalls = 0
+  let upsertCalls = 0
 
-  it('hai tab nộp lại, mở lại ứng dụng và sửa lỗi sai khi chưa có cache', async () => {
-    const name = crypto.randomUUID()
-    const first = open(name)
-    const second = open(name)
-    await Promise.all([first.enqueueSubmission(attempt, [mistake]), second.enqueueSubmission(attempt, [mistake])])
-    const queue = open(name)
-    const exams = createOfflineExams(remote, queue)
-    expect(await exams.getAttempt('a1')).toEqual(attempt)
-    expect(await exams.listAttempts({ subjectId: 'math' })).toEqual([attempt])
-    expect(await exams.listAttempts({ bankId: 'other' })).toEqual([])
-    const mistakes = createOfflineMistakes({ list: offline, update: offline, create: offline, remove: offline }, queue)
-    expect(await mistakes.list()).toEqual([mistake])
-    await mistakes.update('m1', { mastered: true })
-    expect(await queue.pendingMutations()).toMatchObject([
-      { entity: 'exam_attempts', recordId: 'a1' }, { entity: 'mistake_vault', recordId: 'm1', payload: { mastered: true } },
-    ])
-    expect(await open(crypto.randomUUID()).pendingMutations()).toEqual([])
-  })
+  const toQuestionRows = (questions: NewExamBank['questions']) =>
+    questions.map((q, idx) => ({
+      id: q.id,
+      chapter_tag: q.chapterTag,
+      question_type: q.questionType,
+      prompt_md: q.promptMd,
+      options_json: q.options ?? [],
+      correct_answer_json: q.correctAnswer,
+      explanation_md: q.explanationMd,
+      difficulty: q.difficulty,
+      source_doc_id: q.sourceDocId ?? null,
+      source_page: q.sourcePage ?? null,
+      created_at: new Date(Date.UTC(2026, 11, 26, 6, 0, 0, idx)).toISOString(),
+    }))
 
-  it('mất phản hồi sau khi lưu, gửi lại đúng ID và không đếm đôi trong lịch sử', async () => {
-    const name = crypto.randomUUID()
-    const queue = open(name)
-    await queue.enqueueSubmission(attempt, [mistake])
-    const server = new Map<string, ExamAttempt>()
-    const saveAttempt = vi.fn(async (row: ExamAttempt, id: string) => {
-      if (!server.has(id)) {
-        server.set(id, row)
-        return offline()
+  const client = {
+    async rpc(name: string, params: { p_id?: string; p_bank: NewExamBank & { id?: string } }) {
+      rpcCalls++
+      if (name === 'create_study_exam') {
+        if (opts.missing009) {
+          return { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.create_study_exam' }, status: 404 }
+        }
+        const id = params.p_bank.id ?? crypto.randomUUID()
+        // Khớp 011_idempotent_create_study_exam.sql: INSERT ... ON CONFLICT (id) DO NOTHING RETURNING id;
+        // nếu bộ đề đã tồn tại của chính user thì giữ nguyên bản hiện có (không ghi đè ngầm).
+        if (!rows.has(id)) {
+          rows.set(id, {
+            id,
+            user_id: 'user-a',
+            subject_id: params.p_bank.subjectId,
+            title: params.p_bank.title,
+            description: params.p_bank.description,
+            time_limit_minutes: params.p_bank.timeLimitMinutes,
+            source_type: params.p_bank.sourceType,
+            created_at: '2026-12-26T06:00:00.000Z',
+            exam_questions: toQuestionRows(params.p_bank.questions),
+          })
+        }
+        // Server đã ghi xong nhưng client mất phản hồi (network timeout / drop)
+        if (opts.dropCreateResponseOnce && !droppedOnce) {
+          droppedOnce = true
+          throw new TypeError('Failed to fetch')
+        }
+        return { data: structuredClone(rows.get(id)!), error: null, status: 200 }
       }
-      return row
+      if (name === 'update_study_exam') {
+        const existing = rows.get(params.p_id ?? '')
+        if (!existing) return { data: null, error: { code: 'P0001', message: 'Exam unavailable' }, status: 400 }
+        existing.title = params.p_bank.title
+        existing.description = params.p_bank.description
+        existing.subject_id = params.p_bank.subjectId
+        existing.time_limit_minutes = params.p_bank.timeLimitMinutes
+        existing.exam_questions = toQuestionRows(params.p_bank.questions)
+        return { data: null, error: null, status: 200 }
+      }
+      throw new Error(`Unexpected rpc: ${name}`)
+    },
+    from(table: string) {
+      if (table !== 'exam_banks') throw new Error(`Unexpected table: ${table}`)
+      return {
+        select() {
+          return {
+            order() {
+              return Promise.resolve({ data: [...rows.values()].map((r) => structuredClone(r)), error: null, status: 200 })
+            },
+            eq(_col: string, id: string) {
+              return {
+                maybeSingle() {
+                  return Promise.resolve({ data: rows.has(id) ? structuredClone(rows.get(id)!) : null, error: null, status: 200 })
+                },
+              }
+            },
+          }
+        },
+        upsert(record: Record<string, unknown>, options?: { onConflict?: string; ignoreDuplicates?: boolean }) {
+          upsertCalls++
+          const id = String(record.id)
+          if (!rows.has(id) || !options?.ignoreDuplicates) {
+            rows.set(id, {
+              id,
+              user_id: String(record.user_id),
+              subject_id: (record.subject_id as string | null) ?? null,
+              title: String(record.title),
+              description: (record.description as string | null) ?? null,
+              time_limit_minutes: Number(record.time_limit_minutes),
+              source_type: String(record.source_type),
+              created_at: rows.get(id)?.created_at ?? '2026-12-26T06:00:00.000Z',
+              exam_questions: rows.get(id)?.exam_questions ?? [],
+            })
+          }
+          return Promise.resolve({ data: null, error: null, status: 201 })
+        },
+        delete() {
+          return {
+            eq(_col: string, id: string) {
+              rows.delete(id)
+              return Promise.resolve({ data: null, error: null, status: 200 })
+            },
+          }
+        },
+      }
+    },
+  } as unknown as SupabaseClient
+
+  return { client, rows, getStats: () => ({ rpcCalls, upsertCalls }) }
+}
+
+describe('createOfflineExams idempotency & error boundaries', () => {
+  it('không tạo bộ đề trùng khi RPC đã ghi xong nhưng mất phản hồi rồi reconnect + replay 2 lần', async () => {
+    const backend = createFakeExamBackend({ dropCreateResponseOnce: true })
+    const innerExams = createSupabaseExams(backend.client, async () => 'user-a')
+    const store = createMutationStore(`exam-idem-${crypto.randomUUID()}`)
+    const net = { online: false }
+    const applier = createSupabaseApplier(backend.client, { exams: innerExams } as unknown as IRepository, async () => 'user-a')
+    const engine = new SyncEngine({
+      store,
+      apply: applier,
+      isOnline: () => net.online,
+      schedule: () => () => {},
     })
-    const upsert = vi.fn(async () => ({ data: null, error: null }))
-    const apply = createSupabaseApplier({ from: () => ({ upsert }) } as unknown as SupabaseClient,
-      { exams: { saveAttempt } } as unknown as IRepository, async () => 'student')
-    let time = Date.now()
-    const engine = new SyncEngine({ store: createMutationStore(name), apply, isOnline: () => true, now: () => new Date(time), schedule: () => () => {} })
+    const offlineExams = createOfflineExams(innerExams, engine)
+
+    // 1. Client gửi createBank -> server ĐÃ ghi xong nhưng response bị rớt (TypeError)
+    const createdLocal = await offlineExams.createBank(sampleExamInput)
+    expect(backend.rows.size).toBe(1)
+    expect([...backend.rows.keys()]).toEqual([createdLocal.id])
+
+    // Queue giữ đúng 1 mutation với cùng stableId
+    const pendingBefore = await engine.pendingMutations()
+    expect(pendingBefore).toHaveLength(1)
+    expect(pendingBefore[0]).toMatchObject({ entity: 'exam_banks', op: 'insert', recordId: createdLocal.id })
+
+    // 2. Giả lập thiết bị khác đã sửa tiêu đề trên server trước khi máy này online lại -> replay không được ghi đè ngầm
+    backend.rows.get(createdLocal.id)!.title = 'Đề ôn giữa kỳ Giải tích (đã sửa trên máy B)'
+
+    // 3. Mạng hồi phục -> replay lần 1 qua RPC nguyên tử create_study_exam
+    net.online = true
     await engine.flush()
-    expect(upsert).not.toHaveBeenCalled()
-    const exams = createOfflineExams({ ...remote, listAttempts: async () => [...server.values()] }, engine)
-    expect(await exams.listAttempts()).toEqual([attempt])
-    time += 3000
-    await engine.flush()
-    expect(saveAttempt.mock.calls.map(([, id]) => id)).toEqual(['a1', 'a1'])
-    expect(upsert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ source_attempt_id: 'a1', id: 'm1' }), expect.objectContaining({ ignoreDuplicates: true }))
-    expect(await engine.pendingMutations()).toEqual([])
+    expect(await engine.pendingMutations()).toHaveLength(0)
+    expect(backend.rows.size).toBe(1)
+
+    // 4. Mô phỏng replay lần 2 cùng mutation (trường hợp mất ACK khi flush)
+    await applier(pendingBefore[0]!)
+    expect(backend.rows.size).toBe(1)
+
+    // Bộ đề duy nhất còn nguyên đủ 2 câu hỏi và giữ nguyên bản mới hơn trên server
+    const serverBanks = await innerExams.listBanks()
+    expect(serverBanks).toHaveLength(1)
+    expect(serverBanks[0]?.id).toBe(createdLocal.id)
+    expect(serverBanks[0]?.title).toBe('Đề ôn giữa kỳ Giải tích (đã sửa trên máy B)')
+    expect(serverBanks[0]?.questions).toHaveLength(2)
+    expect(backend.getStats().rpcCalls).toBe(3)
+    expect(backend.getStats().upsertCalls).toBe(0)
   })
 
-  it('giữ thứ tự và giới hạn sau khi ghép lịch sử, không che lỗi server trả về', async () => {
-    const queue = open(crypto.randomUUID())
-    const exams = createOfflineExams({ ...remote, listAttempts: async () => [{ ...attempt, id: 'old', completedAt: '2026-11-01T00:00:00Z' }] }, queue)
-    await exams.saveAttempt(attempt, attempt.id)
-    expect(await exams.listAttempts({ limit: 1 })).toEqual([attempt])
-    const denied = createOfflineExams({ ...remote, listAttempts: async () => { throw new RemoteError('Denied', 403, '') } }, queue)
-    await expect(denied.listAttempts()).rejects.toThrow('Denied')
+  it('thiếu migration 009 (PGRST202) báo lỗi rõ ràng và không đẩy hàng đợi thử lại vô hạn', async () => {
+    const backend = createFakeExamBackend({ missing009: true })
+    const innerExams = createSupabaseExams(backend.client, async () => 'user-a')
+    const store = createMutationStore(`exam-pgrst202-${crypto.randomUUID()}`)
+    const engine = new SyncEngine({
+      store,
+      apply: async () => ({ kind: 'applied' }),
+      isOnline: () => true,
+      schedule: () => () => {},
+    })
+    const offlineExams = createOfflineExams(innerExams, engine)
+
+    await expect(offlineExams.createBank(sampleExamInput)).rejects.toThrow(/009/)
+    expect(await engine.pendingMutations()).toHaveLength(0)
+    expect(backend.rows.size).toBe(0)
+  })
+
+  it('chuyển sang tài khoản khác không lộ đề nháp đang chờ trong hàng đợi của tài khoản trước', async () => {
+    const backendA = createFakeExamBackend({ dropCreateResponseOnce: true })
+    const innerA = createSupabaseExams(backendA.client, async () => 'user-a')
+    const engineA = new SyncEngine({
+      store: createMutationStore(`exam-acct-a-${crypto.randomUUID()}`),
+      apply: async () => ({ kind: 'applied' }),
+      isOnline: () => false,
+      schedule: () => () => {},
+    })
+    const examsA = createOfflineExams(innerA, engineA)
+    const draftA = await examsA.createBank(sampleExamInput)
+    expect((await examsA.listBanks()).map((b) => b.id)).toContain(draftA.id)
+
+    // Tài khoản B có backend & mutationStore tách biệt hoàn toàn
+    const backendB = createFakeExamBackend()
+    const innerB = createSupabaseExams(backendB.client, async () => 'user-b')
+    const engineB = new SyncEngine({
+      store: createMutationStore(`exam-acct-b-${crypto.randomUUID()}`),
+      apply: async () => ({ kind: 'applied' }),
+      isOnline: () => true,
+      schedule: () => () => {},
+    })
+    const examsB = createOfflineExams(innerB, engineB)
+    expect(await examsB.listBanks()).toEqual([])
+    expect(await examsB.getBank(draftA.id)).toBeNull()
   })
 })

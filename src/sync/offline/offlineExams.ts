@@ -57,12 +57,13 @@ export function createOfflineExams(inner: ExamRepository, queue: SyncQueue, stor
       return overlayBanks(rows)
     },
 
-    async createBank(input) {
+    async createBank(input, bankId) {
       const parsed = NewExamBankSchema.parse(input)
-      // Khi trực tuyến, gọi trực tiếp RPC nguyên tử `create_study_exam` để báo lỗi 009 ngay và không bao giờ ghi đề rỗng;
-      // chỉ đẩy vào hàng đợi offline khi gặp lỗi mạng có thể thử lại.
+      // Sinh UUID ổn định trước khi gọi RPC create_study_exam để nếu server đã ghi xong rồi mới timeout,
+      // lần replay qua hàng đợi offline (upsert onConflict id) vẫn đối chiếu đúng cùng một bộ đề, không nhân đôi.
+      const stableId = bankId ?? crypto.randomUUID()
       try {
-        const created = await inner.createBank(parsed)
+        const created = await inner.createBank(parsed, stableId)
         knownBanks.set(created.id, created)
         bank.remember(created.id, created)
         return created
@@ -70,7 +71,7 @@ export function createOfflineExams(inner: ExamRepository, queue: SyncQueue, stor
         if (!isRetryableError(error)) throw error
         const created = ExamBankSchema.parse({
           ...parsed,
-          id: crypto.randomUUID(),
+          id: stableId,
           createdAt: new Date().toISOString(),
         })
         await queue.enqueue({ entity: 'exam_banks', op: 'insert', recordId: created.id, payload: { ...created } })

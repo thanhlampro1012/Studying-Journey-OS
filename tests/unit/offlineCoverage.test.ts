@@ -142,28 +142,20 @@ describe('OfflineRepository — examBanks với Dexie read cache + mutation queu
     expect(await exams.getBank(sampleBank.id)).toBeNull()
     expect((await exams.listBanks()).map((b) => b.id)).toEqual([created.id])
 
-    // Kiểm tra supabaseApplier đẩy exam_banks giữ nguyên ID client khi flush
-    const upserted: unknown[] = []
-    const client = {
-      from: () => ({
-        upsert: async (row: unknown) => {
-          upserted.push(row)
-          return { data: null, error: null }
-        },
-      }),
-    } as unknown as SupabaseClient
+    // Kiểm tra supabaseApplier đẩy exam_banks qua RPC nguyên tử createBank giữ nguyên ID client khi flush
+    const client = {} as unknown as SupabaseClient
+    const createBank = vi.fn(async () => created)
     const updateBank = vi.fn(async () => created)
     const removeBank = vi.fn(async () => undefined)
     const apply = createSupabaseApplier(
       client,
-      { exams: { updateBank, removeBank } } as unknown as IRepository,
+      { exams: { createBank, updateBank, removeBank } } as unknown as IRepository,
       async () => 'user-1',
     )
     for (const m of await queue.pendingMutations()) {
       expect(await apply(m)).toEqual({ kind: 'applied' })
     }
-    expect(upserted).toEqual([expect.objectContaining({ id: created.id, title: 'Đề đã sửa offline', user_id: 'user-1' })])
-    expect(updateBank).toHaveBeenCalledWith(created.id, expect.objectContaining({ title: 'Đề đã sửa offline' }))
+    expect(createBank).toHaveBeenCalledWith(expect.objectContaining({ id: created.id, title: 'Đề đã sửa offline' }), created.id)
     expect(removeBank).toHaveBeenCalledWith(sampleBank.id)
   })
 })

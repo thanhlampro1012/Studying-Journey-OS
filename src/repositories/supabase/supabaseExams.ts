@@ -122,9 +122,10 @@ export function createSupabaseExams(client: SupabaseClient, requireUserId: () =>
 
     getBank,
 
-    async createBank(input) {
+    async createBank(input, bankId) {
       const bank = NewExamBankSchema.parse(input)
-      const result = await client.rpc('create_study_exam', { p_bank: bank })
+      const payload = bankId ? { ...bank, id: bankId } : bank
+      const result = await client.rpc('create_study_exam', { p_bank: payload })
       if (result.error?.code === 'PGRST202') throw new Error('Cloud cần cập nhật 009 để tạo bộ đề. Hãy giữ bản nháp và thử lại sau.')
       return BankRowSchema.parse(unwrap(result))
     },

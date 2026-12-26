@@ -98,7 +98,7 @@ export interface ExamRepository {
   /** Đề mới tạo/nhập gần nhất trước. */
   listBanks(): Promise<ExamBank[]>
   getBank(id: string): Promise<ExamBank | null>
-  createBank(input: NewExamBank): Promise<ExamBank>
+  createBank(input: NewExamBank, bankId?: string): Promise<ExamBank>
   /** Xóa đề; lượt thi cũ vẫn còn nhờ snapshot riêng. */
   updateBank(id: string, input: NewExamBank): Promise<ExamBank>
   removeBank(id: string): Promise<void>

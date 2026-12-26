@@ -24,11 +24,16 @@ export function createGuestExams({ db, ready, generateId, now }: Deps): ExamRepo
       return (await db.examBanks.get(id)) ?? null
     },
 
-    async createBank(input) {
+    async createBank(input, bankId) {
       await ready()
-      const bank = ExamBankSchema.parse({ ...NewExamBankSchema.parse(input), id: generateId(), createdAt: now().toISOString() })
-      await db.examBanks.add(bank)
-      return bank
+      const id = bankId ?? generateId()
+      const bank = ExamBankSchema.parse({ ...NewExamBankSchema.parse(input), id, createdAt: now().toISOString() })
+      return db.transaction('rw', db.examBanks, async () => {
+        const existing = await db.examBanks.get(id)
+        if (existing) return existing
+        await db.examBanks.add(bank)
+        return bank
+      })
     },
 
     async updateBank(id, input) {

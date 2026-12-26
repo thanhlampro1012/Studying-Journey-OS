@@ -100,20 +100,10 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
           }
           const b = ExamBankSchema.parse(m.payload)
           if (m.op === 'insert') {
-            unwrap(
-              await client.from('exam_banks').upsert(
-                {
-                  id: b.id,
-                  user_id: await requireUserId(),
-                  subject_id: b.subjectId,
-                  title: b.title,
-                  description: b.description,
-                  time_limit_minutes: b.timeLimitMinutes,
-                  source_type: b.sourceType,
-                },
-                { onConflict: 'id', ignoreDuplicates: true },
-              ),
-            )
+            // Gọi RPC nguyên tử create_study_exam kèm UUID ổn định (011):
+            // tạo đề + toàn bộ câu hỏi trong 1 transaction, không bao giờ để lại đề 0 câu hỏi và không nhân đôi khi replay.
+            await inner.exams.createBank(b, b.id)
+            return { kind: 'applied' }
           }
           await inner.exams.updateBank(m.recordId, b)
           return { kind: 'applied' }

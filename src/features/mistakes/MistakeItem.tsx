@@ -1,7 +1,9 @@
 /** Một lỗi sai trong danh sách: bấm để mở chi tiết (đề, cách sai, cách đúng). */
 import { useState } from 'react'
-import { CheckCircle2, ChevronDown, Layers, Pencil, RotateCcw, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { BookOpenText, CheckCircle2, ChevronDown, Layers, Pencil, RotateCcw, Trash2 } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
+import { buildReaderPageUrl, formatPageAnchorLabel } from '@/features/reader/lib/pageAnchor'
 import { cn } from '@/lib/cn'
 import type { Mistake } from '@/types/domain'
 import { rootCauseLabel } from './lib/mistakes'
@@ -27,21 +29,34 @@ export function MistakeItem({ mistake: m, subjectName, onEdit, onNotice }: Props
       onError: (e) => onNotice(`Không tạo được thẻ: ${e.message}`),
     })
   const remove = () => window.confirm(`Xóa lỗi "${m.title}"?`) && actions.remove.mutate(m.id)
+  const pageUrl = buildReaderPageUrl({ docId: m.sourceDocId, page: m.sourcePage, subjectId: m.subjectId })
+  const pageLabel = formatPageAnchorLabel(m.sourcePage)
 
   return (
     <li className={cn('rounded-xl border border-border bg-card', m.mastered && 'opacity-60')}>
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-start gap-3 p-4 text-left">
-        <div className="min-w-0 flex-1">
-          <p className={cn('font-medium', m.mastered && 'line-through')}>{m.title}</p>
-          <p className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
-            <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-destructive">{rootCauseLabel(m.rootCause)}</span>
-            <span className="rounded bg-secondary px-1.5 py-0.5">{m.chapterTag}</span>
-            {subjectName && <span className="rounded bg-secondary px-1.5 py-0.5">{subjectName}</span>}
-            {m.sourceAttemptId && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-primary">Từ bài thi thử</span>}
-          </p>
-        </div>
-        <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
-      </button>
+      <div className="flex w-full items-start gap-2 p-4">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+          <div className="min-w-0 flex-1">
+            <p className={cn('font-medium', m.mastered && 'line-through')}>{m.title}</p>
+            <p className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+              <span className="rounded bg-destructive/15 px-1.5 py-0.5 text-destructive">{rootCauseLabel(m.rootCause)}</span>
+              <span className="rounded bg-secondary px-1.5 py-0.5">{m.chapterTag}</span>
+              {subjectName && <span className="rounded bg-secondary px-1.5 py-0.5">{subjectName}</span>}
+              {m.sourceAttemptId && <span className="rounded bg-primary/15 px-1.5 py-0.5 text-primary">Từ bài thi thử</span>}
+            </p>
+          </div>
+          <ChevronDown className={cn('mt-1 size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-180')} aria-hidden />
+        </button>
+        {pageUrl && pageLabel && (
+          <Link
+            to={pageUrl}
+            className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md bg-primary/12 px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary/20"
+            title="Nhảy thẳng tới đúng trang bài giảng trong Split Reader"
+          >
+            <BookOpenText className="size-3" aria-hidden /> {pageLabel}
+          </Link>
+        )}
+      </div>
 
       {open && (
         <div className="space-y-3 border-t border-border px-4 pb-3 pt-3 text-sm">

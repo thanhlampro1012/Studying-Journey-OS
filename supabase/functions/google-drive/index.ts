@@ -38,14 +38,9 @@ import {
   type OAuthClient,
 } from '../_shared/googleDrive.ts'
 import { decryptToken, encryptToken, importTokenKey } from '../_shared/tokenCrypto.ts'
+import { createCorsContext } from '../_shared/cors.ts'
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+type JsonResponder = (body: unknown, status?: number) => Response
 
 const BodySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('exchange'), code: z.string().min(1).max(2048), redirectUri: z.url(), deferSync: z.boolean().optional() }),
@@ -155,7 +150,7 @@ async function saveStartToken(ctx: Ctx, startToken: string) {
   if (error) throw error
 }
 
-async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx): Promise<Response> {
+async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx, json: JsonResponder): Promise<Response> {
   switch (body.action) {
     case 'status': {
       const { data, error } = await ctx.adminDb.from(TOKENS).select('drive_start_page_token').eq('user_id', ctx.userId).maybeSingle()
@@ -204,7 +199,9 @@ async function handle(body: z.infer<typeof BodySchema>, ctx: Ctx): Promise<Respo
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const { json, preflight, allowedRequest } = createCorsContext(req, Deno.env.get('ALLOWED_ORIGINS'))
+  if (req.method === 'OPTIONS') return preflight()
+  if (!allowedRequest) return json({ error: 'Origin không được phép' }, 403)
   if (req.method !== 'POST') return json({ error: 'Chỉ nhận POST' }, 405)
 
   const authHeader = req.headers.get('Authorization')
@@ -229,7 +226,7 @@ Deno.serve(async (req) => {
       google: { clientId: env('GOOGLE_CLIENT_ID'), clientSecret },
       key: await importTokenKey(env('TOKEN_ENCRYPTION_KEY')),
     }
-    return await handle(parsed.data, ctx)
+    return await handle(parsed.data, ctx, json)
   } catch (e) {
     if (e instanceof GoogleApiError) {
       // invalid_grant: người dùng đã thu hồi quyền trên tài khoản Google -> app hiện nút "Kết nối lại"

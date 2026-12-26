@@ -49,7 +49,14 @@ export function useUpdateSubject() {
       const previous = queryClient.getQueryData<Subject[]>(key)
       queryClient.setQueryData<Subject[]>(key, (list) =>
         (list ?? [])
-          .map((s) => (s.id === id ? { ...s, ...patch } : s))
+          .map((s) => {
+            if (s.id !== id) return s
+            const merged = { ...s, ...patch }
+            if (merged.targetChapters > 0 && merged.completedChapters > merged.targetChapters) {
+              merged.completedChapters = merged.targetChapters
+            }
+            return merged
+          })
           .filter((s) => !s.isArchived)
           .sort(compareByExamDate),
       )

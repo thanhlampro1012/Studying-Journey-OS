@@ -4,6 +4,7 @@ import { NavLink } from 'react-router'
 import {
   BarChart3,
   BookOpenText,
+  CalendarDays,
   Code2,
   Headphones,
   Languages,
@@ -30,6 +31,7 @@ export interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { to: '/', label: 'Môn học', icon: LayoutDashboard },
+  { to: '/timetable', label: 'Thời khóa biểu', icon: CalendarDays },
   { to: '/focus', label: 'Focus Studio', icon: Headphones },
   { to: '/reader', label: 'Split Reader', icon: BookOpenText },
   { to: '/review', label: 'Ôn thẻ', icon: Layers, badge: 'due-cards' },

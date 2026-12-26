@@ -10,7 +10,11 @@ import { readPages } from './readPages'
 import { unwrap } from './unwrap'
 
 const BANK_COLUMNS =
+  'id, subject_id, title, description, time_limit_minutes, source_type, created_at, exam_questions(id, chapter_tag, question_type, prompt_md, options_json, correct_answer_json, explanation_md, difficulty, source_doc_id, source_page, created_at)'
+const BANK_COLUMNS_LEGACY =
   'id, subject_id, title, description, time_limit_minutes, source_type, created_at, exam_questions(id, chapter_tag, question_type, prompt_md, options_json, correct_answer_json, explanation_md, difficulty, created_at)'
+const isMissing010Col = (err: { code?: string; message?: string } | null | undefined) =>
+  err?.code === '42703' || err?.code === 'PGRST204' || /source_doc_id|source_page/i.test(err?.message ?? '')
 const ATTEMPT_COLUMNS =
   'id, bank_id, subject_id, mode, score_pct, correct_count, total_questions, duration_seconds, tab_switch_warnings, snapshot_json, completed_at'
 
@@ -23,6 +27,8 @@ const QuestionRow = z.object({
   correct_answer_json: z.unknown(),
   explanation_md: z.string().nullable(),
   difficulty: z.number(),
+  source_doc_id: z.string().nullable().optional(),
+  source_page: z.number().nullable().optional(),
   created_at: z.string(),
 })
 
@@ -58,6 +64,8 @@ export const BankRowSchema = z
           correctAnswer: q.correct_answer_json,
           explanationMd: q.explanation_md,
           difficulty: q.difficulty,
+          ...(q.source_doc_id !== undefined ? { sourceDocId: q.source_doc_id } : {}),
+          ...(q.source_page !== undefined ? { sourcePage: q.source_page } : {}),
         })),
     }),
   )
@@ -94,13 +102,21 @@ export const AttemptRowSchema = z
 
 export function createSupabaseExams(client: SupabaseClient, requireUserId: () => Promise<string>): ExamRepository {
   const getBank = async (id: string) => {
-    const row: unknown = unwrap(await client.from('exam_banks').select(BANK_COLUMNS).eq('id', id).maybeSingle())
+    const res = await client.from('exam_banks').select(BANK_COLUMNS).eq('id', id).maybeSingle()
+    const row: unknown =
+      res.error && isMissing010Col(res.error)
+        ? unwrap(await client.from('exam_banks').select(BANK_COLUMNS_LEGACY).eq('id', id).maybeSingle())
+        : unwrap(res)
     return row === null ? null : BankRowSchema.parse(row)
   }
 
   return {
     async listBanks() {
-      const rows: unknown = unwrap(await client.from('exam_banks').select(BANK_COLUMNS).order('created_at', { ascending: false }))
+      const res = await client.from('exam_banks').select(BANK_COLUMNS).order('created_at', { ascending: false })
+      const rows: unknown =
+        res.error && isMissing010Col(res.error)
+          ? unwrap(await client.from('exam_banks').select(BANK_COLUMNS_LEGACY).order('created_at', { ascending: false }))
+          : unwrap(res)
       return z.array(BankRowSchema).parse(rows)
     },
 

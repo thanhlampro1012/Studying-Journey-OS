@@ -10,6 +10,7 @@ import {
   BarChart3,
   BookOpen,
   BookOpenText,
+  CalendarDays,
   Check,
   Code2,
   Coffee,
@@ -84,6 +85,7 @@ export function useCommands(query: string): CommandItem[] {
 
   items.push(
     { id: 'nav-home', group: 'Điều hướng', label: 'Môn học', keywords: ['trang chu', 'home'], icon: LayoutDashboard, run: () => void navigate('/') },
+    { id: 'nav-timetable', group: 'Điều hướng', label: 'Thời khóa biểu tuần', keywords: ['thoi khoa bieu', 'lich hoc', 'timetable', 'ics'], icon: CalendarDays, run: () => void navigate('/timetable') },
     { id: 'nav-focus', group: 'Điều hướng', label: 'Focus Studio', keywords: ['bo tron am thanh', 'mixer'], icon: Headphones, run: () => void navigate('/focus') },
     { id: 'nav-review', group: 'Điều hướng', label: 'Ôn thẻ (SM-2)', keywords: ['flashcard', 'on tap', 'the', 'spaced repetition', 'review'], icon: Layers, run: () => void navigate('/review') },
     { id: 'nav-exam', group: 'Điều hướng', label: 'Thi thử (Boss Fight)', keywords: ['thi', 'de thi', 'exam', 'kiem tra'], icon: Swords, run: () => void navigate('/exam') },

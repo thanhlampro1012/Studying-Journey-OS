@@ -7,7 +7,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { ReviewCard } from '@/types/cards'
 import type { ExamAttempt, ExamBank } from '@/types/exam'
-import type { AlgoProblem, FocusSession, Mistake, Note, Profile, Subject, StudyTask } from '@/types/domain'
+import type { AlgoProblem, FocusSession, Mistake, Note, Profile, Subject, StudyTask, TimetableSlot } from '@/types/domain'
 
 export interface MetaEntry {
   key: string
@@ -21,6 +21,7 @@ export interface ProfileRecord extends Profile {
 
 export class StudyOSGuestDb extends Dexie {
   tasks!: EntityTable<StudyTask, 'id'>
+  timetableSlots!: EntityTable<TimetableSlot, 'id'>
   meta!: EntityTable<MetaEntry, 'key'>
   profile!: EntityTable<ProfileRecord, 'key'>
   subjects!: EntityTable<Subject, 'id'>
@@ -91,6 +92,7 @@ export class StudyOSGuestDb extends Dexie {
           }),
       )
     this.version(8).stores({ tasks: 'id, subjectId, dueDate' })
+    this.version(9).stores({ timetableSlots: 'id, subjectId, dayOfWeek, startTime' })
   }
 }
 

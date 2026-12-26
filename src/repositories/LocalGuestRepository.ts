@@ -9,6 +9,7 @@ import type { StudyOSGuestDb } from '@/lib/dexieDb'
 import type { DemoSeed } from '@/types/seed'
 import {
   TaskSchema,
+  TimetableSlotSchema,
   FocusSessionSchema,
   NewFocusSessionSchema,
   NewSubjectSchema,
@@ -19,6 +20,7 @@ import {
   type NewSubject,
   type Subject,
   type SubjectPatch,
+  type TimetableSlot,
 } from '@/types/domain'
 import { EntityNotFoundError, compareByExamDate, type AlgoProblemRepository, type CardRepository, type ExamRepository, type IRepository, type MistakeRepository, type NoteRepository, type SearchRepository } from './IRepository'
 import { createLocalSearch } from './localSearch'
@@ -31,6 +33,32 @@ import { createGuestMistakes } from './guest/guestMistakes'
 import { createGuestNotes } from './guest/guestNotes'
 
 const SEED_VERSION_KEY = 'seedVersion'
+
+const compareTimetable = (a: TimetableSlot, b: TimetableSlot) =>
+  a.dayOfWeek - b.dayOfWeek || a.startTime.localeCompare(b.startTime) || a.title.localeCompare(b.title, 'vi')
+
+function demoTimetableSlots(subjects: readonly Subject[]): TimetableSlot[] {
+  const byCode = (code: string) => subjects.find((s) => s.code === code)
+  const dsa = byCode('CS201')
+  const net = byCode('CS204')
+  const math = byCode('MTH202')
+  const eng = byCode('ENG210')
+  const out: TimetableSlot[] = []
+  if (dsa) {
+    out.push({ id: 'demo_tt_1', subjectId: dsa.id, title: dsa.name, dayOfWeek: 1, startTime: '07:30', endTime: '09:30', room: 'B4-201', note: 'Lý thuyết & phân tích độ phức tạp' })
+    out.push({ id: 'demo_tt_2', subjectId: dsa.id, title: `${dsa.name} (Thực hành)`, dayOfWeek: 4, startTime: '13:30', endTime: '15:30', room: 'Lab C1', note: 'Code cài đặt cây & đồ thị' })
+  }
+  if (net) {
+    out.push({ id: 'demo_tt_3', subjectId: net.id, title: net.name, dayOfWeek: 2, startTime: '09:45', endTime: '11:45', room: 'A2-305', note: 'TCP/IP & Wireshark' })
+  }
+  if (math) {
+    out.push({ id: 'demo_tt_4', subjectId: math.id, title: math.name, dayOfWeek: 3, startTime: '07:30', endTime: '09:30', room: 'B1-102', note: 'Bài tập phân phối xác suất' })
+  }
+  if (eng) {
+    out.push({ id: 'demo_tt_5', subjectId: eng.id, title: eng.name, dayOfWeek: 5, startTime: '15:45', endTime: '17:30', room: 'D3-401', note: 'Reading & Speaking' })
+  }
+  return out
+}
 
 /**
  * "Seed bổ sung": phần dữ liệu demo thêm vào SAU khi seed đã phát hành. Máy đã có dữ liệu demo
@@ -62,6 +90,14 @@ const SEED_ADDITIONS: ReadonlyArray<{ key: string; apply: (db: StudyOSGuestDb, s
     apply: async (db, seed) => {
       const existing = new Set(await db.notes.toCollection().primaryKeys())
       return db.notes.bulkAdd(seed.notes.filter((n) => !existing.has(n.id)))
+    },
+  },
+  // Thời khóa biểu mẫu gắn sẵn với các môn Demo — chỉ thêm khi bảng đang trống
+  {
+    key: 'seedAddition:timetable-v1',
+    apply: async (db, seed) => {
+      if ((await db.timetableSlots.count()) > 0) return
+      return db.timetableSlots.bulkPut(demoTimetableSlots(seed.subjects))
     },
   },
 ]
@@ -142,7 +178,7 @@ export class LocalGuestRepository implements IRepository {
     const { db } = this
     await db.transaction(
       'rw',
-      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts, db.tasks],
+      [db.meta, db.profile, db.subjects, db.notes, db.mistakes, db.algoProblems, db.focusSessions, db.cards, db.examBanks, db.examAttempts, db.tasks, db.timetableSlots],
       async () => {
         const current = await db.meta.get(SEED_VERSION_KEY)
         if (!force && current?.value === seed.version) {
@@ -164,6 +200,7 @@ export class LocalGuestRepository implements IRepository {
           db.examBanks.clear(),
           db.examAttempts.clear(),
           db.tasks.clear(),
+          db.timetableSlots.clear(),
         ])
         await db.profile.put({ key: 'me', ...seed.profile })
         await db.subjects.bulkPut(seed.subjects)
@@ -174,6 +211,7 @@ export class LocalGuestRepository implements IRepository {
         await db.examBanks.bulkPut(seed.examBanks)
         await db.focusSessions.bulkPut(seed.focusSessions)
         await db.examAttempts.bulkPut(seed.examAttempts)
+        await db.timetableSlots.bulkPut(demoTimetableSlots(seed.subjects))
         await db.meta.put({ key: SEED_VERSION_KEY, value: seed.version })
         // Seed mới tinh đã gồm mọi phần bổ sung
         await db.meta.bulkPut(SEED_ADDITIONS.map((a) => ({ key: a.key, value: seed.version })))
@@ -230,6 +268,25 @@ export class LocalGuestRepository implements IRepository {
     list: async () => { await this.ensureSeeded(); return this.db.tasks.orderBy('dueDate').toArray() },
     save: async (task) => { await this.ensureSeeded(); await this.db.tasks.put(TaskSchema.parse(task)) },
     remove: async (id) => { await this.ensureSeeded(); await this.db.tasks.delete(id) },
+  }
+  readonly timetable: IRepository['timetable'] = {
+    list: async () => {
+      await this.ensureSeeded()
+      return (await this.db.timetableSlots.toArray()).sort(compareTimetable)
+    },
+    save: async (slot) => {
+      await this.ensureSeeded()
+      await this.db.timetableSlots.put(TimetableSlotSchema.parse(slot))
+    },
+    saveMany: async (slots) => {
+      await this.ensureSeeded()
+      const parsed = slots.map((s) => TimetableSlotSchema.parse(s))
+      if (parsed.length) await this.db.timetableSlots.bulkPut(parsed)
+    },
+    remove: async (id) => {
+      await this.ensureSeeded()
+      await this.db.timetableSlots.delete(id)
+    },
   }
   readonly exams: ExamRepository
 

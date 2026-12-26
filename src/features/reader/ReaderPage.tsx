@@ -7,7 +7,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { BookOpenText, Layers } from 'lucide-react'
+import { BookOpenText, Layers, TriangleAlert } from 'lucide-react'
+import { MistakeFormDialog } from '@/features/mistakes/MistakeFormDialog'
 import { DocumentBar } from './DocumentBar'
 import { NotesPanel } from './NotesPanel'
 import { PdfViewer } from './PdfViewer'
@@ -26,6 +27,7 @@ export default function ReaderPage() {
   const [params, setParams] = useSearchParams()
   const docs = useLocalDocuments()
   const docId = params.get('doc')
+  const subjectParam = params.get('subject')
   const current = docs.data?.find((d) => d.id === docId) ?? null
 
   const select = (id: string | null) => {
@@ -33,7 +35,7 @@ export default function ReaderPage() {
     setParams(id ? { doc: id } : {}, { replace: true })
   }
 
-  // ?page=12 (mở từ thẻ ôn tập): nhảy tới trang đó MỘT lần rồi xóa khỏi URL,
+  // ?page=12 (mở từ thẻ ôn tập / lỗi sai / câu hỏi): nhảy tới trang đó MỘT lần rồi xóa khỏi URL,
   // để F5 sau đó vẫn về trang đọc gần nhất chứ không bị kẹt ở trang 12.
   const [jump, setJump] = useState<{ doc: string; page: number } | null>(null)
   const pageParam = Number(params.get('page'))
@@ -55,10 +57,18 @@ export default function ReaderPage() {
     setParams(next, { replace: true })
   }, [noteParam, params, setParams])
 
-  // Mở Reader lần đầu: tự mở tài liệu đọc gần nhất
+  // Mở Reader lần đầu hoặc đi từ ?subject=<id>&page=<n>: chọn tài liệu khớp môn (ưu tiên PDF khi có ?page=), giữ nguyên ?page=
   useEffect(() => {
-    if (!docId && docs.data?.[0]) setParams({ doc: docs.data[0].id }, { replace: true })
-  }, [docs.data, docId, setParams])
+    if (docId || !docs.data?.length) return
+    const candidates = subjectParam ? docs.data.filter((d) => d.subjectId === subjectParam) : docs.data
+    const pool = candidates.length > 0 ? candidates : docs.data
+    const target = pageParam > 0 ? (pool.find((d) => kindOfDocument(d) === 'pdf') ?? pool[0]) : pool[0]
+    if (!target) return
+    const next = new URLSearchParams()
+    next.set('doc', target.id)
+    if (pageParam > 0) next.set('page', String(Math.floor(pageParam)))
+    setParams(next, { replace: true })
+  }, [docs.data, docId, subjectParam, pageParam, setParams])
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -76,7 +86,7 @@ export default function ReaderPage() {
           )}
         </section>
         <section className="min-h-0" aria-label="Ghi chú">
-          <NotesPanel subjectId={current?.subjectId ?? null} focusNoteId={focusNoteId} />
+          <NotesPanel subjectId={current?.subjectId ?? subjectParam ?? null} focusNoteId={focusNoteId} />
         </section>
       </div>
     </div>
@@ -92,6 +102,7 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
   const capture = useQuickCaptureShortcut(pdf.status === 'ready')
   const cards = useDocumentCards(doc.id)
   const [toast, setToast] = useState<string | null>(null)
+  const [mistakeDraft, setMistakeDraft] = useState<string | null>(null)
 
   useEffect(() => {
     if (!toast) return
@@ -131,17 +142,28 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
             {toast}
           </p>
         )}
-        <button
-          type="button"
-          onMouseDown={(e) => e.preventDefault()} // giữ nguyên vùng chữ đang bôi đen
-          onClick={capture.open}
-          title="Bôi đen chữ trên PDF rồi bấm Alt+N để tạo thẻ ôn tập"
-          className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs shadow-soft hover:border-primary/60"
-        >
-          <Layers className="size-3.5 text-primary" aria-hidden /> Tạo thẻ
-          <kbd className="rounded bg-secondary px-1 text-[10px] text-muted-foreground">Alt+N</kbd>
-          {cardCount > 0 && <span className="text-muted-foreground">· {cardCount} thẻ</span>}
-        </button>
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()} // giữ nguyên vùng chữ đang bôi đen
+            onClick={() => setMistakeDraft((window.getSelection()?.toString() ?? '').trim())}
+            title="Ghi lỗi sai gắn sẵn trang bài giảng hiện tại"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs shadow-soft hover:border-destructive/60"
+          >
+            <TriangleAlert className="size-3.5 text-destructive" aria-hidden /> Ghi lỗi sai · tr.{shownPage}
+          </button>
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()} // giữ nguyên vùng chữ đang bôi đen
+            onClick={capture.open}
+            title="Bôi đen chữ trên PDF rồi bấm Alt+N để tạo thẻ ôn tập"
+            className="flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs shadow-soft hover:border-primary/60"
+          >
+            <Layers className="size-3.5 text-primary" aria-hidden /> Tạo thẻ
+            <kbd className="rounded bg-secondary px-1 text-[10px] text-muted-foreground">Alt+N</kbd>
+            {cardCount > 0 && <span className="text-muted-foreground">· {cardCount} thẻ</span>}
+          </button>
+        </div>
       </div>
       {capture.draft && (
         <QuickCaptureDialog
@@ -153,6 +175,19 @@ function PdfPane({ doc, initialPage }: { doc: LocalDocument; initialPage: number
           onClose={(created) => {
             capture.close()
             if (created) setToast(`Đã tạo thẻ từ trang ${shownPage}`)
+          }}
+        />
+      )}
+      {mistakeDraft !== null && (
+        <MistakeFormDialog
+          mistake={null}
+          defaultSubjectId={doc.subjectId}
+          defaultSourceDocId={doc.id}
+          defaultSourcePage={shownPage}
+          defaultProblemMd={mistakeDraft}
+          onClose={(created) => {
+            setMistakeDraft(null)
+            if (created) setToast(`Đã lưu lỗi sai gắn trang ${shownPage}`)
           }}
         />
       )}

@@ -2,8 +2,8 @@
  * Màn hình ôn thẻ SM-2. Phím tắt: Space/Enter = lật đáp án, 1–4 = Quên / Khó / Tốt / Quá dễ.
  * Lazy-load (MarkdownView kéo theo KaTeX + shiki).
  */
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { FileText, Layers, PartyPopper, RotateCcw } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { useSubjects } from '@/features/subjects/useSubjects'
@@ -17,7 +17,8 @@ const GRADE_STYLE = ['border-destructive/40 hover:bg-destructive/10', 'border-wa
 
 export default function ReviewPage() {
   const subjects = useSubjects()
-  const [subjectId, setSubjectId] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const [subjectId, setSubjectId] = useState<string | null>(() => params.get('subject') || null)
   const [sessionKey, setSessionKey] = useState(0)
   const due = useDueCards(subjectId, sessionKey)
 
@@ -67,14 +68,17 @@ function Session({ cards, subjectName, onRestart }: SessionProps) {
   const save = useSaveReview()
   const card = currentCard(session)
 
-  const grade = (index: number) => {
-    const button = REVIEW_BUTTONS[index]
-    if (!button) return
-    const outcome = answer(session, button.grade, new Date())
-    if (!outcome) return
-    setSession(outcome.session)
-    save.mutate(outcome.updated)
-  }
+  const grade = useCallback(
+    (index: number) => {
+      const button = REVIEW_BUTTONS[index]
+      if (!button) return
+      const outcome = answer(session, button.grade, new Date())
+      if (!outcome) return
+      setSession(outcome.session)
+      save.mutate(outcome.updated)
+    },
+    [session, save],
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -90,7 +94,7 @@ function Session({ cards, subjectName, onRestart }: SessionProps) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  })
+  }, [session.revealed, grade])
 
   if (session.total === 0) return <EmptyState />
   if (!card || isComplete(session)) return <Summary session={session} onRestart={onRestart} />

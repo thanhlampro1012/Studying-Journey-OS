@@ -95,7 +95,7 @@ export function SubjectFormDialog({ subject, colorIndex, onClose }: Props) {
         <p className="mt-4 text-xs text-muted-foreground">Với đồ án, thực tập hoặc môn thực hành, bạn có thể bỏ trống tổng số chương và theo dõi từng đầu việc.</p>
         <div className="mt-2 grid gap-4 sm:grid-cols-3">
           <Field label="Ngày thi" error={errors.examDate}>
-            <input type="date" value={values.examDate} onChange={(e) => set('examDate')(e.target.value)} className={cn(inputClass, '[color-scheme:dark]')} />
+            <input type="date" value={values.examDate} onChange={(e) => set('examDate')(e.target.value)} className={inputClass} />
           </Field>
           <Field label="Tổng số chương" error={errors.targetChapters}>
             <input inputMode="numeric" placeholder="Bỏ trống nếu học theo dự án" value={values.targetChapters} onChange={(e) => setValues((v) => ({ ...v, targetChapters: e.target.value, completedChapters: e.target.value ? v.completedChapters : '0' }))} className={inputClass} />

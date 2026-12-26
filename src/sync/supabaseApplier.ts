@@ -11,8 +11,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import { extractWikiLinks } from '@/lib/wikiLinks'
 import { ReviewCardSchema, ReviewResultSchema } from '@/types/cards'
-import { ExamAttemptSchema } from '@/types/exam'
-import { FocusSessionSchema, MistakePatchSchema, MistakeSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema, TaskSchema } from '@/types/domain'
+import { ExamAttemptSchema, ExamBankSchema } from '@/types/exam'
+import { AlgoProblemPatchSchema, AlgoProblemSchema, FocusSessionSchema, MistakePatchSchema, MistakeSchema, NotePatchSchema, NoteSchema, SubjectPatchSchema, SubjectSchema, TaskSchema, TimetableSlotSchema } from '@/types/domain'
 import { EntityNotFoundError, type IRepository } from '@/repositories/IRepository'
 import { newFocusSessionToRow, newSubjectToRow } from '@/repositories/supabase/mappers'
 import { UUID } from '@/repositories/supabase/supabaseCards'
@@ -91,6 +91,70 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
           const attempt = ExamAttemptSchema.parse(m.payload)
           if (m.op !== 'insert' || attempt.id !== m.recordId) throw new Error('Lượt thi không hợp lệ')
           await inner.exams.saveAttempt(attempt, attempt.id)
+          return { kind: 'applied' }
+        }
+        case 'exam_banks': {
+          if (m.op === 'delete') {
+            await inner.exams.removeBank(m.recordId)
+            return { kind: 'applied' }
+          }
+          const b = ExamBankSchema.parse(m.payload)
+          if (m.op === 'insert') {
+            unwrap(
+              await client.from('exam_banks').upsert(
+                {
+                  id: b.id,
+                  user_id: await requireUserId(),
+                  subject_id: b.subjectId,
+                  title: b.title,
+                  description: b.description,
+                  time_limit_minutes: b.timeLimitMinutes,
+                  source_type: b.sourceType,
+                },
+                { onConflict: 'id', ignoreDuplicates: true },
+              ),
+            )
+          }
+          await inner.exams.updateBank(m.recordId, b)
+          return { kind: 'applied' }
+        }
+        case 'algo_problems': {
+          if (m.op === 'update') {
+            await inner.algoProblems.update(m.recordId, AlgoProblemPatchSchema.parse(m.payload))
+            return { kind: 'applied' }
+          }
+          if (m.op === 'delete') {
+            unwrap(await client.from('algo_problems').delete().eq('id', m.recordId))
+            return { kind: 'applied' }
+          }
+          const p = AlgoProblemSchema.parse(m.payload)
+          unwrap(
+            await client.from('algo_problems').upsert(
+              {
+                id: p.id,
+                user_id: await requireUserId(),
+                platform: p.platform,
+                external_id: p.externalId,
+                title: p.title,
+                url: p.url,
+                rating: p.rating,
+                status: p.status,
+                tags: p.tags,
+                time_complexity: p.timeComplexity,
+                space_complexity: p.spaceComplexity,
+                snippet_code: p.snippetCode,
+                notes_md: p.notesMd,
+                wrong_attempts: p.wrongAttempts,
+                solved_at: p.solvedAt,
+              },
+              { onConflict: 'id', ignoreDuplicates: true },
+            ),
+          )
+          return { kind: 'applied' }
+        }
+        case 'timetable_slots': {
+          if (m.op === 'delete') await inner.timetable.remove(m.recordId)
+          else await inner.timetable.save(TimetableSlotSchema.parse(m.payload), m.op === 'insert')
           return { kind: 'applied' }
         }
         case 'notes': {
@@ -172,6 +236,8 @@ export function createSupabaseApplier(client: SupabaseClient, inner: IRepository
             correct_solution_md: x.correctSolutionMd,
             root_cause: x.rootCause,
             mastered: x.mastered,
+            ...(x.sourceDocId !== undefined ? { source_doc_id: x.sourceDocId } : {}),
+            ...(x.sourcePage !== undefined ? { source_page: x.sourcePage } : {}),
           }
           unwrap(await client.from('mistake_vault').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
           return { kind: 'applied' }

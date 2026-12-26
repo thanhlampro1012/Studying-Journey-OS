@@ -1,11 +1,11 @@
 /**
- * Thống kê LinhLam luôn mới: đọc lại khi LinhLam (trong iframe hoặc tab khác) ghi localStorage
- * (sự kiện `storage` bắn sang mọi document KHÁC cùng origin), khi tab hiện lại, và mỗi phút
- * (thẻ đến hạn thay đổi theo thời gian dù không ai ghi gì).
- * Chuỗi thô được giữ trong bộ nhớ, chỉ đọc lại khi có sự kiện -> render không phải đọc localStorage.
+ * Thống kê LinhLam luôn mới qua 2 lớp an toàn:
+ * 1. Cầu `postMessage` có xác thực chặt `event.origin` (khớp `vocabAppUrl`).
+ * 2. Fallback chỉ-đọc từ `localStorage` cùng origin (`storage` event + khi tab hiện lại + mỗi phút).
  */
 import { useMemo, useSyncExternalStore } from 'react'
-import { LINHLAM_STORE_KEY, parseLinhLamStats, type LinhLamStats } from './lib/linhlamStats'
+import { vocabAppUrl } from '@/lib/env'
+import { LINHLAM_STORE_KEY, parseLinhLamPostMessage, parseLinhLamStats, type LinhLamStats } from './lib/linhlamStats'
 
 function readRaw(): string {
   try {
@@ -15,10 +15,13 @@ function readRaw(): string {
   }
 }
 
-/** "<phút>|<chuỗi thô>": so sánh bằng `===`, chỉ parse lại khi dữ liệu hoặc phút đổi. */
+let bridgeStats: LinhLamStats | null = null
+let bridgeVersion = 0
+/** "<phút>|<bridgeVersion>|<chuỗi thô>": so sánh bằng `===`, chỉ parse lại khi dữ liệu hoặc phút đổi. */
 let cached: string | null = null
+
 const refresh = () => {
-  cached = `${Math.floor(Date.now() / 60_000)}|${readRaw()}`
+  cached = `${Math.floor(Date.now() / 60_000)}|${bridgeVersion}|${readRaw()}`
 }
 
 function subscribe(onChange: () => void) {
@@ -27,25 +30,44 @@ function subscribe(onChange: () => void) {
     onChange()
   }
   const onStorage = (e: StorageEvent) => {
-    if (e.key === null || e.key === LINHLAM_STORE_KEY) update()
+    if (e.key === null || e.key === LINHLAM_STORE_KEY) {
+      bridgeStats = null
+      bridgeVersion++
+      update()
+    }
+  }
+  const onMessage = (e: MessageEvent) => {
+    const incoming = parseLinhLamPostMessage(e.data, e.origin, vocabAppUrl, new Date())
+    if (!incoming) return
+    bridgeStats = incoming
+    bridgeVersion++
+    update()
   }
   const onVisible = () => document.visibilityState === 'visible' && update()
   const timer = window.setInterval(update, 60_000)
   window.addEventListener('storage', onStorage)
+  window.addEventListener('message', onMessage)
   document.addEventListener('visibilitychange', onVisible)
   return () => {
     window.clearInterval(timer)
     window.removeEventListener('storage', onStorage)
+    window.removeEventListener('message', onMessage)
     document.removeEventListener('visibilitychange', onVisible)
   }
 }
 
 function getSnapshot(): string {
   if (cached === null) refresh()
-  return cached ?? '0|'
+  return cached ?? '0|0|'
 }
 
 export function useLinhLamStats(): LinhLamStats | null {
-  const snap = useSyncExternalStore(subscribe, getSnapshot, () => '0|')
-  return useMemo(() => parseLinhLamStats(snap.slice(snap.indexOf('|') + 1) || null, new Date()), [snap])
+  const snap = useSyncExternalStore(subscribe, getSnapshot, () => '0|0|')
+  return useMemo(() => {
+    if (bridgeStats) return bridgeStats
+    const first = snap.indexOf('|')
+    const second = snap.indexOf('|', first + 1)
+    const raw = second >= 0 ? snap.slice(second + 1) : ''
+    return parseLinhLamStats(raw || null, new Date())
+  }, [snap])
 }

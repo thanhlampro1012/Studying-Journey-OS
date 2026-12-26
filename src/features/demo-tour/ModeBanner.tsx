@@ -59,6 +59,7 @@ function GuestBanner({ mode }: { mode: 'guest' | 'personal' }) {
 function CloudBanner() {
   const { email, signOut } = useAuth()
   const setMode = useSessionStore((s) => s.setMode)
+  const [backupOpen, setBackupOpen] = useState(false)
 
   const leaveCloud = async () => {
     await signOut()
@@ -72,7 +73,11 @@ function CloudBanner() {
         Cloud Mode
       </span>
       {email && <span>{email}</span>}
-      <div className="ml-auto flex gap-1">
+      <div className="ml-auto flex flex-wrap gap-1">
+        <button type="button" className={buttonClass} onClick={() => setBackupOpen(true)}>
+          <DatabaseBackup className="size-3.5" aria-hidden />
+          Sao lưu / Nhập dữ liệu
+        </button>
         <button type="button" className={buttonClass} onClick={() => setMode('guest')}>
           <FlaskConical className="size-3.5" aria-hidden />
           Xem Demo
@@ -82,6 +87,7 @@ function CloudBanner() {
           Đăng xuất
         </button>
       </div>
+      {backupOpen && <BackupDialog mode="cloud" resetDemo={false} onClose={() => setBackupOpen(false)} />}
     </div>
   )
 }

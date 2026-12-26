@@ -4,8 +4,9 @@
  */
 import { useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { Check, Clock, Flag, RotateCcw, X } from 'lucide-react'
+import { BookOpenText, Check, Clock, Flag, RotateCcw, X } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
+import { buildReaderPageUrl, formatPageAnchorLabel } from '@/features/reader/lib/pageAnchor'
 import { cn } from '@/lib/cn'
 import type { ExamQuestion, QuestionResult } from '@/types/exam'
 import { correctAnswerText, isAnswered, postMortem } from './lib/examGrader'
@@ -92,7 +93,7 @@ export default function ExamResultPage() {
       <ol className="space-y-3">
         {a.snapshot.results.map((r, i) => {
           const q = byId.get(r.questionId)
-          return q ? <ReviewItem key={r.questionId} index={i} question={q} result={r} /> : null
+          return q ? <ReviewItem key={r.questionId} index={i} question={q} result={r} subjectId={a.subjectId} /> : null
         })}
       </ol>
     </div>
@@ -110,7 +111,7 @@ function Insight({ title, empty, children }: { title: string; empty: string; chi
   )
 }
 
-function ReviewItem({ index, question: q, result: r }: { index: number; question: ExamQuestion; result: QuestionResult }) {
+function ReviewItem({ index, question: q, result: r, subjectId }: { index: number; question: ExamQuestion; result: QuestionResult; subjectId: string | null }) {
   const mine = !isAnswered(r.answer)
     ? '(bỏ trống)'
     : q.questionType === 'single_choice' && typeof r.answer === 'number'
@@ -118,12 +119,23 @@ function ReviewItem({ index, question: q, result: r }: { index: number; question
       : q.questionType === 'multi_choice' && Array.isArray(r.answer)
         ? r.answer.map((i) => q.options[i] ?? '?').join(' · ')
         : String(r.answer)
+  const pageUrl = buildReaderPageUrl({ docId: q.sourceDocId, page: q.sourcePage, subjectId })
+  const pageLabel = formatPageAnchorLabel(q.sourcePage)
   return (
     <li className={cn('rounded-xl border bg-card p-4 text-sm', r.correct ? 'border-success/40' : 'border-destructive/40')}>
-      <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         {r.correct ? <Check className="size-4 text-success" aria-label="Đúng" /> : <X className="size-4 text-destructive" aria-label="Sai" />}
         <span>Câu {index + 1} · {q.chapterTag}</span>
         {r.flagged && <Flag className="size-3.5 text-primary" aria-label="Đã gắn cờ" />}
+        {pageUrl && pageLabel && (
+          <Link
+            to={pageUrl}
+            className="inline-flex items-center gap-1 rounded bg-primary/12 px-1.5 py-0.5 font-medium text-primary hover:underline"
+            title="Mở đúng trang bài giảng trong Split Reader"
+          >
+            <BookOpenText className="size-3" aria-hidden /> {pageLabel}
+          </Link>
+        )}
         <span className="ml-auto flex items-center gap-1"><Clock className="size-3.5" aria-hidden />{fmt(r.seconds)}</span>
       </div>
       <MarkdownView markdown={q.promptMd} />

@@ -17,12 +17,28 @@ import { dayKey } from '@/features/analytics/lib/studyStats'
 
 export const LINHLAM_STORE_KEY = 'linhlam_vocab_v5'
 export const LINHLAM_DAYS = 14
+export const LINHLAM_MSG_TYPE = 'linhlam:stats'
+export const LINHLAM_REQUEST_TYPE = 'studyos:request-stats'
 
 const num = z.number().catch(0)
+const nonNegInt = z.number().int().nonnegative()
 const SrsSchema = z.object({ due: num, seen: num, last: num }).partial()
 const CardSchema = z.object({ srs: SrsSchema.optional() })
 const SetSchema = z.object({ cards: z.array(z.unknown()).catch([]) })
 const CounterSchema = z.object({ r: num, ok: num, bad: num, nw: num, pron: num }).partial()
+
+const LinhLamStatsPayloadSchema = z.object({
+  dueNow: nonNegInt,
+  learned: nonNegInt,
+  streak: nonNegInt,
+  today: z.object({ reviews: nonNegInt, correct: nonNegInt, wrong: nonNegInt, newWords: nonNegInt }),
+  lastDays: z.array(z.object({ day: z.string(), reviews: nonNegInt, newWords: nonNegInt })).max(31),
+})
+
+const LinhLamMessageSchema = z.union([
+  z.object({ type: z.literal(LINHLAM_MSG_TYPE), stats: LinhLamStatsPayloadSchema }),
+  z.object({ type: z.literal(LINHLAM_MSG_TYPE), snapshot: z.union([z.string(), z.record(z.string(), z.unknown())]) }),
+])
 
 /** Từng phần hỏng thì bỏ phần đó (`.catch`), không để một thẻ lạ làm mất cả bảng thống kê. */
 const SnapshotSchema = z.object({
@@ -133,4 +149,55 @@ export function parseLinhLamStats(raw: string | null, now: Date): LinhLamStats |
     today: { reviews: today.r, correct: today.ok, wrong: today.bad, newWords: today.nw },
     lastDays,
   }
+}
+
+/** Chuẩn hóa origin an toàn (chỉ nhận https hoặc localhost / 127.0.0.1). */
+export function embedOrigin(url: string | null | undefined): string | null {
+  if (!url) return null
+  try {
+    const u = new URL(url)
+    const isLocal = u.hostname === 'localhost' || u.hostname === '127.0.0.1'
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && isLocal)) return null
+    return u.origin
+  } catch {
+    return null
+  }
+}
+
+/** Kiểm tra nguồn postMessage khớp tuyệt đối với origin mong đợi (không bao giờ chấp nhận '*'). */
+export function isTrustedEmbedOrigin(eventOrigin: string, expectedUrl: string | null | undefined): boolean {
+  const expected = embedOrigin(expectedUrl)
+  if (!expected || !eventOrigin || eventOrigin === 'null') return false
+  return embedOrigin(eventOrigin) === expected
+}
+
+/**
+ * Tạo chuỗi sandbox tối thiểu cho iframe nhúng ứng dụng first-party (LinhLamEnglish, Phòng luyện IELTS):
+ * - Không bao giờ cấp `allow-top-navigation`, `allow-top-navigation-by-user-activation`,
+ *   `allow-popups-to-escape-sandbox`, `allow-modals`.
+ * - Giữ `allow-same-origin` khi `src` thuộc origin HTTPS/localhost hợp lệ để ứng dụng con đọc/lưu
+ *   `localStorage`, đăng nhập Firebase và gửi `postMessage` kèm `event.origin` xác thực (không bị opaque `'null'`).
+ */
+export function buildIframeSandbox(src: string, _parentOrigin: string): string {
+  const targetOrigin = embedOrigin(src)
+  const base = ['allow-scripts', 'allow-forms', 'allow-popups', 'allow-downloads']
+  if (targetOrigin) {
+    base.splice(1, 0, 'allow-same-origin')
+  }
+  return base.join(' ')
+}
+
+/** Đọc tin nhắn `postMessage` từ iframe LinhLam sau khi xác thực chặt `event.origin` và lược đồ Zod. */
+export function parseLinhLamPostMessage(
+  data: unknown,
+  eventOrigin: string,
+  expectedUrl: string | null | undefined,
+  now: Date,
+): LinhLamStats | null {
+  if (!isTrustedEmbedOrigin(eventOrigin, expectedUrl)) return null
+  const parsed = LinhLamMessageSchema.safeParse(data)
+  if (!parsed.success) return null
+  if ('stats' in parsed.data) return parsed.data.stats
+  const raw = typeof parsed.data.snapshot === 'string' ? parsed.data.snapshot : JSON.stringify(parsed.data.snapshot)
+  return parseLinhLamStats(raw, now)
 }

@@ -3,7 +3,7 @@
  * Boss Fight: toàn màn hình + cảnh báo mỗi lần rời tab (giả lập áp lực phòng thi thật).
  * Phím tắt: ← → chuyển câu, F gắn cờ, A–D chọn phương án.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { ChevronLeft, ChevronRight, Flag, Flame, TriangleAlert } from 'lucide-react'
 import { useAuth } from '@/app/session/AuthProvider'
@@ -139,7 +139,7 @@ function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; dra
     setSession(finish(session, Date.now()))
   }
 
-  const save = async (selfMarks: Record<string, boolean>) => {
+  const save = useCallback(async (selfMarks: Record<string, boolean>) => {
     if (!session?.finishedAt || saved.current) return
     saved.current = true
     const graded = gradeAttempt({ questions: bank.questions, answers: session.answers, flags: session.flags, seconds: session.seconds, selfMarks })
@@ -166,13 +166,13 @@ function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; dra
     if (!mounted.current) return
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
     void navigate(`/exam/attempts/${attempt.id}?added=${mistakesAdded}`, { replace: true })
-  }
+  }, [bank, boss, draftKey, navigate, session, submitAttempt])
 
   // Nộp xong: câu tự luận cần tự chấm, không có thì lưu ngay
   const essays = bank.questions.filter((q) => q.questionType === 'essay')
   useEffect(() => {
     if (finished && !submitAttempt.isError && essays.length === 0) void save({})
-  })
+  }, [finished, submitAttempt.isError, essays.length, save])
 
   if (!session) return <Intro bank={bank} boss={boss} onStart={begin} />
   if (finished) {
@@ -233,6 +233,7 @@ function ExamRoom({ bank, boss, draftKey }: { bank: ExamBank; boss: boolean; dra
             key={q.id}
             question={q}
             index={session.index}
+            subjectId={bank.subjectId}
             answer={session.answers[q.id]}
             onAnswer={(v) => setSession((s) => s && setAnswer(s, q.id, v))}
             onToggleOption={(o) => setSession((s) => s && toggleOption(s, q.id, o))}

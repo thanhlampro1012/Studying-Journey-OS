@@ -12,9 +12,11 @@ import {
   ProfileSchema,
   StudyPresetSchema,
   SubjectSchema,
+  TimetableSlotSchema,
   type NewFocusSession,
   type NewSubject,
   type SubjectPatch,
+  type TimetableSlot,
 } from '@/types/domain'
 
 export const SubjectRowSchema = z
@@ -131,6 +133,8 @@ export const MistakeRowSchema = z
     root_cause: z.string(),
     mastered: z.boolean(),
     source_attempt_id: z.string().nullable(),
+    source_doc_id: z.string().nullable().optional(),
+    source_page: z.number().nullable().optional(),
     created_at: z.string(),
   })
   .transform((r) =>
@@ -145,6 +149,8 @@ export const MistakeRowSchema = z
       rootCause: r.root_cause,
       mastered: r.mastered,
       sourceAttemptId: r.source_attempt_id,
+      ...(r.source_doc_id !== undefined ? { sourceDocId: r.source_doc_id } : {}),
+      ...(r.source_page !== undefined ? { sourcePage: r.source_page } : {}),
       createdAt: r.created_at,
     }),
   )
@@ -234,5 +240,45 @@ export function newFocusSessionToRow(input: NewFocusSession, userId: string) {
     micro_log_next: input.microLogNext,
     started_at: input.startedAt,
     ended_at: input.endedAt,
+  }
+}
+
+export const TIMETABLE_COLUMNS = 'id, subject_id, title, day_of_week, start_time, end_time, room, note'
+
+export const TimetableSlotRowSchema = z
+  .object({
+    id: z.string(),
+    subject_id: z.string().nullable(),
+    title: z.string(),
+    day_of_week: z.number(),
+    start_time: z.string(),
+    end_time: z.string(),
+    room: z.string().nullable(),
+    note: z.string().nullable(),
+  })
+  .transform((r) =>
+    TimetableSlotSchema.parse({
+      id: r.id,
+      subjectId: r.subject_id,
+      title: r.title,
+      dayOfWeek: r.day_of_week,
+      startTime: r.start_time,
+      endTime: r.end_time,
+      room: r.room,
+      note: r.note,
+    }),
+  )
+
+export function timetableSlotToRow(slot: TimetableSlot, ownerId: string) {
+  return {
+    id: slot.id,
+    owner_id: ownerId,
+    subject_id: slot.subjectId,
+    title: slot.title,
+    day_of_week: slot.dayOfWeek,
+    start_time: slot.startTime,
+    end_time: slot.endTime,
+    room: slot.room ?? null,
+    note: slot.note ?? null,
   }
 }

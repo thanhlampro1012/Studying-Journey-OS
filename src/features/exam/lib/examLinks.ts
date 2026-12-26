@@ -56,6 +56,8 @@ export function attemptToMistakes(args: {
         wrongApproachMd: answerText(q, r),
         correctSolutionMd: solution,
         rootCause: guessRootCause(r, slow, rushed),
+        ...(q.sourceDocId !== undefined ? { sourceDocId: q.sourceDocId } : {}),
+        ...(q.sourcePage !== undefined ? { sourcePage: q.sourcePage } : {}),
       },
     ]
   })
@@ -83,6 +85,8 @@ export function mistakesToMiniExam(mistakes: Mistake[], subjectId: string | null
       correctAnswer: m.correctSolutionMd,
       explanationMd: m.wrongApproachMd ? `Lần trước sai vì: ${m.wrongApproachMd}` : null,
       difficulty: 3,
+      ...(m.sourceDocId !== undefined ? { sourceDocId: m.sourceDocId } : {}),
+      ...(m.sourcePage !== undefined ? { sourcePage: m.sourcePage } : {}),
     })),
   }
 }

@@ -32,8 +32,11 @@ const paceStyle: Record<PaceStatus, string> = {
 
 interface Props {
   subject: Subject
+  /** XP thật tính từ tiến độ (chương, phiên tập trung, ôn thẻ, thi thử). */
+  xp?: number
   openMistakes: number
   now: Date
+  completingChapter?: boolean
   onEdit: () => void
   onCompleteChapter: () => void
   /** Độ sẵn sàng đi thi (tính ở trang cha để dùng chung dữ liệu thi thử / thẻ). */
@@ -42,11 +45,12 @@ interface Props {
 
 const readinessTone = { low: 'text-destructive', medium: 'text-warning', high: 'text-success' } as const
 
-export function SubjectCard({ subject, openMistakes, now, onEdit, onCompleteChapter, readiness }: Props) {
+export function SubjectCard({ subject, xp, openMistakes, now, completingChapter = false, onEdit, onCompleteChapter, readiness }: Props) {
   const progress = chapterProgressPct(subject.completedChapters, subject.targetChapters)
   const urgency = examUrgency(subject.examDate, now)
   const pace = computeDailyPace(subject, now)
   const allDone = subject.completedChapters >= subject.targetChapters
+  const displayXp = xp ?? subject.xp
 
   return (
     <article className="group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/40">
@@ -57,8 +61,11 @@ export function SubjectCard({ subject, openMistakes, now, onEdit, onCompleteChap
           <h3 className="mt-0.5 text-base font-semibold text-card-foreground [overflow-wrap:anywhere]">{subject.name}</h3>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-            {subject.xp.toLocaleString('vi-VN')} XP
+          <span
+            className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-xs tabular-nums text-secondary-foreground"
+            title="Điểm kinh nghiệm tích lũy từ chương đã học, phút tập trung, thẻ SM-2 và bài thi thử"
+          >
+            {displayXp.toLocaleString('vi-VN')} XP
           </span>
           {subject.driveFolderId && (
             <a
@@ -92,7 +99,7 @@ export function SubjectCard({ subject, openMistakes, now, onEdit, onCompleteChap
             <button
               type="button"
               onClick={onCompleteChapter}
-              disabled={allDone}
+              disabled={allDone || completingChapter}
               className="flex items-center gap-0.5 rounded-md px-1.5 py-0.5 font-medium text-foreground transition hover:bg-secondary disabled:invisible"
               aria-label={`Đánh dấu học xong thêm 1 chương môn ${subject.name}`}
             >

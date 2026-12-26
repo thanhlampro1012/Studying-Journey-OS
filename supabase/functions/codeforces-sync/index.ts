@@ -15,22 +15,16 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { z } from 'zod'
 import { CodeforcesHandleSchema } from '../_shared/codeforces.ts'
+import { createCorsContext } from '../_shared/cors.ts'
 import { getSubmissions } from './submissions.ts'
 
 const BodySchema = z.object({ handle: CodeforcesHandleSchema })
 const CheckpointSchema = z.object({ last_synced_at: z.iso.datetime({ offset: true }) })
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+  const { json, preflight, allowedRequest } = createCorsContext(req, Deno.env.get('ALLOWED_ORIGINS'))
+  if (req.method === 'OPTIONS') return preflight()
+  if (!allowedRequest) return json({ error: 'Origin không được phép' }, 403)
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
   const authorization = req.headers.get('Authorization')

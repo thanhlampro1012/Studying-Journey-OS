@@ -32,6 +32,18 @@ export default defineConfig({
     chunkSizeWarningLimit: 850,
     rolldownOptions: {
       output: {
+        // Đặt tiền tố rõ cho mọi grammar ngôn ngữ Shiki (kể cả chunk dùng chung như c.mjs hay cpp.mjs ~797 kB)
+        // để Workbox không precache sớm mà tải theo yêu cầu bằng CacheFirst.
+        chunkFileNames: (chunkInfo) => {
+          const ids = [chunkInfo.facadeModuleId, ...(chunkInfo.moduleIds ?? [])]
+            .filter((v): v is string => Boolean(v))
+            .map((v) => v.replaceAll('\\', '/'))
+          const isShikiLang =
+            ids.length > 0 &&
+            ids.every((id) => id.includes('shiki/dist/langs/') || id.includes('@shikijs/langs/'))
+          if (isShikiLang) return 'assets/shiki-lang-[name]-[hash].js'
+          return 'assets/[name]-[hash].js'
+        },
         // Thư viện lõi ít đổi -> chunk riêng, trình duyệt giữ cache qua các bản cập nhật app.
         // Chỉ liệt kê thư viện trang đầu đã cần: KHÔNG gom cả node_modules (sẽ kéo pdf.js, shiki... đang lazy vào lần tải đầu).
         codeSplitting: {
@@ -69,8 +81,23 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // App Shell cache: mở app không cần mạng sau lần đầu
+        // App Shell cache: mở app không cần mạng sau lần đầu; loại grammar Shiki nặng (cpp ~797 kB) khỏi precache
         globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
+        globIgnores: ['**/shiki-lang-*.{js,mjs}', '**/assets/cpp-*.{js,mjs}'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/assets\/shiki-lang-.*\.(?:js|mjs)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'studyos-shiki-grammars',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
         navigateFallback: `${base}index.html`,
       },
     }),

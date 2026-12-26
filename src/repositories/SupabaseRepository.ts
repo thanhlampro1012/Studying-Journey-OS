@@ -11,6 +11,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 import {
   TaskSchema,
+  TimetableSlotSchema,
   NewFocusSessionSchema,
   NewSubjectSchema,
   SubjectPatchSchema,
@@ -26,9 +27,12 @@ import {
   FocusSessionRowSchema,
   ProfileRowSchema,
   SubjectRowSchema,
+  TIMETABLE_COLUMNS,
+  TimetableSlotRowSchema,
   newFocusSessionToRow,
   newSubjectToRow,
   subjectPatchToRow,
+  timetableSlotToRow,
 } from './supabase/mappers'
 import { readPages } from './supabase/readPages'
 import { createSupabaseAlgo } from './supabase/supabaseAlgo'
@@ -137,6 +141,28 @@ export class SupabaseRepository implements IRepository {
       }
     },
     remove: async (id) => { unwrap(await this.client.from('study_tasks').delete().eq('id', id)) },
+  }
+  readonly timetable: IRepository['timetable'] = {
+    list: () => readPages(TimetableSlotRowSchema, (from, to, options) =>
+      this.client.from('timetable_slots').select(TIMETABLE_COLUMNS, options)
+        .order('day_of_week').order('start_time').order('id').range(from, to)),
+    save: async (input, isNew) => {
+      const slot = TimetableSlotSchema.parse(input)
+      const row = timetableSlotToRow(slot, await this.requireUserId())
+      if (isNew) {
+        unwrap(await this.client.from('timetable_slots').upsert(row, { onConflict: 'id', ignoreDuplicates: true }))
+      } else {
+        const { id: _id, owner_id: _owner, ...fields } = row
+        unwrap(await this.client.from('timetable_slots').update(fields).eq('id', slot.id))
+      }
+    },
+    saveMany: async (inputs) => {
+      if (!inputs.length) return
+      const ownerId = await this.requireUserId()
+      const rows = inputs.map((input) => timetableSlotToRow(TimetableSlotSchema.parse(input), ownerId))
+      unwrap(await this.client.from('timetable_slots').upsert(rows, { onConflict: 'id', ignoreDuplicates: true }))
+    },
+    remove: async (id) => { unwrap(await this.client.from('timetable_slots').delete().eq('id', id)) },
   }
   readonly exams: ExamRepository
 

@@ -1,11 +1,15 @@
 /** Hiển thị một câu hỏi + ô trả lời theo loại câu. */
+import { Link } from 'react-router'
+import { BookOpenText } from 'lucide-react'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
+import { buildReaderPageUrl, formatPageAnchorLabel } from '@/features/reader/lib/pageAnchor'
 import { cn } from '@/lib/cn'
 import type { AnswerValue, ExamQuestion } from '@/types/exam'
 
 interface Props {
   question: ExamQuestion
   index: number
+  subjectId?: string | null
   answer: AnswerValue | undefined
   onAnswer: (value: AnswerValue) => void
   onToggleOption: (option: number) => void
@@ -13,12 +17,25 @@ interface Props {
 
 const TYPE_LABEL = { single_choice: 'Chọn 1 đáp án', multi_choice: 'Chọn tất cả đáp án đúng', short_answer: 'Điền đáp án ngắn', essay: 'Tự luận — tự chấm sau khi nộp' }
 
-export function QuestionView({ question: q, index, answer, onAnswer, onToggleOption }: Props) {
+export function QuestionView({ question: q, index, subjectId, answer, onAnswer, onToggleOption }: Props) {
+  const pageUrl = buildReaderPageUrl({ docId: q.sourceDocId, page: q.sourcePage, subjectId })
+  const pageLabel = formatPageAnchorLabel(q.sourcePage)
   return (
     <div>
-      <p className="mb-2 text-xs text-muted-foreground">
-        Câu {index + 1} · {q.chapterTag} · <span className="text-primary">{TYPE_LABEL[q.questionType]}</span>
-      </p>
+      <div className="mb-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <span>
+          Câu {index + 1} · {q.chapterTag} · <span className="text-primary">{TYPE_LABEL[q.questionType]}</span>
+        </span>
+        {pageUrl && pageLabel && (
+          <Link
+            to={pageUrl}
+            className="ml-auto inline-flex items-center gap-1 rounded bg-primary/12 px-1.5 py-0.5 font-medium text-primary hover:underline"
+            title="Mở đúng trang bài giảng trong Split Reader"
+          >
+            <BookOpenText className="size-3" aria-hidden /> {pageLabel}
+          </Link>
+        )}
+      </div>
       <div className="text-[15px]">
         <MarkdownView markdown={q.promptMd} />
       </div>

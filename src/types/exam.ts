@@ -26,6 +26,9 @@ const BaseQuestion = z.object({
   promptMd: z.string().min(1),
   explanationMd: z.string().nullable(),
   difficulty: z.number().int().min(1).max(5),
+  /** Neo tài liệu PDF + trang bài giảng (Lecture Page Anchor). */
+  sourceDocId: z.string().min(1).nullable().optional(),
+  sourcePage: z.number().int().positive().nullable().optional(),
 })
 
 /** Mỗi loại câu có ràng buộc riêng giữa `options` và `correctAnswer` -> discriminated union. */

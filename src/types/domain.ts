@@ -28,7 +28,7 @@ export const StudyPresetSchema = z.object({
 })
 export type StudyPreset = z.infer<typeof StudyPresetSchema>
 
-export const ThemePreferenceSchema = z.enum(['light', 'dark', 'warm-dark'])
+export const ThemePreferenceSchema = z.enum(['system', 'light', 'dark', 'warm-dark'])
 
 export const ProfileSchema = z.object({
   displayName: z.string().min(1),
@@ -137,6 +137,9 @@ export const MistakeSchema = z.object({
   rootCause: RootCauseSchema,
   mastered: z.boolean(),
   createdAt: z.iso.datetime({ offset: true }),
+  /** Neo tài liệu PDF + trang bài giảng (Smart PDF-to-Mistake Anchor). */
+  sourceDocId: z.string().min(1).nullable().optional(),
+  sourcePage: z.number().int().positive().nullable().optional(),
 })
 export type Mistake = z.infer<typeof MistakeSchema>
 
@@ -155,6 +158,8 @@ const mistakeInputFields = {
   wrongApproachMd: optionalMd,
   correctSolutionMd: z.string().trim().min(1, 'Ghi lại cách làm đúng').max(20_000),
   rootCause: RootCauseSchema,
+  sourceDocId: z.string().min(1).nullable().optional(),
+  sourcePage: z.number().int().positive().nullable().optional(),
 }
 
 export const NewMistakeSchema = z.object({
@@ -261,3 +266,23 @@ export type FocusSession = z.infer<typeof FocusSessionSchema>
 
 export const NewFocusSessionSchema = FocusSessionSchema.extend({ id: z.uuid().optional() })
 export type NewFocusSession = z.input<typeof NewFocusSessionSchema>
+
+const hhmm = z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, 'Giờ phải có dạng HH:MM')
+
+/** Một tiết học trong thời khóa biểu tuần (Thứ 2 = 1 .. Chủ nhật = 7). */
+export const TimetableSlotSchema = z
+  .object({
+    id: z.string().min(1),
+    subjectId: z.string().nullable(),
+    title: z.string().trim().min(1, 'Cần có tên môn / tiết học').max(140),
+    dayOfWeek: z.number().int().min(1).max(7),
+    startTime: hhmm,
+    endTime: hhmm,
+    room: nullableText(80).optional(),
+    note: nullableText(280).optional(),
+  })
+  .refine((s) => s.endTime > s.startTime, {
+    message: 'Giờ kết thúc phải sau giờ bắt đầu',
+    path: ['endTime'],
+  })
+export type TimetableSlot = z.infer<typeof TimetableSlotSchema>

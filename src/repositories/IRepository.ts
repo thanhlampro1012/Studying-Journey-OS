@@ -23,6 +23,7 @@ import type {
   Subject,
   SubjectPatch,
   StudyTask,
+  TimetableSlot,
 } from '@/types/domain'
 import type { NewReviewCard, ReviewCard, ReviewResult } from '@/types/cards'
 import type { ExamAttempt, ExamBank, NewExamAttempt, NewExamBank } from '@/types/exam'
@@ -120,8 +121,16 @@ export interface TaskRepository {
   remove(id: string): Promise<void>
 }
 
+export interface TimetableRepository {
+  list(): Promise<TimetableSlot[]>
+  save(slot: TimetableSlot, isNew: boolean): Promise<void>
+  saveMany(slots: TimetableSlot[]): Promise<void>
+  remove(id: string): Promise<void>
+}
+
 export interface IRepository {
   readonly tasks: TaskRepository
+  readonly timetable: TimetableRepository
   readonly mode: DataMode
   readonly profile: ProfileRepository
   readonly subjects: SubjectRepository

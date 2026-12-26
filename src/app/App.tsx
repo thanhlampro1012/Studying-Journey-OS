@@ -33,6 +33,7 @@ const ExamRunPage = lazy(() => import('@/features/exam/ExamRunPage'))
 const ExamResultPage = lazy(() => import('@/features/exam/ExamResultPage'))
 const DriveCallbackPage = lazy(() => import('@/features/drive/DriveCallbackPage'))
 const EnglishPage = lazy(() => import('@/features/english/EnglishPage'))
+const TimetablePage = lazy(() => import('@/features/timetable/TimetablePage'))
 
 function WorkspaceQueries({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient({
@@ -110,6 +111,7 @@ function ModeGate() {
               }
             />
             <Route path="algo" element={<Lazy><AlgoPage /></Lazy>} />
+            <Route path="timetable" element={<Lazy><TimetablePage /></Lazy>} />
             <Route path="analytics" element={<Lazy><AnalyticsPage /></Lazy>} />
             <Route path="graph" element={<Lazy><GraphPage /></Lazy>} />
             <Route path="report" element={<Lazy><ReportPage /></Lazy>} />

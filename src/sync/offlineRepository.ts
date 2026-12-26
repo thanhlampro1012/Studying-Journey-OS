@@ -7,10 +7,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DataMode, IRepository } from '@/repositories/IRepository'
 import { createMutationStore, type MutationStore } from './mutationStore'
 import { createOfflineNotes } from './offline/offlineNotes'
+import { createOfflineAlgo } from './offline/offlineAlgo'
 import { createOfflineExams } from './offline/offlineExams'
 import { createOfflineCards, createOfflineFocusSessions, createOfflineMistakes } from './offline/offlineStudy'
 import { createOfflineTasks } from './offline/offlineTasks'
 import { createOfflineSubjects } from './offline/offlineSubjects'
+import { createOfflineTimetable } from './offline/offlineTimetable'
 import { createSupabaseApplier } from './supabaseApplier'
 import { SyncEngine, type ApplyResult, type SyncSnapshot } from './syncEngine'
 import type { QueuedMutation } from './lib/mutation'
@@ -25,6 +27,7 @@ export class OfflineRepository implements IRepository {
   readonly subjects: IRepository['subjects']
   readonly algoProblems: IRepository['algoProblems']
   readonly tasks: IRepository['tasks']
+  readonly timetable: IRepository['timetable']
   readonly exams: IRepository['exams']
   readonly notes: IRepository['notes']
   readonly focusSessions: IRepository['focusSessions']
@@ -38,8 +41,9 @@ export class OfflineRepository implements IRepository {
   constructor(inner: IRepository, queue: SyncQueue, store?: ReadStore) {
     this.profile = inner.profile
     this.subjects = createOfflineSubjects(inner.subjects, queue, store)
-    this.algoProblems = inner.algoProblems
+    this.algoProblems = createOfflineAlgo(inner.algoProblems, queue, store)
     this.tasks = createOfflineTasks(inner.tasks, queue, store)
+    this.timetable = createOfflineTimetable(inner.timetable, queue, store)
     this.exams = createOfflineExams(inner.exams, queue, store)
     this.notes = createOfflineNotes(inner.notes, queue, this.noteStamps, undefined, store)
     this.focusSessions = createOfflineFocusSessions(inner.focusSessions, queue, store)

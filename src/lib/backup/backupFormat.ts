@@ -10,7 +10,7 @@
  */
 import { z } from 'zod'
 import { ReviewCardSchema } from '@/types/cards'
-import { TaskSchema, AlgoProblemSchema, FocusSessionSchema, MistakeSchema, NoteSchema, ProfileSchema, SubjectSchema } from '@/types/domain'
+import { TaskSchema, TimetableSlotSchema, AlgoProblemSchema, FocusSessionSchema, MistakeSchema, NoteSchema, ProfileSchema, SubjectSchema } from '@/types/domain'
 import { ExamAttemptSchema, ExamBankSchema } from '@/types/exam'
 
 export const BACKUP_FORMAT = 'studyos-backup'
@@ -22,6 +22,7 @@ export const BACKUP_SIZE_ERROR = 'Bản sao vượt giới hạn 25 MiB. Hãy d�
 export const BackupDataSchema = z.object({
   profile: ProfileSchema.nullable(),
   tasks: z.array(TaskSchema).optional(),
+  timetableSlots: z.array(TimetableSlotSchema).optional(),
   subjects: z.array(SubjectSchema),
   notes: z.array(NoteSchema),
   mistakes: z.array(MistakeSchema),
@@ -44,6 +45,7 @@ export type StudyOSBackup = z.infer<typeof BackupSchema>
 
 export const BACKUP_SECTIONS: ReadonlyArray<{ key: Exclude<keyof BackupData, 'profile'>; label: string }> = [
   { key: 'tasks', label: 'Đầu việc' },
+  { key: 'timetableSlots', label: 'Thời khóa biểu' },
   { key: 'subjects', label: 'Môn học' },
   { key: 'notes', label: 'Ghi chú' },
   { key: 'cards', label: 'Thẻ ôn' },

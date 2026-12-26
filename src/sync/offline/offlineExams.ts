@@ -58,15 +58,26 @@ export function createOfflineExams(inner: ExamRepository, queue: SyncQueue, stor
     },
 
     async createBank(input) {
-      const created = ExamBankSchema.parse({
-        ...NewExamBankSchema.parse(input),
-        id: crypto.randomUUID(),
-        createdAt: new Date().toISOString(),
-      })
-      await queue.enqueue({ entity: 'exam_banks', op: 'insert', recordId: created.id, payload: { ...created } })
-      knownBanks.set(created.id, created)
-      bank.remember(created.id, created)
-      return created
+      const parsed = NewExamBankSchema.parse(input)
+      // Khi trực tuyến, gọi trực tiếp RPC nguyên tử `create_study_exam` để báo lỗi 009 ngay và không bao giờ ghi đề rỗng;
+      // chỉ đẩy vào hàng đợi offline khi gặp lỗi mạng có thể thử lại.
+      try {
+        const created = await inner.createBank(parsed)
+        knownBanks.set(created.id, created)
+        bank.remember(created.id, created)
+        return created
+      } catch (error) {
+        if (!isRetryableError(error)) throw error
+        const created = ExamBankSchema.parse({
+          ...parsed,
+          id: crypto.randomUUID(),
+          createdAt: new Date().toISOString(),
+        })
+        await queue.enqueue({ entity: 'exam_banks', op: 'insert', recordId: created.id, payload: { ...created } })
+        knownBanks.set(created.id, created)
+        bank.remember(created.id, created)
+        return created
+      }
     },
 
     async updateBank(id, input) {

@@ -60,7 +60,7 @@ test('Kho lỗi sai: đánh dấu "Đã khắc phục" cập nhật bộ đếm 
   expect(open).toBeGreaterThan(0)
 
   // mở lỗi đầu tiên chưa khắc phục
-  await page.locator('li:not(.opacity-60) > button').first().click()
+  await page.locator('li:not(.opacity-60) button[aria-expanded]').first().click()
   await page.getByRole('button', { name: 'Đã khắc phục' }).click()
   await expect(counter).toHaveText(`${open! - 1} chưa khắc phục · ${mastered! + 1} đã khắc phục`)
 

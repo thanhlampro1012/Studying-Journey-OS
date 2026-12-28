@@ -56,6 +56,41 @@ function parseDelimitedRows(text: string, delimiter: ',' | '\t' | ';'): string[]
   return rows
 }
 
+function parseAnkiSeparatorDirective(headerLines: readonly string[]): ',' | '\t' | ';' | null {
+  for (const line of headerLines) {
+    const m = /^#separator\s*:\s*(.+)$/i.exec(line.trim())
+    if (!m?.[1]) continue
+    const val = m[1].trim().toLowerCase()
+    if (val === 'tab' || val === '\\t') return '\t'
+    if (val === 'semicolon' || val === ';') return ';'
+    if (val === 'comma' || val === ',') return ','
+  }
+  return null
+}
+
+function countUnquotedDelimiters(line: string): { tabs: number; commas: number; semis: number } {
+  let inQuotes = false
+  let tabs = 0
+  let commas = 0
+  let semis = 0
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') {
+        i++
+      } else {
+        inQuotes = !inQuotes
+      }
+      continue
+    }
+    if (inQuotes) continue
+    if (ch === '\t') tabs++
+    else if (ch === ',') commas++
+    else if (ch === ';') semis++
+  }
+  return { tabs, commas, semis }
+}
+
 function detectDelimiter(text: string): ',' | '\t' | ';' {
   const lines = text
     .replace(/^\uFEFF/, '')
@@ -67,9 +102,10 @@ function detectDelimiter(text: string): ',' | '\t' | ';' {
   let commas = 0
   let semis = 0
   for (const l of lines) {
-    if (l.includes('\t')) tabs++
-    if (l.includes(',')) commas++
-    if (l.includes(';')) semis++
+    const c = countUnquotedDelimiters(l)
+    if (c.tabs > 0) tabs++
+    if (c.commas > 0) commas++
+    if (c.semis > 0) semis++
   }
   if (tabs >= commas && tabs >= semis && tabs > 0) return '\t'
   if (semis > commas && semis > 0) return ';'
@@ -100,9 +136,10 @@ export function parseCardImportText(rawText: string, existingFrontKeys: Readonly
     if (t === '' || t.startsWith('#')) startIdx++
     else break
   }
+  const headerDirectiveDelim = parseAnkiSeparatorDirective(rawLines.slice(0, startIdx))
   const bodyText = rawLines.slice(startIdx).join('\n')
 
-  const delimiter = detectDelimiter(bodyText)
+  const delimiter = headerDirectiveDelim ?? detectDelimiter(bodyText)
   const rows = parseDelimitedRows(bodyText, delimiter)
   const seen = new Set(existingFrontKeys)
   const cards: ParsedImportCard[] = []

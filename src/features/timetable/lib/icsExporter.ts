@@ -53,6 +53,30 @@ function formatLocalDateTime(date: Date, hhmm: string): string {
   )
 }
 
+const utf8Encoder = new TextEncoder()
+
+/** Gập dòng chuẩn RFC 5545 mục 3.1: mỗi dòng không quá 75 octet UTF-8, cắt đúng ranh giới code-point. */
+function foldIcsLine(line: string, maxOctets = 75): string {
+  if (utf8Encoder.encode(line).length <= maxOctets) return line
+  const chunks: string[] = []
+  let current = ''
+  let currentBytes = 0
+  for (const cp of line) {
+    const cpBytes = utf8Encoder.encode(cp).length
+    const limit = chunks.length === 0 ? maxOctets : maxOctets - 1
+    if (current.length > 0 && currentBytes + cpBytes > limit) {
+      chunks.push(current)
+      current = cp
+      currentBytes = cpBytes
+    } else {
+      current += cp
+      currentBytes += cpBytes
+    }
+  }
+  if (current.length > 0) chunks.push(current)
+  return chunks.join('\r\n ')
+}
+
 export function exportIcsTimetable(
   slots: readonly TimetableSlot[],
   subjects: readonly Pick<Subject, 'id' | 'code' | 'name'>[] = [],
@@ -60,6 +84,13 @@ export function exportIcsTimetable(
 ): string {
   const subjectById = new Map(subjects.map((s) => [s.id, s]))
   const dtstamp = formatUtcStamp(now)
+  let timeZone = 'Asia/Ho_Chi_Minh'
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (tz) timeZone = tz
+  } catch {
+    // fallback Asia/Ho_Chi_Minh
+  }
   const lines: string[] = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -67,6 +98,7 @@ export function exportIcsTimetable(
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'X-WR-CALNAME:StudyOS Timetable',
+    `X-WR-TIMEZONE:${timeZone}`,
   ]
 
   for (const slot of slots) {
@@ -95,5 +127,5 @@ export function exportIcsTimetable(
   }
 
   lines.push('END:VCALENDAR')
-  return lines.join('\r\n') + '\r\n'
+  return lines.map((line) => foldIcsLine(line)).join('\r\n') + '\r\n'
 }

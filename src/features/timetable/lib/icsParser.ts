@@ -41,10 +41,7 @@ function unfoldLines(raw: string): string[] {
 
 function unescapeIcsText(value: string): string {
   return value
-    .replace(/\\n/gi, '\n')
-    .replace(/\\,/g, ',')
-    .replace(/\\;/g, ';')
-    .replace(/\\\\/g, '\\')
+    .replace(/\\([\\nN,;])/g, (_, ch: string) => (ch.toLowerCase() === 'n' ? '\n' : ch))
     .trim()
 }
 

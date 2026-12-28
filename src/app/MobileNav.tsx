@@ -5,16 +5,20 @@
  */
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
-import { Menu, Search, X } from 'lucide-react'
+import { FileText, Menu, NotebookPen, Search, X } from 'lucide-react'
 import { usePaletteStore } from '@/features/command-palette/paletteStore'
+import { useScratchpadStore } from '@/features/scratchpad/scratchpadStore'
 import { SyncIndicator } from '@/features/sync/SyncIndicator'
+import { useViewerStore } from '@/features/viewer/viewerStore'
 import { NavigationItems } from './navigation'
 import { ThemeToggle } from './theme/ThemeToggle'
 
-const iconButton = 'press-icon grid size-10 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground'
+const iconButton = 'press-icon grid size-11 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground'
 
 export function MobileNav() {
   const togglePalette = usePaletteStore((s) => s.toggle)
+  const toggleScratchpad = useScratchpadStore((s) => s.toggle)
+  const toggleViewer = useViewerStore((s) => s.toggle)
   const { pathname } = useLocation()
   const menuId = useId()
   // Nhớ menu mở ở trang NÀO: đổi trang bằng bất kỳ cách gì (link, Ctrl+K, nút trong trang) là menu tự đóng
@@ -40,6 +44,12 @@ export function MobileNav() {
         <p className="flex flex-1 items-center gap-2 text-[15px] font-semibold tracking-tight">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-5" /> StudyOS
         </p>
+        <button type="button" className={iconButton} onClick={toggleScratchpad} aria-label="Mở bảng nháp (Alt D)">
+          <NotebookPen className="size-5" aria-hidden />
+        </button>
+        <button type="button" className={iconButton} onClick={toggleViewer} aria-label="Mở trình xem tệp (Alt O)">
+          <FileText className="size-5" aria-hidden />
+        </button>
         <button type="button" className={iconButton} onClick={togglePalette} aria-label="Tìm kiếm và lệnh">
           <Search className="size-5" aria-hidden />
         </button>
@@ -64,6 +74,28 @@ export function MobileNav() {
               <NavigationItems onNavigate={close} />
             </ul>
             <div className="space-y-2 border-t border-border pt-3">
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    close()
+                    toggleScratchpad()
+                  }}
+                  className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
+                >
+                  <NotebookPen className="size-4" aria-hidden /> Bảng nháp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    close()
+                    toggleViewer()
+                  }}
+                  className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 text-xs font-medium text-foreground hover:bg-secondary"
+                >
+                  <FileText className="size-4" aria-hidden /> Xem file
+                </button>
+              </div>
               <SyncIndicator />
               <ThemeToggle />
             </div>

@@ -2,37 +2,109 @@
  * Màn hình ôn thẻ SM-2. Phím tắt: Space/Enter = lật đáp án, 1–4 = Quên / Khó / Tốt / Quá dễ.
  * Lazy-load (MarkdownView kéo theo KaTeX + shiki).
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { FileText, Layers, PartyPopper, RotateCcw } from 'lucide-react'
+import { FileText, FileUp, Layers, PartyPopper, RotateCcw } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useRepository } from '@/app/RepositoryProvider'
 import { MarkdownView } from '@/components/markdown/MarkdownView'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { REVIEW_BUTTONS, formatInterval, nextSchedule } from '@/lib/sm2'
 import { cn } from '@/lib/cn'
 import type { ReviewCard } from '@/types/cards'
+import { normalizeCardFrontKey, parseCardImportText } from './lib/cardCsvImport'
 import { answer, currentCard, isComplete, retentionPct, reveal, startSession, type ReviewSession } from './lib/reviewSession'
 import { useDueCards, useSaveReview } from './useReview'
 
 const GRADE_STYLE = ['border-destructive/40 hover:bg-destructive/10', 'border-warning/40 hover:bg-warning/10', 'border-success/40 hover:bg-success/10', 'border-info/40 hover:bg-info/10']
 
 export default function ReviewPage() {
+  const repo = useRepository()
+  const queryClient = useQueryClient()
   const subjects = useSubjects()
   const [params] = useSearchParams()
   const [subjectId, setSubjectId] = useState<string | null>(() => params.get('subject') || null)
   const [sessionKey, setSessionKey] = useState(0)
+  const [importing, setImporting] = useState(false)
+  const [importNotice, setImportNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
   const due = useDueCards(subjectId, sessionKey)
+
+  const handleImportCards = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (file.size > 2 * 1024 * 1024) {
+      setImportNotice({ tone: 'error', text: 'Tệp quá lớn (tối đa 2 MB mỗi lần nhập).' })
+      return
+    }
+    setImporting(true)
+    setImportNotice(null)
+    let createdCount = 0
+    try {
+      const text = await file.text()
+      const existing = await repo.cards.list(subjectId ? { subjectId } : undefined)
+      const existingKeys = new Set(existing.map((c) => normalizeCardFrontKey(c.frontMd)))
+      const { cards, skipped } = parseCardImportText(text, existingKeys)
+      if (cards.length === 0) {
+        setImportNotice({
+          tone: 'error',
+          text: skipped > 0 ? `Mọi thẻ hợp lệ trong "${file.name}" đã có sẵn (bỏ qua ${skipped} dòng).` : 'Không tìm thấy cặp Mặt trước / Mặt sau hợp lệ trong tệp CSV/TSV.',
+        })
+        return
+      }
+      const MAX_IMPORT_BATCH = 500
+      const batch = cards.slice(0, MAX_IMPORT_BATCH)
+      for (const item of batch) {
+        await repo.cards.create({
+          subjectId,
+          sourceType: 'flashcard',
+          frontMd: item.frontMd,
+          backMd: item.backMd,
+        })
+        createdCount++
+      }
+      const truncated = cards.length > MAX_IMPORT_BATCH ? ` (giới hạn ${MAX_IMPORT_BATCH} thẻ/lần)` : ''
+      setImportNotice({
+        tone: 'ok',
+        text: `Đã nhập ${createdCount} thẻ từ "${file.name}"${truncated}${skipped > 0 ? ` (bỏ qua ${skipped} dòng trùng/trống)` : ''}.`,
+      })
+    } catch (err) {
+      setImportNotice({
+        tone: 'error',
+        text: createdCount > 0
+          ? `Đã nhập ${createdCount} thẻ trước khi gặp lỗi: ${err instanceof Error ? err.message : 'Lỗi lưu thẻ.'}`
+          : (err instanceof Error ? err.message : 'Không đọc được tệp thẻ.'),
+      })
+    } finally {
+      if (createdCount > 0) {
+        await queryClient.invalidateQueries({ queryKey: [repo.mode, 'cards'] })
+        setSessionKey((k) => k + 1)
+      }
+      setImporting(false)
+    }
+  }
 
   return (
     <div className="mx-auto max-w-2xl">
-      <header className="mb-5 flex flex-wrap items-center gap-3">
-        <h1 className="flex items-center gap-2 text-xl font-semibold">
+      <header className="mb-5 flex flex-wrap items-center gap-2">
+        <h1 className="mr-auto flex items-center gap-2 text-xl font-semibold">
           <Layers className="size-5 text-primary" aria-hidden /> Ôn thẻ
         </h1>
+        <input ref={fileRef} type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" className="sr-only" onChange={(e) => void handleImportCards(e)} aria-label="Nhập bộ thẻ CSV hoặc Anki TSV" />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={importing}
+          className="pressable flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-sm hover:bg-secondary disabled:opacity-50"
+        >
+          <FileUp className="size-4" aria-hidden /> {importing ? 'Đang nhập…' : 'Nhập CSV / Anki'}
+        </button>
         <select
           value={subjectId ?? ''}
           onChange={(e) => setSubjectId(e.target.value || null)}
           aria-label="Lọc theo môn"
-          className="ml-auto rounded-md border border-border bg-background px-2 py-1 text-sm"
+          className="rounded-md border border-border bg-background px-2 py-1 text-sm"
         >
           <option value="">Tất cả môn</option>
           {subjects.data?.map((s) => (
@@ -42,6 +114,18 @@ export default function ReviewPage() {
           ))}
         </select>
       </header>
+
+      {importNotice && (
+        <p
+          role={importNotice.tone === 'error' ? 'alert' : 'status'}
+          className={cn(
+            'mb-4 rounded-lg border px-3 py-2 text-sm',
+            importNotice.tone === 'error' ? 'border-destructive/40 bg-destructive/5 text-destructive' : 'border-primary/40 bg-primary/5',
+          )}
+        >
+          {importNotice.text}
+        </p>
+      )}
 
       {due.isPending && <p className="text-sm text-muted-foreground">Đang lấy thẻ đến hạn…</p>}
       {due.isError && <p className="text-sm text-destructive">Không tải được thẻ: {due.error.message}</p>}

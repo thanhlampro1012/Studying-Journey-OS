@@ -5,12 +5,13 @@
  */
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { BookOpenText, CalendarDays, FileUp, MapPin, Plus } from 'lucide-react'
+import { BookOpenText, CalendarDays, Download, FileUp, MapPin, Plus } from 'lucide-react'
 import { useFocusStore } from '@/features/focus-studio/focusStore'
 import { useLocalDocuments } from '@/features/reader/useReaderData'
 import { useSubjects } from '@/features/subjects/useSubjects'
 import { cn } from '@/lib/cn'
 import type { TimetableSlot } from '@/types/domain'
+import { exportIcsTimetable } from './lib/icsExporter'
 import { parseIcsTimetable } from './lib/icsParser'
 import { WEEKDAYS, jsDayToIsoDay, sortTimetableSlots } from './lib/timetable'
 import { TimetableSlotDialog } from './TimetableSlotDialog'
@@ -64,6 +65,21 @@ export default function TimetablePage() {
     }
   }
 
+  const exportIcs = () => {
+    if (slots.length === 0) {
+      setNotice({ tone: 'error', lines: ['Thời khóa biểu chưa có tiết học nào để xuất.'] })
+      return
+    }
+    const content = exportIcsTimetable(slots, allSubjects)
+    const url = URL.createObjectURL(new Blob([content], { type: 'text/calendar;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'studyos-timetable.ics'
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+    setNotice({ tone: 'ok', lines: [`Đã xuất ${slots.length} tiết học ra tệp studyos-timetable.ics.`] })
+  }
+
   const launchSlot = (slot: TimetableSlot) => {
     const focus = useFocusStore.getState()
     if (slot.subjectId) focus.setSubject(slot.subjectId)
@@ -93,6 +109,14 @@ export default function TimetablePage() {
           className="pressable flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50"
         >
           <FileUp className="size-4" aria-hidden /> Nhập .ics
+        </button>
+        <button
+          type="button"
+          onClick={exportIcs}
+          disabled={slots.length === 0}
+          className="pressable flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-sm hover:bg-secondary disabled:opacity-50"
+        >
+          <Download className="size-4" aria-hidden /> Xuất .ics
         </button>
         <button
           type="button"
